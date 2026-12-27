@@ -46,6 +46,9 @@
     FolderOpen,
     Plus,
     Search,
+    FileText,
+    ArrowUpDown,
+    ListRestart,
     LayoutGrid,
     List,
     Pencil,
@@ -143,6 +146,14 @@
     [
       ...new Set(books.map((b) => info[b.id]?.category || "").filter(Boolean)),
     ].sort(),
+  );
+  let sectionTitle = $derived(
+    shelf ||
+      (mode === "offline"
+        ? "Sin conexión"
+        : mode === "fav"
+          ? "Favoritos"
+          : "Mi biblioteca"),
   );
   let recent = $derived(books.find((b) => b.total));
   let shown = $derived(
@@ -647,114 +658,129 @@
       }}
     />
   {:else}
-    <div class="heading">
+    <div class="heading libraryHeading">
       <h1>
-        {shelf ||
-          (mode === "offline"
-            ? "Sin conexión"
-            : mode === "fav"
-              ? "Favoritos"
-              : "Mi biblioteca")}
+        <span title={sectionTitle}>{sectionTitle}</span>
         <small>{shown.length}</small>
       </h1>
-      <button
-        title="Galería"
-        aria-label="Galería"
-        aria-pressed={layout === "gallery"}
-        class={{ active: layout === "gallery" }}
-        onclick={() => (layout = "gallery")}
-      >
-        <PanelsTopLeft />
-      </button>
-      <button
-        title="Estantería"
-        aria-label="Estantería"
-        aria-pressed={layout === "cinema"}
-        class={{ active: layout === "cinema" }}
-        onclick={() => (layout = "cinema")}
-      >
-        <GalleryHorizontalEnd />
-      </button>
-      <button
-        title="Cuadrícula"
-        aria-label="Cuadrícula"
-        class={{ active: layout === "grid" }}
-        onclick={() => (layout = "grid")}
-      >
-        <LayoutGrid />
-      </button>
-      <button
-        aria-label="Lista"
-        class={{ active: layout === "list" }}
-        onclick={() => (layout = "list")}
-      >
-        <List />
-      </button>
-      <ImportButton {busy} {run} complete={imported} />
-    </div>
-
-    <div class="searchDock">
-      <header class="filters segmented" aria-label="Filtros de biblioteca">
-        <button
-          class={{
-            clearAll: true,
-            chosen: !query && !format && !progress && !category,
-          }}
-          aria-label={query || progress || category || format
-            ? "Limpiar"
-            : "Todos"}
-          title="Limpiar búsqueda y filtros"
-          onclick={reset}
-        >
-          {query || progress || category || format ? "Limpiar" : "Todos"}
-        </button>
-        <select
-          aria-label="Formato"
-          class={{ chosen: !!format }}
-          title={format || "Formato"}
-          bind:value={format}
-        >
-          <option value="">Formatos</option><option value="epub">
-            EPUB
-          </option><option value="pdf">PDF</option>
-        </select>
-        <select
-          aria-label="Estado"
-          class={{ chosen: !!progress }}
-          title={progress || "Estado"}
-          bind:value={progress}
-        >
-          <option value="">Estado</option><option>Sin abrir</option><option>
-            En lectura
-          </option><option>Última página o capítulo</option>
-        </select>
-        <select
-          aria-label="Categoría del filtro"
-          class={{ chosen: !!category }}
-          title={category || "Categoría del filtro"}
-          bind:value={category}
-        >
-          <option value="">Categorías</option>{#each categories as c}<option>
-              {c}
-            </option>{/each}
-        </select>
-        <select
-          aria-label="Ordenar"
-          class={{ chosen: sort !== "recent" }}
-          title="Ordenar"
-          bind:value={sort}
-        >
-          <option value="recent">Recientes</option><option value="new">
-            Añadidos
-          </option><option value="title">Título</option><option value="author">
-            Autor
-          </option><option value="series">Saga y volumen</option><option
-            value="progress"
+      <div class="searchDock">
+        <header class="filters segmented" aria-label="Filtros de biblioteca">
+          <button
+            class={{
+              clearAll: true,
+              chosen: !query && !format && !progress && !category,
+            }}
+            aria-label={query || progress || category || format
+              ? "Limpiar"
+              : "Todos"}
+            title="Limpiar búsqueda y filtros"
+            onclick={reset}
           >
-            Progreso
-          </option>
-        </select>
-      </header>
+            <ListRestart aria-hidden="true" />
+            <span>
+              {query || progress || category || format ? "Limpiar" : "Todos"}
+            </span>
+          </button>
+          <div class="filterField">
+            <FileText aria-hidden="true" />
+            <select
+              aria-label="Formato"
+              class={{ chosen: !!format }}
+              title={format || "Formato"}
+              bind:value={format}
+            >
+              <option value="">Formatos</option><option value="epub">
+                EPUB
+              </option><option value="pdf">PDF</option>
+            </select>
+          </div>
+          <div class="filterField">
+            <BookOpen aria-hidden="true" />
+            <select
+              aria-label="Estado"
+              class={{ chosen: !!progress }}
+              title={progress || "Estado"}
+              bind:value={progress}
+            >
+              <option value="">Estado</option><option>Sin abrir</option><option>
+                En lectura
+              </option><option>Última página o capítulo</option>
+            </select>
+          </div>
+          <div class="filterField">
+            <Tags aria-hidden="true" />
+            <select
+              aria-label="Categoría del filtro"
+              class={{ chosen: !!category }}
+              title={category || "Categoría del filtro"}
+              bind:value={category}
+            >
+              <option value="">
+                Categorías
+              </option>{#each categories as c}<option>
+                  {c}
+                </option>{/each}
+            </select>
+          </div>
+          <div class="filterField">
+            <ArrowUpDown aria-hidden="true" />
+            <select
+              aria-label="Ordenar"
+              class={{ chosen: sort !== "recent" }}
+              title="Ordenar"
+              bind:value={sort}
+            >
+              <option value="recent">Recientes</option><option value="new">
+                Añadidos
+              </option><option value="title">Título</option><option
+                value="author"
+              >
+                Autor
+              </option><option value="series">Saga y volumen</option><option
+                value="progress"
+              >
+                Progreso
+              </option>
+            </select>
+          </div>
+        </header>
+      </div>
+      <div class="viewActions">
+        <button
+          title="Galería"
+          aria-label="Galería"
+          aria-pressed={layout === "gallery"}
+          class={{ active: layout === "gallery" }}
+          onclick={() => (layout = "gallery")}
+        >
+          <PanelsTopLeft />
+        </button>
+        <button
+          title="Estantería"
+          aria-label="Estantería"
+          aria-pressed={layout === "cinema"}
+          class={{ active: layout === "cinema" }}
+          onclick={() => (layout = "cinema")}
+        >
+          <GalleryHorizontalEnd />
+        </button>
+        <button
+          title="Cuadrícula"
+          aria-label="Cuadrícula"
+          class={{ active: layout === "grid" }}
+          onclick={() => (layout = "grid")}
+        >
+          <LayoutGrid />
+        </button>
+        <button
+          aria-label="Lista"
+          class={{ active: layout === "list" }}
+          onclick={() => (layout = "list")}
+        >
+          <List />
+        </button>
+        <ImportButton {busy} {run} complete={imported} />
+      </div>
     </div>
     {#if report}<div class="notice" role="status">
         {report.added} añadidos · {report.duplicates} duplicados · {report.skipped}
@@ -1030,19 +1056,18 @@
     padding-bottom: 30px;
   }
   .showroom .heading h1 {
-    font: 500 20px "Segoe UI";
-    margin-block: 16px;
+    font: 500 clamp(18px, 2.5cqi, 20px) "Segoe UI";
     letter-spacing: -0.4px;
   }
   .showroom .heading small,
   .showroom .notice {
     background: #ffffff16;
   }
-  .showroom .heading button {
+  .showroom .viewActions > button {
     border-radius: 4px;
     opacity: 0.7;
   }
-  .showroom .heading button.active {
+  .showroom .viewActions > button.active {
     background: #ffffffed;
     color: #2e3542;
     opacity: 1;
@@ -1070,7 +1095,7 @@
     background: #222;
   }
   .showroom.theater .heading h1 {
-    font: normal 23px Georgia;
+    font: normal clamp(18px, 2.6cqi, 23px) Georgia;
   }
   .showroom :global(.import-wrap .plus) {
     background: #ffffffed;

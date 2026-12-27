@@ -414,6 +414,46 @@ try {
   await page.waitForFunction(() => window.lastWindowAction === "close");
   console.log("OK controles de ventana");
   await page.locator(".exhibit .volume").waitFor();
+  async function checkLibraryHeading(view) {
+    const original = page.viewportSize();
+    for (const width of [760, 960, 1160, 1440]) {
+      await page.setViewportSize({ width, height: width === 760 ? 540 : 780 });
+      const heading = page.locator(".libraryHeading");
+      const aligned = await heading.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const controls = el.querySelectorAll(
+          "h1, .filters, .viewActions > button, .plus",
+        );
+        let right = rect.left;
+        return [...controls].every((control) => {
+          const box = control.getBoundingClientRect();
+          const ok =
+            box.left >= right - 1 &&
+            box.right <= rect.right + 1 &&
+            Math.abs(box.top + box.height / 2 - rect.top - rect.height / 2) < 1;
+          right = box.right;
+          return ok;
+        });
+      });
+      if (process.env.BENTO)
+        await page.screenshot({
+          path: "docs/v0.9.3/" + view + width + ".png",
+          clip: { x: 0, y: 0, width, height: 150 },
+        });
+      assert.ok(aligned, "Cabecera desalineada a " + width);
+      if (width === 760) {
+        const field = page.getByLabel("Formato", { exact: true });
+        await field.selectOption("pdf");
+        await page
+          .getByRole("button", { name: "Limpiar", exact: true })
+          .click();
+        assert.equal(await field.inputValue(), "");
+      }
+    }
+    await page.setViewportSize(original);
+    console.log("OK filtros y vistas en una fila");
+  }
+  await checkLibraryHeading("cabecera");
   await page.keyboard.press("Control+k");
   assert.ok(
     await page
@@ -433,6 +473,7 @@ try {
   await menu.blur();
   await page.getByLabel("Libro siguiente").click();
   await page.getByLabel("Estantería", { exact: true }).click();
+  await checkLibraryHeading("estanteria");
   await page.locator(".spine").first().click();
   await page.keyboard.press("ArrowRight");
   await page.getByLabel("Galería", { exact: true }).click();
@@ -477,7 +518,10 @@ try {
   await btn("Buscar en Open Library");
   const loadingCard = page.locator(".folio-status:popover-open");
   await loadingCard.waitFor();
-  assert.equal(await loadingCard.locator("svg").count(), 1);
+  assert.equal(
+    await loadingCard.locator(".folio-loader .particle").count(),
+    13,
+  );
   assert.equal(
     await loadingCard.textContent().then((t) => t.trim()),
     "Consultando Open Library…",
@@ -546,6 +590,7 @@ try {
   await page.waitForFunction(
     () => document.querySelector(".rail").offsetWidth === 60,
   );
+  await checkLibraryHeading("compacta");
   await btn("Buscar libros");
   await page.locator(".sideSearch.floating input").fill("faro");
   assert.equal(await page.locator(".searchDock input").count(), 0);
@@ -588,36 +633,35 @@ try {
   await btn("Importar carpeta");
   await page.getByText("2 libros encontrados").waitFor();
   await page.getByText("50 %").waitFor();
-  const orbit = page.locator(".import-progress .folio-loader svg");
-  assert.equal(await orbit.count(), 1);
+  const orbit = page.locator(".import-progress .folio-loader");
   assert.deepEqual(
     await orbit.evaluate((el) => {
-      const [track, car] = el.querySelectorAll("path");
-      const motion = getComputedStyle(car);
+      const dots = [...el.querySelectorAll(".particle")];
+      const motion = getComputedStyle(dots[0], "::before");
       return [
         el.clientWidth,
         el.clientHeight,
-        track.getAttribute("d") === car.getAttribute("d"),
-        getComputedStyle(track).opacity,
-        motion.stroke,
-        motion.strokeDasharray,
+        dots.length,
+        getComputedStyle(el).animationDuration,
+        motion.backgroundColor,
         motion.animationDuration,
         motion.animationTimingFunction,
         motion.animationIterationCount,
-        car.getAnimations()[0].effect.getKeyframes().at(-1).strokeDashoffset,
+        getComputedStyle(dots[10], "::before").animationDelay,
+        dots[12].style.transform,
       ];
     }),
     [
-      100,
-      100,
-      true,
-      "0.1",
+      45,
+      45,
+      13,
+      "7s",
       "rgb(240, 249, 255)",
-      "15px, 85px",
-      "2s",
+      "1.75s",
       "linear",
       "infinite",
-      "-100px",
+      "-2.1s",
+      "rotate(240deg)",
     ],
   );
   assert.equal(await page.locator(".folio-status:popover-open").count(), 0);

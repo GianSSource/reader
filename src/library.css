@@ -1,18 +1,49 @@
-/* Búsqueda y filtros de la biblioteca */
-.searchDock {
-  container-type: inline-size;
-  margin: 8px 0 22px;
+/* Biblioteca: el título y las acciones reservan el mismo ancho. */
+main .shelf .libraryHeading {
+  container: library / inline-size;
+  gap: 10px;
+  margin: 10px 0 18px;
 }
-main .shelf .heading {
-  gap: 5px;
-  margin: 10px 0 14px;
-}
-main .shelf .heading h1 {
-  margin-block: 0;
+main .shelf .libraryHeading h1,
+.libraryHeading .viewActions {
+  flex: 1 1 0;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
-main .shelf .heading .import-wrap {
-  margin-left: 10px;
+main .shelf .libraryHeading h1 {
+  margin: 0;
+  font-size: clamp(20px, 2.3cqi, 30px);
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+}
+.libraryHeading h1 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.libraryHeading .viewActions {
+  justify-content: flex-end;
+}
+.libraryHeading .import-wrap {
+  margin-left: 8px;
+}
+.searchDock {
+  flex: none;
+  width: clamp(430px, 100cqi - 452px, 516px);
+}
+.searchDock .filterField {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+}
+.searchDock .filterField > * {
+  grid-area: 1 / 1;
+}
+.searchDock svg {
+  display: none;
+  pointer-events: none;
 }
 main .shelf .heading .import-wrap .plus {
   width: 36px;
@@ -26,13 +57,13 @@ main .shelf .heading .choices button {
 main .shelf .searchDock header.filters.segmented {
   --edge: color-mix(in srgb, currentColor 35%, transparent);
   display: grid;
-  grid-template-columns: 68px 108px 96px 123px 119px;
+  grid-template-columns: 68px 1fr 0.9fr 1.15fr 1.1fr;
   gap: 0;
   padding: 0;
   margin: 0 auto;
   border: 1px solid var(--edge);
   border-radius: 6px;
-  width: min(100%, 516px);
+  width: 100%;
   font-size: 13px;
   background: var(--panel);
   color: var(--ink);
@@ -65,7 +96,7 @@ main .shelf .searchDock header.segmented button {
   border-radius: 5px 0 0 5px;
   justify-content: center;
 }
-main .shelf .searchDock header.segmented select:last-child {
+main .shelf .searchDock header.segmented .filterField:last-child select {
   border-radius: 0 5px 5px 0;
 }
 main .shelf .searchDock header.segmented :is(select, button, label):hover {
@@ -84,12 +115,79 @@ main
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
-@container (max-width:516px) {
+@container library (width < 968px) {
+  main .shelf .searchDock header.segmented select {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .libraryHeading .viewActions {
+    gap: 2px;
+  }
+  .libraryHeading .viewActions > button {
+    padding: 8px;
+  }
+}
+@container library (width < 844px) {
+  .searchDock {
+    width: 254px;
+  }
   main .shelf .searchDock header.filters.segmented {
-    grid-template-columns: 60px 1fr 1fr 1.2fr 1.15fr;
+    grid-template-columns: 68px repeat(4, 1fr);
+  }
+  .searchDock .filterField svg {
+    display: block;
+    position: relative;
+    z-index: 1;
+    width: 17px;
+    height: 17px;
+  }
+  .searchDock .filterField:has(select.chosen, select:open) svg {
+    color: white;
   }
   main .shelf .searchDock header.segmented select {
-    padding-inline: 5px;
+    font-size: 0;
+    padding: 0;
+    background-image: none;
+  }
+  .searchDock select::picker-icon {
+    display: none;
+  }
+  .searchDock select option {
+    font-size: 14px;
+  }
+}
+@container library (width < 686px) {
+  .searchDock {
+    width: 176px;
+  }
+  main .shelf .searchDock header.filters.segmented {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .searchDock .clearAll span {
+    display: none;
+  }
+  .searchDock .clearAll svg {
+    display: block;
+    flex: none;
+    width: 17px;
+    height: 17px;
+  }
+  main .shelf .libraryHeading h1 {
+    font-size: 18px;
+  }
+  .libraryHeading h1 small {
+    padding: 3px 6px;
+    font-size: 12px;
+  }
+  .libraryHeading .viewActions > button {
+    padding: 7px 5px;
+  }
+  .libraryHeading .import-wrap {
+    margin-left: 2px;
+  }
+  main .shelf .libraryHeading .import-wrap .plus {
+    width: 31px;
+    height: 31px;
   }
 }
 .sideSearch {

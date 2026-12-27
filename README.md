@@ -57,7 +57,7 @@ La búsqueda ahora está en la barra lateral. Ctrl+K abre el buscador incluso si
 
 Pulsa el logotipo para alternar la barra de navegación y Ctrl+K para buscar. Colecciones se puede plegar. Al pie de la barra se encuentra el perfil activo.
 
-La barra superior reúne búsqueda, formato, estado, categoría y orden. Limpiar restablece la búsqueda y los filtros. En Configuración, selecciona un perfil y pulsa Cambiar o elige Nuevo perfil o Restaurar para crear una biblioteca independiente.
+La búsqueda está en la barra lateral. Los filtros de formato, estado, categoría y orden se alinean con el título y los botones de vista. En ventanas estrechas se muestran como iconos. Limpiar restablece la búsqueda y los filtros. En Configuración, selecciona un perfil y pulsa Cambiar o elige Nuevo perfil o Restaurar para crear una biblioteca independiente.
 
 Configuración y Estadísticas usan tarjetas adaptables. La actividad semanal incluye hoy y los seis días anteriores. Los desplegables conservan la navegación por teclado.
 
@@ -97,7 +97,7 @@ Las capturas de docs/v0.6.5 usan una biblioteca ficticia. Se regeneran tras comp
 
 Pulsa el botón circular **+** junto a la búsqueda y elige **Importar libros** o **Importar carpeta**. Esc cierra el menú. La animación de libro muestra los archivos encontrados durante la exploración. El porcentaje se calcula por etapa una vez conocido el total. Tras guardar, las portadas se procesan en segundo plano y se muestra el avance junto al resumen de importación.
 
-El indicador de carga compartido adapta [Old Duck de Lissy07](https://uiverse.io/Lissy07/old-duck-18). MIT License, Copyright (c) Z4drus (Z4drus), Lissy07.
+El indicador de carga compartido muestra 13 partículas en órbita y toma el color del texto del panel.
 
 ## Barra lateral de la versión 0.6.5
 

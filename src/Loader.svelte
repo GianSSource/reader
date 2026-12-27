@@ -1,67 +1,154 @@
-<!--
-From Uiverse.io by Lissy07 - https://uiverse.io/Lissy07/old-duck-18
-MIT License, Copyright (c) Z4drus (Z4drus), Lissy07
--->
 <script lang="ts">
-  const path =
-    "M29.760000000000005 18.72 c0 7.28 -3.9200000000000004 13.600000000000001 -9.840000000000002 16.96 c -2.8800000000000003 1.6800000000000002 -6.24 2.64 -9.840000000000002 2.64 c -3.6 0 -6.88 -0.96 -9.76 -2.64 c0 -7.28 3.9200000000000004 -13.52 9.840000000000002 -16.96 c2.8800000000000003 -1.6800000000000002 6.24 -2.64 9.76 -2.64 S26.880000000000003 17.040000000000003 29.760000000000005 18.72 c5.84 3.3600000000000003 9.76 9.68 9.840000000000002 16.96 c -2.8800000000000003 1.6800000000000002 -6.24 2.64 -9.76 2.64 c -3.6 0 -6.88 -0.96 -9.840000000000002 -2.64 c -5.84 -3.3600000000000003 -9.76 -9.68 -9.76 -16.96 c0 -7.28 3.9200000000000004 -13.600000000000001 9.76 -16.96 C25.84 5.120000000000001 29.760000000000005 11.440000000000001 29.760000000000005 18.72z";
+  const particles = [
+    [8, 0],
+    [36, -0.4],
+    [72, -0.9],
+    [90, -0.5],
+    [144, -0.3],
+    [180, -0.2],
+    [216, -0.6],
+    [252, -0.7],
+    [300, -0.1],
+    [324, -0.8],
+    [335, -1.2],
+    [290, -0.5],
+    [240, -0.2],
+  ];
 </script>
 
 <div class="folio-loader" aria-hidden="true">
-  <svg
-    class="orbit"
-    x="0px"
-    y="0px"
-    viewBox="0 0 40 40"
-    height="40"
-    width="40"
-    preserveAspectRatio="xMidYMid meet"
-  >
-    <path class="trail" fill="none" stroke-width="4" pathLength="100" d={path}
-    ></path>
-    <path class="runner" fill="none" stroke-width="4" pathLength="100" d={path}
-    ></path>
-  </svg>
+  {#each particles as [angle, delay]}
+    <div
+      class="particle"
+      style:transform={`rotate(${angle}deg)`}
+      style:--uib-delay={delay}
+    ></div>
+  {/each}
 </div>
 
 <style>
   .folio-loader {
-    display: grid;
-    place-items: center;
-    padding: 8px;
-    pointer-events: none;
-  }
-  .folio-loader .orbit {
-    --uib-size: 100px;
-    --uib-color: #f0f9ff;
-    --uib-speed: 2s;
-    --uib-bg-opacity: 0.1;
+    --uib-size: 45px;
+    --uib-color: currentColor;
+    --uib-speed: 1.75s;
+    position: relative;
     height: var(--uib-size);
     width: var(--uib-size);
-    transform-origin: center;
-    overflow: visible;
+    margin: 8px auto;
+    pointer-events: none;
+    animation: rotate calc(var(--uib-speed) * 4) linear infinite;
   }
-  .runner {
-    fill: none;
-    stroke: var(--uib-color);
-    stroke-dasharray: 15, 85;
-    stroke-dashoffset: 0;
-    stroke-linecap: round;
-    animation: travel var(--uib-speed) linear infinite;
-    will-change: stroke-dasharray, stroke-dashoffset;
-    transition: stroke 1s ease;
+  @keyframes rotate {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
   }
-  .trail {
-    stroke: var(--uib-color);
-    opacity: var(--uib-bg-opacity);
-    transition: stroke 1s ease;
+  .particle {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  @keyframes travel {
+  .particle::before {
+    content: "";
+    position: absolute;
+    height: 17.5%;
+    width: 17.5%;
+    border-radius: 50%;
+    background-color: var(--uib-color);
+    flex-shrink: 0;
+    transition: background-color 0.3s ease;
+    --uib-d: calc(var(--uib-delay) * var(--uib-speed));
+    animation: orbit var(--uib-speed) linear var(--uib-d) infinite;
+  }
+  @keyframes orbit {
     0% {
-      stroke-dashoffset: 0;
+      transform: translate(calc(var(--uib-size) * 0.5)) scale(0.73684);
+      opacity: 0.65;
+    }
+    5% {
+      transform: translate(calc(var(--uib-size) * 0.4)) scale(0.684208);
+      opacity: 0.58;
+    }
+    10% {
+      transform: translate(calc(var(--uib-size) * 0.3)) scale(0.631576);
+      opacity: 0.51;
+    }
+    15% {
+      transform: translate(calc(var(--uib-size) * 0.2)) scale(0.578944);
+      opacity: 0.44;
+    }
+    20% {
+      transform: translate(calc(var(--uib-size) * 0.1)) scale(0.526312);
+      opacity: 0.37;
+    }
+    25% {
+      transform: translate(0%) scale(0.47368);
+      opacity: 0.3;
+    }
+    30% {
+      transform: translate(calc(var(--uib-size) * -0.1)) scale(0.526312);
+      opacity: 0.37;
+    }
+    35% {
+      transform: translate(calc(var(--uib-size) * -0.2)) scale(0.578944);
+      opacity: 0.44;
+    }
+    40% {
+      transform: translate(calc(var(--uib-size) * -0.3)) scale(0.631576);
+      opacity: 0.51;
+    }
+    45% {
+      transform: translate(calc(var(--uib-size) * -0.4)) scale(0.684208);
+      opacity: 0.58;
+    }
+    50% {
+      transform: translate(calc(var(--uib-size) * -0.5)) scale(0.73684);
+      opacity: 0.65;
+    }
+    55% {
+      transform: translate(calc(var(--uib-size) * -0.4)) scale(0.789472);
+      opacity: 0.72;
+    }
+    60% {
+      transform: translate(calc(var(--uib-size) * -0.3)) scale(0.842104);
+      opacity: 0.79;
+    }
+    65% {
+      transform: translate(calc(var(--uib-size) * -0.2)) scale(0.894736);
+      opacity: 0.86;
+    }
+    70% {
+      transform: translate(calc(var(--uib-size) * -0.1)) scale(0.947368);
+      opacity: 0.93;
+    }
+    75% {
+      transform: translate(0%) scale(1);
+      opacity: 1;
+    }
+    80% {
+      transform: translate(calc(var(--uib-size) * 0.1)) scale(0.947368);
+      opacity: 0.93;
+    }
+    85% {
+      transform: translate(calc(var(--uib-size) * 0.2)) scale(0.894736);
+      opacity: 0.86;
+    }
+    90% {
+      transform: translate(calc(var(--uib-size) * 0.3)) scale(0.842104);
+      opacity: 0.79;
+    }
+    95% {
+      transform: translate(calc(var(--uib-size) * 0.4)) scale(0.789472);
+      opacity: 0.72;
     }
     100% {
-      stroke-dashoffset: -100;
+      transform: translate(calc(var(--uib-size) * 0.5)) scale(0.73684);
+      opacity: 0.65;
     }
   }
 </style>
