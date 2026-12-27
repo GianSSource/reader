@@ -1,0 +1,1085 @@
+<script lang="ts">
+  import { watchLoading } from "./loading.svelte";
+  import Notebook from "./Notebook.svelte";
+  import type { Mark, Hit } from "./reading";
+  import { untrack } from "svelte";
+  import { NotebookPen, HardDrive } from "lucide-svelte";
+  import {
+    copies,
+    copying,
+    listCopies,
+    changeCopy,
+    size,
+    resolveCover,
+    cached,
+    picture,
+  } from "./cache";
+
+  let downloadStatus = $state("");
+  async function download(id: number, action: "save" | "remove") {
+    downloadStatus = "";
+    try {
+      await changeCopy(id, action);
+      downloadStatus =
+        action === "save"
+          ? "Copia local lista."
+          : "Copia retirada. El original se conserva.";
+    } catch (e) {
+      downloadStatus = String(e);
+    }
+  }
+  import Stats from "./Stats.svelte";
+  import Exhibit from "./Exhibit.svelte";
+  import { GalleryHorizontalEnd, PanelsTopLeft } from "lucide-svelte";
+  import ImportButton from "./ImportButton.svelte";
+  import Dashboard from "./Dashboard.svelte";
+  import { Clock3, Settings, Bookmark } from "lucide-svelte";
+  import { invoke } from "@tauri-apps/api/core";
+  import { onMount, tick } from "svelte";
+  import {
+    Library,
+    BookOpen,
+    Heart,
+    Sun,
+    Moon,
+    ChartColumn,
+    FolderOpen,
+    Plus,
+    Search,
+    LayoutGrid,
+    List,
+    Pencil,
+    Trash2,
+    ChevronRight,
+    ChevronLeft,
+    X,
+    Tags,
+  } from "lucide-svelte";
+  import Metadata from "./Metadata.svelte";
+  import type { Info } from "./catalog";
+  type Entry = Info & { category?: string; collections?: string[] };
+  type Book = {
+    id: number;
+    title: string;
+    kind: string;
+    pos: number;
+    total: number;
+    fav: boolean;
+    seconds?: number;
+    notes?: number;
+  };
+  type Report = { added: number; duplicates: number; skipped: number };
+  let {
+    books,
+    fromNotebook,
+    info = $bindable(),
+    busy,
+    indexing,
+    covers,
+    pending,
+    dark,
+    setTheme,
+    run,
+    refresh,
+    indexBooks,
+    save,
+    open,
+    remove,
+  }: {
+    books: Book[];
+    info: Record<number, Entry>;
+    busy: boolean;
+    indexing: boolean;
+    covers: { done: number; total: number };
+    pending: number;
+    dark: boolean;
+    setTheme: (theme: string) => void;
+    run: (fn: () => Promise<void>) => Promise<void>;
+    refresh: () => Promise<void>;
+    indexBooks: () => Promise<void>;
+    save: (b: Book) => Promise<void>;
+    fromNotebook: boolean;
+    open: (b: Book, target?: Mark | Hit, notebook?: boolean) => Promise<void>;
+    remove: (b: Book) => void;
+  } = $props();
+  let mode = $state<string>(untrack(() => (fromNotebook ? "notebook" : "all"))),
+    shelf = $state(""),
+    shelves = $state<string[]>([]),
+    query = $state(""),
+    category = $state(""),
+    format = $state(""),
+    progress = $state(""),
+    sort = $state(localStorage.sort || "recent"),
+    layout = $state(localStorage.folioPresentation || "gallery"),
+    report = $state<Report | null>(null),
+    adding = $state(false),
+    newName = $state(""),
+    message = $state(""),
+    editing = $state<Book | null>(null),
+    edit = $state<Entry>({
+      title: "",
+      author: "",
+      cover: "",
+      category: "",
+      collections: [],
+    }),
+    editor: HTMLDialogElement,
+    uploading = $state(false);
+  const title = (b: Book) => info[b.id]?.title || b.title;
+  const author = (b: Book) => info[b.id]?.author || "";
+  const readingState = (b: Book) =>
+    !b.total
+      ? "Sin abrir"
+      : b.pos + 1 >= b.total
+        ? "Última página o capítulo"
+        : "En lectura";
+  const ratio = (b: Book) => (b.total ? (1 + b.pos) / b.total : 0);
+  const normalize = (str: string) =>
+    str
+      .toLocaleLowerCase("es")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  let categories = $derived(
+    [
+      ...new Set(books.map((b) => info[b.id]?.category || "").filter(Boolean)),
+    ].sort(),
+  );
+  let recent = $derived(books.find((b) => b.total));
+  let shown = $derived(
+    books
+      .filter((b) => {
+        const data = info[b.id];
+        return (
+          (mode !== "fav" || b.fav) &&
+          (mode !== "offline" || !!$copies[b.id]) &&
+          (!shelf || data?.collections?.includes(shelf)) &&
+          (!format || b.kind === format) &&
+          (!category || data?.category === category) &&
+          (!progress || progress === readingState(b)) &&
+          normalize(
+            [
+              title(b),
+              b.title,
+              author(b),
+              data?.isbn,
+              data?.publisher,
+              data?.series,
+              data?.year,
+              data?.category,
+            ].join(" "),
+          ).includes(normalize(query.trim()))
+        );
+      })
+      .sort((a, b) =>
+        sort === "series"
+          ? (info[a.id]?.series || "\uffff").localeCompare(
+              info[b.id]?.series || "\uffff",
+              "es",
+            ) ||
+            (info[a.id]?.volume || "").localeCompare(
+              info[b.id]?.volume || "",
+              "es",
+              { numeric: true },
+            )
+          : sort === "title"
+            ? title(a).localeCompare(title(b), "es", { numeric: true })
+            : sort === "author"
+              ? author(a).localeCompare(author(b), "es")
+              : sort === "progress"
+                ? ratio(b) - ratio(a)
+                : sort === "new"
+                  ? b.id - a.id
+                  : 0,
+      ),
+  );
+  let totalTime = $derived(books.reduce((s, b) => s + (b.seconds || 0), 0));
+  function duration(t: number) {
+    return t < 60
+      ? t + " s"
+      : t < 3600
+        ? Math.floor(t / 60) + " min"
+        : Math.floor(t / 3600) + " h " + Math.floor((t % 3600) / 60) + " min";
+  }
+  function reset() {
+    query = "";
+    format = "";
+    category = "";
+    progress = "";
+  }
+  let currentCopy = $derived(editing?.id ?? -1);
+  function switchTo(next: string, collection = "") {
+    mode = next;
+    shelf = collection;
+    reset();
+    message = "";
+  }
+  async function reload() {
+    shelves = await invoke<string[]>("shelves");
+  }
+  onMount(() => {
+    void listCopies().catch(() => {});
+    void reload().catch((e) => (message = String(e)));
+  });
+  $effect(() => {
+    localStorage.folioPresentation = layout;
+    localStorage.sort = sort;
+  });
+  async function create() {
+    const name = newName.trim();
+    if (!name) return;
+    await invoke("create_shelf", { name });
+    await reload();
+    adding = false;
+    newName = "";
+    if (editing)
+      edit.collections = [...new Set([...(edit.collections || []), name])];
+    else switchTo("collection", name);
+  }
+  async function imported(summary: Report) {
+    report = summary;
+    switchTo("all");
+    await refresh();
+    void indexBooks();
+  }
+  async function modify(b: Book) {
+    downloadStatus = "";
+    let cover = "";
+    try {
+      cover = await resolveCover(info[b.id]?.cover || "");
+    } catch (e) {
+      message = String(e);
+      return;
+    }
+    editing = b;
+    message = "";
+    adding = false;
+    newName = "";
+    edit = {
+      ...info[b.id],
+      indexed8: true,
+      title: title(b),
+      author: author(b),
+      category: info[b.id]?.category || "",
+      collections: [...(info[b.id]?.collections || [])],
+      cover,
+    };
+    editor.showModal();
+  }
+  async function commit() {
+    if (!editing || !edit.title.trim()) return;
+    const id = editing.id;
+    edit.title = edit.title.trim();
+    edit.author = edit.author.trim();
+    edit.category = edit.category?.trim();
+    try {
+      await invoke("catalog", { id, data: JSON.stringify(edit) });
+      info[id] = cached(id, { ...edit });
+      category = "";
+      editor.close();
+      editing = null;
+    } catch (e) {
+      message = String(e);
+    }
+  }
+  async function choose(file?: File) {
+    if (!file) return;
+    uploading = true;
+    try {
+      if (file.size > 16777216) throw Error("Elige una imagen de hasta 16 MB");
+      const image = await createImageBitmap(file);
+      const canvas = document.createElement("canvas"),
+        scale = Math.min(360 / image.width, 520 / image.height, 1);
+      canvas.width = image.width * scale;
+      canvas.height = image.height * scale;
+      canvas
+        .getContext("2d")!
+        .drawImage(image, 0, 0, canvas.width, canvas.height);
+      image.close();
+      edit.cover = canvas.toDataURL("image/jpeg", 0.86);
+      message = "";
+    } catch {
+      message = "Usa una imagen JPG, PNG o WebP válida de hasta 16 MB.";
+    } finally {
+      uploading = false;
+    }
+  }
+  import "./sidebar.css";
+  import { config } from "./workspace";
+  let searchField = $state<HTMLInputElement>();
+  let collectionsOpen = $state(true);
+  async function focusSearch() {
+    startSearch();
+    searching = true;
+    hint = null;
+    await tick();
+    searchField?.focus();
+    searchField?.select();
+  }
+  function railKey(event: KeyboardEvent) {
+    if (
+      event.ctrlKey &&
+      event.key.toLowerCase() === "k" &&
+      !document.querySelector("dialog[open]")
+    ) {
+      event.preventDefault();
+      void focusSearch();
+    }
+  }
+  let searching = $state(false);
+  function startSearch() {
+    if (["profile", "prefs", "history", "stats", "notebook"].includes(mode))
+      switchTo("all");
+  }
+  let compact = $state(localStorage.folioSidebar !== "expanded");
+  let rail: HTMLElement;
+  let hint = $state<{ text: string; x: number; y: number } | null>(null);
+  const sections = [
+    { id: "all", label: "Biblioteca", icon: Library },
+    { id: "fav", label: "Favoritos", icon: Heart },
+    { id: "offline", label: "Sin conexión", icon: HardDrive },
+    { id: "notebook", label: "Cuaderno", icon: NotebookPen },
+    { id: "stats", label: "Estadísticas", icon: ChartColumn },
+    { id: "history", label: "Historial", icon: Clock3 },
+  ];
+  function collapse(value: boolean) {
+    compact = value;
+    localStorage.folioSidebar = value ? "compact" : "expanded";
+    hint = null;
+  }
+  function hintFor(el: HTMLButtonElement) {
+    const hide = () => {
+      hint = null;
+    };
+    const show = () => {
+      if (!compact) return;
+      const rect = el.getBoundingClientRect();
+      hint = {
+        text: el.getAttribute("aria-label") || "",
+        x: rect.right + 5,
+        y: rect.top + rect.height / 2,
+      };
+    };
+    el.addEventListener("mouseenter", show);
+    el.addEventListener("focus", show);
+    el.addEventListener("mouseleave", hide);
+    el.addEventListener("blur", hide);
+    return () => {
+      el.removeEventListener("mouseenter", show);
+      el.removeEventListener("focus", show);
+      el.removeEventListener("mouseleave", hide);
+      el.removeEventListener("blur", hide);
+    };
+  }
+  function initials(name: string) {
+    const parts = name.trim().split(/\s+/);
+    return (
+      parts.length === 1
+        ? Array.from(name).slice(0, 2).join("")
+        : parts
+            .slice(0, 2)
+            .map((p) => Array.from(p)[0])
+            .join("")
+    ).toUpperCase();
+  }
+  watchLoading(() =>
+    uploading ? "Cargando portada…" : $copying !== null && "Preparando copia…",
+  );
+</script>
+
+{#snippet creator()}
+  {#if adding}
+    <div class="creation">
+      <input
+        placeholder="Nombre de colección"
+        maxlength="60"
+        bind:value={newName}
+        onkeydown={(e) => {
+          if (e.key === "Enter") void run(create);
+        }}
+      />
+      <button disabled={!newName.trim() || busy} onclick={() => run(create)}>
+        Crear
+      </button>
+    </div>
+  {:else}<button onclick={() => (adding = true)}>
+      <Plus /> Nueva colección
+    </button>{/if}
+{/snippet}
+<svelte:window onkeydown={railKey} />
+<aside
+  class={{ rail: true, compact }}
+  aria-label="Navegación principal"
+  bind:this={rail}
+  onscroll={() => (hint = null)}
+>
+  <button
+    class="rail-brand"
+    aria-expanded={!compact}
+    aria-label={compact ? "Expandir barra lateral" : "Contraer barra lateral"}
+    {@attach hintFor}
+    onclick={() => collapse(!compact)}
+  >
+    <span class="rail-logo"><BookOpen /></span><span class="rail-text">
+      Folio
+    </span><span class="rail-fold"><ChevronLeft /></span>
+  </button>
+  <div class="rail-rule"></div>
+  {#if compact}
+    <button
+      class={{ "rail-find": true, selected: !!query }}
+      aria-label="Buscar libros"
+      aria-keyshortcuts="Control+k"
+      {@attach hintFor}
+      onclick={focusSearch}
+    >
+      <Search />
+    </button>
+  {/if}
+  {#if !compact || searching}
+    <label class={{ sideSearch: true, floating: compact }}>
+      <Search size={16} /><input
+        type="search"
+        aria-label="Buscar título o autor"
+        placeholder="Buscar…"
+        aria-keyshortcuts="Control+k"
+        bind:value={query}
+        bind:this={searchField}
+        onfocus={startSearch}
+        onblur={() => (searching = false)}
+        onkeydown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            query = "";
+            searchField?.blur();
+          }
+        }}
+      />
+      {#if !query}<kbd>Ctrl K</kbd>{/if}
+    </label>
+  {/if}
+  <div class="rail-heading">General</div>
+  <div class="rail-links">
+    {#each sections as item}
+      <button
+        class={{ selected: mode === item.id }}
+        aria-label={item.label}
+        aria-current={mode === item.id ? "page" : undefined}
+        {@attach hintFor}
+        onclick={() => switchTo(item.id)}
+      >
+        <item.icon /><span class="rail-text">{item.label}</span>
+        {#if item.id === "fav" && books.some((b) => b.fav)}<span
+            class="rail-badge"
+          >
+            {books.filter((b) => b.fav).length}
+          </span>{/if}
+      </button>
+    {/each}
+    <button
+      aria-label={dark ? "Tema claro" : "Tema oscuro"}
+      {@attach hintFor}
+      onclick={() => setTheme(dark ? "light" : "dark")}
+    >
+      {#if dark}<Sun />{:else}<Moon />{/if}<span class="rail-text">
+        {dark ? "Tema claro" : "Tema oscuro"}
+      </span>
+    </button>
+  </div>
+  <div class="rail-rule"></div>
+  <button
+    class="rail-group"
+    aria-label="Colecciones"
+    aria-expanded={collectionsOpen}
+    {@attach hintFor}
+    onclick={() => (collectionsOpen = !collectionsOpen)}
+  >
+    <FolderOpen /><span class="rail-text">Colecciones</span><span
+      class="rail-count"
+    >
+      {shelves.length}
+    </span><ChevronRight />
+  </button>
+  {#if collectionsOpen}
+    <div class="rail-box">
+      <div class="rail-shelves" onscroll={() => (hint = null)}>
+        {#each shelves as name, i}
+          <button
+            class={{ selected: shelf === name }}
+            aria-label={name}
+            {@attach hintFor}
+            onclick={() => switchTo("collection", name)}
+          >
+            <span
+              class="rail-monogram"
+              style:background={["#75564e", "#45635b", "#60526b", "#455568"][
+                i % 4
+              ]}
+            >
+              {initials(name)}
+            </span>
+            <span class="rail-text">{name}</span>
+            <span class="rail-count">
+              {books.filter((b) => info[b.id]?.collections?.includes(name))
+                .length}
+            </span>
+          </button>
+        {:else}
+          <div class="rail-empty">
+            <FolderOpen /><span class="rail-text">Sin colecciones</span>
+          </div>
+        {/each}
+      </div>
+      {#if !editing}
+        {#if adding && !compact}
+          <div class="rail-create">
+            {@render creator()}<button
+              aria-label="Cancelar nueva colección"
+              onclick={() => {
+                adding = false;
+                newName = "";
+              }}
+            >
+              <X />
+            </button>
+          </div>
+        {:else}
+          <button
+            class="rail-add"
+            aria-label="Nueva colección"
+            {@attach hintFor}
+            onclick={async () => {
+              collapse(false);
+              adding = true;
+              await tick();
+              rail
+                .querySelector<HTMLInputElement>(".rail-create input")
+                ?.focus();
+            }}
+          >
+            <Plus /><span class="rail-text">Nueva colección</span>
+          </button>
+        {/if}
+      {/if}
+    </div>
+  {/if}
+  <button
+    class={{ "rail-bottom": true, selected: mode === "prefs" }}
+    aria-label="Configuración"
+    aria-current={mode === "prefs" ? "page" : undefined}
+    {@attach hintFor}
+    onclick={() => switchTo("prefs")}
+  >
+    <span class="rail-gear"><Settings /></span><span class="rail-text">
+      Configuración
+    </span>
+  </button>
+  <button
+    class={{ "rail-user": true, selected: mode === "profile" }}
+    aria-current={mode === "profile" ? "page" : undefined}
+    aria-label={"Perfil · " + $config.name}
+    {@attach hintFor}
+    onclick={() => switchTo("profile")}
+  >
+    <span class="avatar">{initials($config.name)}</span><span class="rail-text">
+      {$config.name}<small>Mi perfil</small>
+    </span><ChevronRight />
+  </button>
+</aside>
+{#if compact && hint}<div
+    role="tooltip"
+    class="rail-tip"
+    style:left={hint.x + "px"}
+    style:top={hint.y + "px"}
+  >
+    {hint.text}
+  </div>{/if}
+<section
+  class={{
+    shelf: true,
+    showroom:
+      ["gallery", "cinema"].includes(layout) &&
+      !["notebook", "stats", "history", "prefs", "profile"].includes(mode),
+    theater: layout === "cinema",
+  }}
+>
+  {#if mode === "history" || mode === "prefs" || mode === "profile"}
+    {#key mode}<Dashboard
+        history={mode === "history"}
+        profile={mode === "profile"}
+        {setTheme}
+        openBook={(id) => {
+          const b = books.find((item) => item.id === id);
+          if (b) void run(() => open(b));
+        }}
+        name={(id) => {
+          const b = books.find((item) => item.id === id);
+          return b ? title(b) : "Libro";
+        }}
+      />{/key}
+  {:else if mode === "notebook"}
+    <Notebook
+      {books}
+      {info}
+      {busy}
+      go={(id, m) => {
+        const b = books.find((x) => x.id === id);
+        if (b) void run(() => open(b, m, true));
+      }}
+    />
+  {:else if mode === "stats"}
+    <Stats
+      items={books
+        .filter((b) => b.total)
+        .sort((a, b) => (b.seconds || 0) - (a.seconds || 0))
+        .map((b) => ({
+          id: b.id,
+          title: title(b),
+          cover: info[b.id]?.cover,
+          seconds: b.seconds || 0,
+        }))}
+      count={books.length}
+      notes={books.reduce((s, b) => s + (b.notes || 0), 0)}
+      seconds={totalTime}
+      {duration}
+      open={(id) => {
+        const b = books.find((b) => b.id === id);
+        if (b) void run(() => open(b));
+      }}
+    />
+  {:else}
+    <div class="heading">
+      <h1>
+        {shelf ||
+          (mode === "offline"
+            ? "Sin conexión"
+            : mode === "fav"
+              ? "Favoritos"
+              : "Mi biblioteca")}
+        <small>{shown.length}</small>
+      </h1>
+      <button
+        title="Galería"
+        aria-label="Galería"
+        aria-pressed={layout === "gallery"}
+        class={{ active: layout === "gallery" }}
+        onclick={() => (layout = "gallery")}
+      >
+        <PanelsTopLeft />
+      </button>
+      <button
+        title="Estantería"
+        aria-label="Estantería"
+        aria-pressed={layout === "cinema"}
+        class={{ active: layout === "cinema" }}
+        onclick={() => (layout = "cinema")}
+      >
+        <GalleryHorizontalEnd />
+      </button>
+      <button
+        title="Cuadrícula"
+        aria-label="Cuadrícula"
+        class={{ active: layout === "grid" }}
+        onclick={() => (layout = "grid")}
+      >
+        <LayoutGrid />
+      </button>
+      <button
+        aria-label="Lista"
+        class={{ active: layout === "list" }}
+        onclick={() => (layout = "list")}
+      >
+        <List />
+      </button>
+      <ImportButton {busy} {run} complete={imported} />
+    </div>
+
+    <div class="searchDock">
+      <header class="filters segmented" aria-label="Filtros de biblioteca">
+        <button
+          class={{
+            clearAll: true,
+            chosen: !query && !format && !progress && !category,
+          }}
+          aria-label={query || progress || category || format
+            ? "Limpiar"
+            : "Todos"}
+          title="Limpiar búsqueda y filtros"
+          onclick={reset}
+        >
+          {query || progress || category || format ? "Limpiar" : "Todos"}
+        </button>
+        <select
+          aria-label="Formato"
+          class={{ chosen: !!format }}
+          title={format || "Formato"}
+          bind:value={format}
+        >
+          <option value="">Formatos</option><option value="epub">
+            EPUB
+          </option><option value="pdf">PDF</option>
+        </select>
+        <select
+          aria-label="Estado"
+          class={{ chosen: !!progress }}
+          title={progress || "Estado"}
+          bind:value={progress}
+        >
+          <option value="">Estado</option><option>Sin abrir</option><option>
+            En lectura
+          </option><option>Última página o capítulo</option>
+        </select>
+        <select
+          aria-label="Categoría del filtro"
+          class={{ chosen: !!category }}
+          title={category || "Categoría del filtro"}
+          bind:value={category}
+        >
+          <option value="">Categorías</option>{#each categories as c}<option>
+              {c}
+            </option>{/each}
+        </select>
+        <select
+          aria-label="Ordenar"
+          class={{ chosen: sort !== "recent" }}
+          title="Ordenar"
+          bind:value={sort}
+        >
+          <option value="recent">Recientes</option><option value="new">
+            Añadidos
+          </option><option value="title">Título</option><option value="author">
+            Autor
+          </option><option value="series">Saga y volumen</option><option
+            value="progress"
+          >
+            Progreso
+          </option>
+        </select>
+      </header>
+    </div>
+    {#if report}<div class="notice" role="status">
+        {report.added} añadidos · {report.duplicates} duplicados · {report.skipped}
+        omitidos<button
+          aria-label="Cerrar resumen"
+          onclick={() => (report = null)}
+        >
+          <X />
+        </button>
+      </div>{/if}
+    {#if indexing}<div class="cover-progress">
+        <span>
+          Preparando portadas · {covers.done} de {covers.total}
+        </span><progress
+          aria-label="Preparando portadas"
+          max={Math.max(1, covers.total)}
+          value={covers.done}
+        ></progress>
+      </div>{:else if pending}<button onclick={indexBooks}>
+        Reintentar fichas pendientes ({pending})
+      </button>{/if}
+    {#if !editing && message}<p>{message}</p>{/if}
+    {#if ["grid", "list"].includes(layout) && mode === "all" && !query && !format && !category && !progress && recent}
+      <button
+        class="continue"
+        disabled={busy}
+        onclick={() => run(() => open(recent!))}
+      >
+        {#if info[recent.id]?.cover}<img
+            {@attach picture(info[recent.id].cover)}
+            alt=""
+          />{:else}<BookOpen />{/if}
+        <span>
+          <small>Continuar leyendo</small><b>{title(recent)}</b>{author(
+            recent,
+          )}<progress max="1" value={ratio(recent)}></progress>
+        </span>
+        <span>{Math.round(ratio(recent) * 100)}%</span><ChevronRight />
+      </button>
+    {/if}
+    {#if shown.length && ["gallery", "cinema"].includes(layout)}<Exhibit
+        books={shown}
+        {info}
+        {busy}
+        cinema={layout === "cinema"}
+        read={(b) => run(() => open(b))}
+        edit={modify}
+        {remove}
+        favorite={(b) => run(() => save({ ...b, fav: !b.fav }))}
+      />{:else}<div class={{ grid: true, rows: layout === "list" }}>
+        {#each shown as b (b.id)}
+          <div class="card">
+            <button
+              class="cover"
+              aria-label={"Abrir " + title(b)}
+              style:background={["#27554f", "#934735", "#344969", "#75533f"][
+                b.id % 4
+              ]}
+              disabled={busy}
+              onclick={() => run(() => open(b))}
+            >
+              {#if info[b.id]?.cover}<img
+                  loading="lazy"
+                  {@attach picture(info[b.id].cover)}
+                  alt={title(b)}
+                />{:else}<small>{b.kind.toUpperCase()}</small><span>
+                  {title(b)}
+                </span><BookOpen />{/if}
+            </button>
+            <div class="metadata">
+              <div class="caption" title={title(b)}>{title(b)}</div>
+              <small class="byline">
+                {author(b) || b.kind.toUpperCase()}{info[b.id]?.category
+                  ? " · " + info[b.id].category
+                  : ""}
+              </small>
+              <progress aria-label="Progreso" value={ratio(b)} max="1"
+              ></progress>
+            </div>
+            <div class="row">
+              {b.total ? Math.round(ratio(b) * 100) + "%" : "Sin abrir"}
+              <button
+                aria-label="Favorito"
+                disabled={busy}
+                onclick={() => run(() => save({ ...b, fav: !b.fav }))}
+              >
+                <Heart fill={b.fav ? "currentColor" : "none"} />
+              </button>
+              <button
+                aria-label="Editar ficha"
+                title="Editar ficha y colecciones"
+                disabled={busy}
+                onclick={() => modify(b)}
+              >
+                <Pencil />
+              </button>
+              <button
+                aria-label="Quitar de la biblioteca"
+                disabled={busy}
+                onclick={() => remove(b)}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          </div>
+        {:else}<div class="empty">
+            <BookOpen size={46} />
+            <h2>
+              {shelf
+                ? "Colección vacía"
+                : books.length
+                  ? "Sin resultados"
+                  : "Tu primera lectura"}
+            </h2>
+            {#if mode === "offline"}Abre Editar ficha y pulsa Guardar sin
+              conexión para llevar un libro contigo.{:else if shelf}Usa el lápiz
+              de cada libro en Biblioteca para añadirlo a esta colección.{:else if !books.length}Importa
+              libros o una carpeta desde tu equipo o NAS.{/if}
+          </div>{/each}
+      </div>{/if}
+  {/if}
+</section>
+<dialog
+  class="editorial"
+  bind:this={editor}
+  onclose={() => {
+    editing = null;
+    adding = false;
+    message = "";
+  }}
+>
+  <h2>Editar ficha</h2>
+  {#if editing}
+    <div class="offlineActions">
+      <HardDrive size={17} />
+      {#if $copies[currentCopy]}
+        <span>Sin conexión · {size($copies[currentCopy])}</span>
+        <button
+          disabled={$copying !== null}
+          onclick={() => download(currentCopy, "save")}
+        >
+          Actualizar copia
+        </button>
+        <button
+          disabled={$copying !== null}
+          onclick={() => download(currentCopy, "remove")}
+        >
+          Quitar copia local
+        </button>
+      {:else}
+        <button
+          disabled={$copying !== null}
+          onclick={() => download(currentCopy, "save")}
+        >
+          Guardar sin conexión
+        </button>
+      {/if}
+    </div>
+    <small role="status">
+      {$copying === currentCopy
+        ? "Preparando copia…"
+        : downloadStatus ||
+          "Los cambios de almacenamiento se aplican al instante."}
+    </small>
+  {/if}
+  <div class="fields">
+    <div>
+      {#if edit.cover}<img src={edit.cover} alt="Portada" />{:else}<BookOpen
+          size={60}
+        />{/if}
+      <label>
+        Cambiar portada<input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onchange={(e) => choose(e.currentTarget.files?.[0])}
+        />
+      </label>
+      {#if edit.cover}<button onclick={() => (edit.cover = "")}>
+          Quitar portada
+        </button>{/if}
+    </div>
+    <div>
+      <label>Título<input maxlength="500" bind:value={edit.title} /></label>
+      <label>Autor<input maxlength="500" bind:value={edit.author} /></label>
+      <label>
+        Categoría<input
+          maxlength="80"
+          list="categories"
+          bind:value={edit.category}
+        />
+      </label>
+      <datalist id="categories">
+        {#each categories as c}<option value={c}></option>{/each}
+      </datalist>
+    </div>
+  </div>
+  {#if editing}<Metadata bind:edit book={editing} />{/if}
+  <h3>Colecciones</h3>
+  <div class="checks">
+    {#each shelves as name}<label>
+        <input
+          type="checkbox"
+          checked={edit.collections?.includes(name)}
+          onchange={(e) =>
+            (edit.collections = e.currentTarget.checked
+              ? [...(edit.collections || []), name]
+              : edit.collections?.filter((n) => n !== name))}
+        />{name}
+      </label>{/each}
+    {@render creator()}
+  </div>
+  {#if message}<p>{message}</p>{/if}
+  <div class="tools">
+    <button onclick={() => editor.close()}>Cancelar</button><button
+      class="primary"
+      disabled={busy || uploading || !edit.title.trim()}
+      onclick={() => run(commit)}
+    >
+      Guardar ficha
+    </button>
+  </div>
+</dialog>
+
+<style>
+  .offlineActions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .offlineActions button {
+    font-size: 13px;
+    background: var(--panel);
+  }
+  .cover-progress {
+    margin: 15px 0;
+    font-size: 14px;
+  }
+  .cover-progress progress {
+    display: block;
+    margin-top: 8px;
+    height: 5px;
+  }
+
+  :global(main:has(.showroom)) {
+    background: linear-gradient(135deg, #99a8ba, #626e80 55%, #3f4959);
+    color: #fff;
+  }
+  :global(main:has(.showroom.theater)) {
+    background: #1d1d1e;
+  }
+  :global(main:has(.showroom) .rail) {
+    background: #26303f47;
+    border-color: #ffffff28;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  :global(main:has(.showroom.theater) .rail) {
+    background: #141415;
+  }
+  :global(main:has(.showroom) .rail-links button:not(.selected) svg) {
+    color: #fff;
+  }
+  :global(main:has(.showroom) .rail-heading) {
+    color: #eef0f3;
+  }
+  :global(main:has(.showroom) .rail-box) {
+    background: #171d2944;
+  }
+  :global(main) > section.shelf.showroom {
+    padding-inline: clamp(16px, 2.5vw, 52px);
+    padding-bottom: 30px;
+  }
+  .showroom .heading h1 {
+    font: 500 20px "Segoe UI";
+    margin-block: 16px;
+    letter-spacing: -0.4px;
+  }
+  .showroom .heading small,
+  .showroom .notice {
+    background: #ffffff16;
+  }
+  .showroom .heading button {
+    border-radius: 4px;
+    opacity: 0.7;
+  }
+  .showroom .heading button.active {
+    background: #ffffffed;
+    color: #2e3542;
+    opacity: 1;
+  }
+  .showroom .filters {
+    gap: 0;
+    padding: 0 0 18px;
+    margin: 0;
+    border: 0;
+  }
+  .showroom .filters select {
+    color: #fff;
+    background: transparent;
+    border: 1px solid #ffffff52;
+    border-radius: 0;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .showroom .filters option {
+    color: #fff;
+    background: #303744;
+  }
+  .showroom.theater .filters option {
+    background: #222;
+  }
+  .showroom.theater .heading h1 {
+    font: normal 23px Georgia;
+  }
+  .showroom :global(.import-wrap .plus) {
+    background: #ffffffed;
+    color: #242b38;
+  }
+  .showroom :global(.import-wrap .choices) {
+    color: var(--ink);
+  }
+  .showroom .empty {
+    color: white;
+  }
+</style>

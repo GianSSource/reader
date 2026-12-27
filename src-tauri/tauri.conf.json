@@ -1,0 +1,29 @@
+{
+  "productName": "Folio",
+  "version": "0.9.3",
+  "identifier": "app.gian.folio",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Folio","create": false,
+        "width": 1160,
+        "height": 780,
+        "minWidth": 760,
+        "minHeight": 540,
+        "decorations": false,
+        "shadow": false,
+        "transparent": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "script-src 'self' 'wasm-unsafe-eval'; default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost blob: data:; font-src 'self' data: blob:"
+    }
+  },
+  "bundle": {
+    "active": false
+  }
+}

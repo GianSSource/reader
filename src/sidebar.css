@@ -1,0 +1,371 @@
+.rail {
+  --rail-width: 244px;
+  --copper: #e3b38e;
+  --hairline: #ffffff1c;
+  position: absolute;
+  inset: 14px auto 14px 14px;
+  width: var(--rail-width);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 17px 12px 15px;
+  color: #f5f1ec;
+  font:
+    14px "Segoe UI",
+    sans-serif;
+  border-radius: 18px;
+  border: 1px solid #ffffff38;
+  background: linear-gradient(
+    169deg,
+    #3b3937 0%,
+    #292827 32%,
+    #202122 68%,
+    #191a1c 100%
+  );
+  box-shadow:
+    inset 0 1px #ffffff0c,
+    0 9px 26px #15110e22,
+    0 1px 3px #120e0b22;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #66544b transparent;
+  transition: width 0.2s ease;
+}
+.rail ~ section.shelf {
+  margin-left: 258px;
+  transition: margin-left 0.2s ease;
+}
+.rail.compact ~ section.shelf {
+  margin-left: 94px;
+}
+.rail > * {
+  flex-shrink: 0;
+}
+.rail button {
+  border-radius: 10px;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  gap: 13px;
+  padding: 0 12px;
+  min-height: 40px;
+  text-align: left;
+  background: transparent;
+  transition:
+    background 0.16s,
+    box-shadow 0.16s;
+}
+.rail button:focus-visible {
+  outline: 2px solid var(--copper);
+  outline-offset: -2px;
+}
+.rail button:hover {
+  background: #ffffff0d;
+}
+.rail button svg,
+.rail-empty svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.55;
+  color: #e1bea3;
+  flex: none;
+}
+
+.rail .rail-brand {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.45px;
+  padding: 0 6px;
+  gap: 11px;
+}
+.rail-logo,
+.rail-gear,
+.rail-fold,
+.rail-monogram,
+.rail-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.rail-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(130deg, #edc9a9, #dcb08e);
+  box-shadow: inset 0 1px #fff4;
+}
+.rail-logo svg {
+  color: #392a22 !important;
+  width: 18px !important;
+  height: 18px !important;
+}
+.rail-fold {
+  margin-left: auto;
+  background: #ffffff0b;
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+}
+.rail-fold svg {
+  width: 13px !important;
+  color: #e3d7cc !important;
+}
+.rail-rule {
+  height: 1px;
+  margin: 17px 5px;
+  background: var(--hairline);
+}
+.rail-heading {
+  color: #b8b3ae;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0 6px 11px;
+}
+.rail-links,
+.rail-shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+}
+.rail-links button {
+  width: max-content;
+  max-width: 100%;
+  min-height: 42px;
+}
+.rail button.selected,
+.rail button.selected:hover {
+  background: linear-gradient(125deg, #614a39, #503d33);
+  box-shadow:
+    inset 0 0 0 1px #d6a58066,
+    0 4px 10px #0001;
+  color: #ffeadb;
+}
+.rail-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rail-badge {
+  position: absolute;
+  right: 24px;
+  background: var(--copper);
+  color: #422c20;
+  border-radius: 20px;
+  min-width: 18px;
+  height: 18px;
+  font-size: 11px;
+  padding: 0 5px;
+}
+.rail-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 96px;
+  flex: 1 0 100px;
+  max-height: 246px;
+  background: linear-gradient(145deg, #131617, #101315);
+  border-radius: 14px;
+  margin: 2px -2px 30px;
+  padding: 10px 6px 24px;
+  box-shadow: inset 0 1px #ffffff05;
+}
+.rail-shelves {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #504b46 transparent;
+}
+.rail-shelves button {
+  width: 100%;
+  flex-shrink: 0;
+  padding: 0 8px;
+  gap: 10px;
+  font-size: 13px;
+}
+.rail-monogram,
+.rail-gear {
+  border-radius: 50%;
+  border: 1px solid #ffffff45;
+  width: 27px;
+  height: 27px;
+  font-size: 10px;
+  color: #fffaf6;
+}
+.rail-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: #c6b2a3;
+}
+.rail-empty {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  margin: 14px auto;
+  color: #c4bab3;
+  font-size: 13px;
+}
+.rail .rail-add {
+  position: absolute;
+  bottom: -15px;
+  align-self: center;
+  background: var(--copper);
+  box-shadow:
+    0 4px 12px #0003,
+    inset 0 1px #ffffff52;
+  color: #35231b;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+}
+.rail .rail-add:hover {
+  background: #f2c7a5;
+}
+.rail .rail-add svg {
+  color: inherit;
+  width: 14px;
+  height: 14px;
+}
+.rail-create {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  background: #131617;
+  border-radius: 10px;
+  padding: 4px;
+  position: absolute;
+  bottom: -17px;
+  left: 0;
+}
+.rail-create .creation {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.rail-create input {
+  min-width: 0;
+  margin: 0;
+  color: #fff;
+  background: #2d2a28;
+}
+.rail-create button {
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--copper);
+}
+.rail .rail-bottom {
+  margin-top: auto;
+  gap: 11px;
+  padding: 4px 6px;
+  min-height: 46px;
+  font-size: 13px;
+}
+.rail-gear {
+  width: 33px;
+  height: 33px;
+  background: #78584d;
+}
+.rail-gear svg {
+  color: #fbe2d0 !important;
+}
+.rail-bottom small {
+  display: block;
+  font-size: 11px;
+  margin-top: 2px;
+  color: #cbc4bf;
+}
+.rail.compact {
+  --rail-width: 80px;
+  padding-inline: 10px;
+}
+.compact .rail-text,
+.compact .rail-fold,
+.compact .rail-badge,
+.compact .rail-heading,
+.compact .rail-count {
+  display: none;
+}
+
+.compact .rail-links,
+.compact .rail-shelves {
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.compact button {
+  justify-content: center;
+  padding: 0;
+  width: 42px;
+  align-self: center;
+}
+.compact .rail-links button:not(.selected) svg {
+  color: #bdb7b0;
+}
+.compact .rail-box {
+  margin-inline: 0;
+}
+.compact .rail-add {
+  width: 38px;
+}
+.compact .rail-shelves {
+  padding: 0;
+  scrollbar-width: none;
+}
+.rail-tip {
+  position: fixed;
+  z-index: 20;
+  transform: translateY(-50%);
+  pointer-events: none;
+  max-width: 260px;
+  overflow-wrap: anywhere;
+  font:
+    600 12px "Segoe UI",
+    sans-serif;
+  background: #e3b38e;
+  color: #342218;
+  padding: 10px 18px;
+  border-radius: 8px;
+  box-shadow: 0 5px 14px #18120c24;
+}
+@media (max-height: 715px) {
+  .rail {
+    padding-block: 12px;
+  }
+  .rail-rule {
+    margin-block: 10px;
+  }
+
+  .rail-links button {
+    min-height: 36px;
+  }
+  .rail-links {
+    gap: 2px;
+  }
+  .rail-heading {
+    margin-bottom: 6px;
+  }
+  .rail-box {
+    margin-bottom: 24px;
+  }
+}
+@media (max-width: 960px) {
+  .rail:not(.compact) {
+    --rail-width: 205px;
+  }
+  .rail:not(.compact) ~ section.shelf {
+    margin-left: 219px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail,
+  .rail ~ section.shelf,
+  .rail button {
+    transition: none;
+  }
+}

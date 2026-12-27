@@ -1,0 +1,1546 @@
+<script lang="ts">
+  import { watchLoading } from "./loading.svelte";
+  import { cached, resolveCover, listCopies } from "./cache";
+  let ready = false,
+    rerun = false;
+  import LoadingStatus from "./LoadingStatus.svelte";
+  import {
+    colors as palette,
+    reload,
+    review,
+    message,
+    working,
+  } from "./workspace";
+  onMount(() => {
+    const check = () => {
+      if (ready && !busy && !book && !indexing) void review();
+    };
+    const updateList = () => {
+      void refresh().then(() => {
+        if (!book) void indexBooks();
+      });
+    };
+    window.addEventListener("folio-refresh", updateList);
+    void reload()
+      .then(() => {
+        if (ready && !book) void review();
+      })
+      .catch((e) => message.set(String(e)));
+    const timer = setInterval(check, 60000);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("folio-refresh", updateList);
+    };
+  });
+  let squareFrame = $state(false);
+  onMount(() => {
+    let generation = 0;
+    async function checkFrame() {
+      const ticket = ++generation;
+      try {
+        const square = await invoke<boolean>("square_frame");
+        if (ticket === generation) squareFrame = !!square;
+      } catch {
+        /* Keep the previous shape while the window is closing. */
+      }
+    }
+    window.addEventListener("resize", checkFrame);
+    void checkFrame();
+    return () => window.removeEventListener("resize", checkFrame);
+  });
+  import "./advanced.css";
+  import {
+    flip,
+    loadFonts,
+    importFont,
+    deleteFont,
+    type FontChoice,
+  } from "./advanced";
+  import { Pause, Play } from "lucide-svelte";
+  let customFonts = $state<FontChoice[]>([]),
+    fontMessage = $state(""),
+    importing = $state(false);
+  let auto = $state(false),
+    speed = $state(Number(localStorage.readerSpeed) || 28),
+    warmth = $state(Number(localStorage.warmth) || 0),
+    margin = $state(Number(localStorage.readerMargin) || 36),
+    animated = $state(localStorage.turnAnimation !== "false");
+  let pairMode = $state(localStorage.pdfPair === "true");
+
+  let pairSlots: HTMLElement[] = [];
+  $effect(() => {
+    localStorage.readerSpeed = speed;
+    localStorage.warmth = warmth;
+    localStorage.readerMargin = margin;
+    localStorage.turnAnimation = animated;
+  });
+  onMount(() => {
+    void loadFonts()
+      .then((loaded) => {
+        customFonts = loaded;
+        reflow();
+      })
+      .catch(
+        () => (fontMessage = "No se pudieron recuperar las fuentes locales."),
+      );
+    const pause = () => {
+      auto = false;
+    };
+    window.addEventListener("blur", pause);
+    document.addEventListener("visibilitychange", pause);
+    return () => {
+      window.removeEventListener("blur", pause);
+      document.removeEventListener("visibilitychange", pause);
+    };
+  });
+  async function addTypeface(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    if (!file) return;
+    importing = true;
+    fontMessage = "";
+    try {
+      const face = await importFont(file);
+      customFonts = [...customFonts, face];
+      font = face.family;
+      fontMessage = "Fuente guardada en este perfil.";
+    } catch (e) {
+      fontMessage =
+        e instanceof Error ? e.message : "No se pudo cargar la fuente.";
+    } finally {
+      importing = false;
+      input.value = "";
+    }
+  }
+  async function discardTypeface() {
+    const family = font;
+    try {
+      await deleteFont(family);
+      customFonts = customFonts.filter((x) => x.family !== family);
+      font = "Georgia";
+      fontMessage = "Fuente retirada.";
+    } catch {
+      fontMessage = "No se pudo retirar la fuente.";
+    }
+  }
+  function playScroll() {
+    panel = "";
+    draft = null;
+    auto = true;
+  }
+  $effect(() => {
+    if (!auto) return;
+    if (!book || panel || draft || paged || pair) {
+      auto = false;
+      return;
+    }
+    let last = performance.now(),
+      fraction = 0,
+      frame = 0;
+    function advance(now: number) {
+      if (!auto || !book || !view) return;
+      const dt = Math.min(90, now - last);
+      last = now;
+      if (!busy) {
+        fraction += (speed * dt) / 1000;
+        const move = Math.floor(fraction);
+        fraction -= move;
+        if (view.scrollHeight - view.clientHeight - view.scrollTop <= 1) {
+          if (strip || book.pos + 1 >= book.total) {
+            auto = false;
+            return;
+          }
+          void run(async () => {
+            await display(book!.pos + 1);
+            setScroll(0);
+          });
+        } else if (move) view.scrollTop += move;
+      }
+      frame = requestAnimationFrame(advance);
+    }
+    frame = requestAnimationFrame(advance);
+    return () => cancelAnimationFrame(frame);
+  });
+  async function renderPair(doc: PDFDocumentProxy, pos: number) {
+    const pages = [pos];
+    if (pos + 1 < doc.numPages) pages.push(pos + 1);
+    const width = Math.max(100, (view.clientWidth - 56) / 2);
+    const slots = await Promise.all(
+      pages.map(async (n) => {
+        const page = await doc.getPage(n + 1);
+        const dims = page.getViewport({ scale: 1 });
+        const size =
+          zoom *
+          Math.min(
+            width,
+            (Math.max(100, view.clientHeight - 42) * dims.width) / dims.height,
+          );
+        const slot = document.createElement("div");
+        slot.className = "slot";
+        slot.dataset.index = String(n);
+        slot.append(await pageImage(doc, n, size));
+        return slot;
+      }),
+    );
+    pairSlots = slots;
+    view.append(...slots);
+  }
+
+  import WindowBar from "./WindowBar.svelte";
+  import ReaderTools from "./ReaderTools.svelte";
+  import { speech } from "./access";
+  import { AudioLines } from "lucide-svelte";
+  let chosenText = $state("");
+  function toolsPanel(text = "") {
+    chosenText = text;
+    panel = panel === "access" ? "" : "access";
+    draft = null;
+  }
+  function spokenText() {
+    if (!book) return "";
+    const node = rootAt(book.pos);
+    return pdf
+      ? [...node.querySelectorAll(".textLayer span")]
+          .map((x) => x.textContent)
+          .join(" ")
+      : node.innerText;
+  }
+  import Bookshelf from "./Bookshelf.svelte";
+  import { invoke } from "@tauri-apps/api/core";
+  import {
+    Library,
+    Settings2,
+    Fullscreen,
+    Images,
+    Download,
+    NotebookPen,
+    Pencil,
+    Bookmark,
+    Palette,
+    X,
+    List,
+    SlidersHorizontal,
+    Maximize2,
+    Minimize2,
+    Heart,
+    Plus,
+    Search,
+    BookOpen,
+    ArrowLeft,
+    ChevronLeft,
+    ChevronRight,
+    Trash2,
+    Sun,
+    Moon,
+  } from "lucide-svelte";
+  import { tick, onMount } from "svelte";
+  import { epub } from "./epub";
+  import {
+    getDocument,
+    GlobalWorkerOptions,
+    type PDFDocumentProxy,
+  } from "pdfjs-dist";
+  import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+  GlobalWorkerOptions.workerSrc = worker;
+  import { inspect, outline, type Info, type Entry } from "./catalog";
+  let info = $state<Record<number, Info>>({}),
+    covers = $state({ done: 0, total: 0 }),
+    indexing = $state(false),
+    pending = $state(0);
+  let entries = $state<Entry[]>([]),
+    panel = $state(""),
+    focus = $state(false);
+  let font = $state(localStorage.font || "Georgia"),
+    leading = $state(Number(localStorage.leading) || 1.7),
+    width = $state(Number(localStorage.width) || 700);
+  let current = $derived(
+    entries.filter((e) => e.pos <= (book?.pos ?? 0)).at(-1)?.label,
+  );
+  $effect(() => {
+    localStorage.font = font;
+    localStorage.leading = leading;
+    localStorage.width = width;
+  });
+  async function indexBooks() {
+    if (indexing) {
+      rerun = true;
+      return;
+    }
+    if (!ready || book) return;
+    const queue = books.filter((b) => !info[b.id]?.indexed8);
+    if (!queue.length) return;
+    covers = { done: 0, total: queue.length };
+    indexing = true;
+    pending = 0;
+    try {
+      for (const b of queue) {
+        if (book) break;
+        await new Promise<void>((done) =>
+          window.requestIdleCallback(() => done(), { timeout: 250 }),
+        );
+        if (book) break;
+        if (info[b.id]?.indexed8) continue;
+        try {
+          const scanned = await inspect(b.id, b.kind);
+          if (info[b.id]?.indexed8) continue;
+          const details = { ...scanned, ...info[b.id], indexed8: true };
+          details.cover = await resolveCover(details.cover);
+          await invoke("catalog", { id: b.id, data: JSON.stringify(details) });
+          info[b.id] = cached(b.id, details);
+        } catch {
+          pending++;
+        } finally {
+          covers.done++;
+        }
+      }
+    } finally {
+      indexing = false;
+      if (rerun) {
+        rerun = false;
+        void indexBooks();
+      }
+    }
+  }
+  type Book = {
+    id: number;
+    title: string;
+    kind: string;
+    pos: number;
+    total: number;
+    fav: boolean;
+  };
+  let books = $state<Book[]>([]),
+    book = $state<Book | null>(null),
+    busy = $state(false),
+    error = $state(""),
+    dark = $state(["dark", "amoled"].includes(localStorage.theme));
+  let pdf = $state.raw<PDFDocumentProxy>(),
+    text: ReturnType<typeof epub> | undefined,
+    view = $state<HTMLElement>()!,
+    zoom = $state(1);
+  let removing = $state<Book | null>(null);
+  let confirmation: HTMLDialogElement;
+  async function run(action: () => Promise<void>) {
+    if (busy) return;
+    busy = true;
+    error = "";
+    try {
+      await action();
+    } catch (e) {
+      error = String(e);
+    } finally {
+      busy = false;
+    }
+  }
+  async function refresh() {
+    books = await invoke<Book[]>("library");
+  }
+  onMount(() => {
+    void run(async () => {
+      await refresh();
+      const cache = await invoke<Record<string, string>>("details");
+      for (const [id, json] of Object.entries(cache))
+        info[+id] = JSON.parse(json);
+      ready = true;
+      void review();
+      void indexBooks();
+    });
+  });
+  async function save(b: Book) {
+    await invoke("update", { ...b });
+    await refresh();
+  }
+  let snippet = $state("");
+  function clear() {
+    snippet = "";
+    strip?.stop();
+    pairSlots = [];
+    strip = undefined;
+    clearTimeout(saveTimer);
+    view?.querySelectorAll("img").forEach((i) => URL.revokeObjectURL(i.src));
+    view?.replaceChildren();
+    draft = null;
+    CSS.highlights.clear();
+  }
+  async function display(pos: number) {
+    if (!book) return;
+    pos = Math.max(0, Math.min(book.total - 1, pos));
+    await tick();
+    if (!book) return;
+    clear();
+    view.scrollLeft = 0;
+    view.scrollTop = 0;
+    if (pdf) {
+      const w =
+        zoom *
+        (fit ? view.clientWidth - 44 : Math.min(960, view.clientWidth - 44));
+      if (pair) await renderPair(pdf, pos);
+      else if (flow) strip = await continuousPages(pdf, view, pos, w, repaint);
+      else view.append(await pageImage(pdf, pos, w));
+    } else {
+      const body = document.createElement("div");
+      body.className = "prose";
+      text?.render(pos, body);
+      view.append(body);
+      if (paged)
+        await Promise.all(
+          [...body.querySelectorAll("img")].map((i) =>
+            i.decode().catch(() => {}),
+          ),
+        );
+    }
+    book.pos = pos;
+    setScroll(Number(localStorage.getItem(scrollKey(pos)) || 0));
+
+    repaint();
+    await save(book);
+  }
+  let fromNotebook = $state(false);
+  async function open(b: Book, target?: Mark | Hit, notebook = false) {
+    fromNotebook = notebook || !!target;
+    const data = new Uint8Array(
+      await invoke<ArrayBuffer>("read_book", { id: b.id }),
+    );
+    marks = (await invoke<string[]>("marks", { id: b.id })).map((s) =>
+      JSON.parse(s),
+    );
+    zoom = b.kind === "pdf" ? 1 : Number(localStorage.scale) || 1;
+    entries = [];
+    if (b.kind === "pdf") {
+      pdf = await getDocument({ data }).promise;
+      b.total = pdf.numPages;
+      entries = await outline(pdf).catch(() => []);
+    } else {
+      text = epub(data);
+      entries = text.contents();
+      b.total = text.chapters.length;
+    }
+    book = { ...b, title: info[b.id]?.title || b.title };
+    await display(target?.pos ?? b.pos);
+    if (target) reveal(target);
+    void invoke("reading_time", { id: b.id, seconds: 0 }).catch(
+      (e) => (error = String(e)),
+    );
+    clockStart =
+      document.hasFocus() && !document.hidden ? performance.now() : 0;
+  }
+  function remember() {
+    if (book && view && !busy)
+      localStorage.setItem(
+        scrollKey(book.pos),
+        String(paged ? spread : localScroll()),
+      );
+  }
+  let clockStart = 0;
+  function countTime() {
+    const now = performance.now();
+    if (book && clockStart) {
+      const seconds = Math.min(60, Math.floor((now - clockStart) / 1000));
+      if (seconds > 0) {
+        const id = book.id;
+        void invoke("reading_time", { id, seconds })
+          .then(() => {
+            void refresh();
+          })
+          .catch((e) => (error = String(e)));
+      }
+    }
+    clockStart = book && document.hasFocus() && !document.hidden ? now : 0;
+  }
+  onMount(() => {
+    const interval = setInterval(countTime, 15000);
+    window.addEventListener("blur", countTime);
+    window.addEventListener("focus", countTime);
+    document.addEventListener("visibilitychange", countTime);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("blur", countTime);
+      window.removeEventListener("focus", countTime);
+      document.removeEventListener("visibilitychange", countTime);
+    };
+  });
+  function close() {
+    auto = false;
+    void speech("stop").catch(() => {});
+    if (full) void fullscreen();
+    exported = "";
+    if (strip && book) void save(book);
+    countTime();
+    clockStart = 0;
+    void refresh();
+    remember();
+    clear();
+    generation++;
+    results = [];
+    term = "";
+    status = "";
+    searching = false;
+    marks = [];
+    void pdf?.destroy();
+    pdf = undefined;
+    text = undefined;
+    panel = "";
+    focus = false;
+    book = null;
+    void indexBooks();
+    setTimeout(() => {
+      if (ready && !book) void review();
+    }, 500);
+    error = "";
+  }
+  function step(n: number, direct = false) {
+    if (!book || busy) return;
+    auto = false;
+    const within =
+      !direct && paged && n && spread + n >= 0 && spread + n < spreads;
+    let next = book.pos + n;
+    if (pair && !direct && n)
+      next = n < 0 ? Math.max(0, book.pos - 2) : book.pos + 2;
+    if (!within && (next < 0 || next >= book.total)) return;
+    remember();
+    const effect = animated && !direct && !flowOrScroll();
+    void run(() =>
+      flip(n, effect, async () => {
+        if (!book) return;
+        if (within) {
+          turn(spread + n);
+          localStorage.setItem(scrollKey(book.pos), String(spread));
+        } else {
+          await display(next);
+          if (paged && !direct && n) {
+            turn(n < 0 ? spreads - 1 : 0);
+            localStorage.setItem(scrollKey(book.pos), String(spread));
+          } else if ((strip || pair) && n) setScroll(0);
+        }
+        await tick();
+      }),
+    );
+  }
+  function flowOrScroll() {
+    return pdf ? flow : !paged;
+  }
+  function resize(f: number) {
+    zoom = Math.min(3, Math.max(0.6, zoom * f));
+    if (pdf) {
+      fit = false;
+      localStorage.fit = false;
+      step(0);
+    } else {
+      localStorage.scale = zoom;
+      reflow();
+    }
+  }
+  import {
+    colors,
+    selected,
+    locate,
+    paint,
+    hits,
+    type Hit,
+    type Mark,
+  } from "./reading";
+  let marks = $state<Mark[]>([]),
+    draft = $state<Mark | null>(null),
+    results = $state<Hit[]>([]),
+    term = $state(""),
+    searching = $state(false),
+    status = $state(""),
+    generation = 0;
+  let theme = $state(localStorage.theme || "light");
+  let themes: Record<string, string> = {
+    light: "Claro",
+    paper: "Papel",
+    sepia: "Sepia",
+    dark: "Oscuro",
+    amoled: "AMOLED",
+    custom: "Personalizado",
+  };
+  function setTheme(value: string) {
+    theme = value;
+    localStorage.theme = value;
+    dark = ["dark", "amoled"].includes(value);
+  }
+  function toggle(name: string) {
+    panel = panel === name ? "" : name;
+    draft = null;
+  }
+  function newMark() {
+    exported = "";
+    return {
+      uid: crypto.randomUUID(),
+      pos: book!.pos,
+      start: 0,
+      quote: "",
+      note: "",
+      color: 0,
+      scroll: paged ? spread : localScroll(),
+    };
+  }
+  function capture() {
+    if (!book || busy || panel) return;
+    translation = "";
+    const slot = getSelection()?.anchorNode?.parentElement?.closest(
+      ".slot",
+    ) as HTMLElement | null;
+    const s = selected(slot || view);
+    draft = s
+      ? { ...newMark(), pos: Number(slot?.dataset.index ?? book.pos), ...s }
+      : null;
+  }
+  function repaint() {
+    if (strip || pair) {
+      colors.forEach((_, i) => {
+        const ranges = marks
+          .filter(
+            (m) =>
+              m.color === i &&
+              m.quote &&
+              (strip?.slots[m.pos]?.firstChild ||
+                pairSlots.some((s) => Number(s.dataset.index) === m.pos)),
+          )
+          .map((m) => locate(rootAt(m.pos), m.start, m.quote))
+          .filter((r): r is Range => !!r);
+        CSS.highlights.set("ink" + i, new Highlight(...ranges));
+      });
+      return;
+    }
+    if (book)
+      paint(
+        view,
+        marks.filter((m) => m.pos === book!.pos),
+      );
+  }
+  async function persist(m: Mark, remove = false) {
+    if (!book) return;
+    await invoke("mark", {
+      id: book.id,
+      uid: m.uid,
+      body: remove ? null : JSON.stringify(m),
+    });
+    marks = marks.filter((x) => x.uid !== m.uid);
+    if (!remove) marks.push(m);
+    marks.sort((a, b) => a.pos - b.pos || a.start - b.start);
+    draft = null;
+    getSelection()?.removeAllRanges();
+    repaint();
+  }
+  function jump(item: Hit | Mark) {
+    remember();
+    panel = "";
+    draft = null;
+    void run(async () => {
+      await display(item.pos);
+      reveal(item);
+    });
+  }
+  function reveal(item: Hit | Mark) {
+    const range = locate(rootAt(item.pos), item.start, item.quote);
+    if (range) {
+      CSS.highlights.set("found", new Highlight(range));
+      const rect = range.getBoundingClientRect();
+      if (paged) {
+        turn(
+          Math.floor(
+            (rect.left - view.getBoundingClientRect().left + view.scrollLeft) /
+              view.clientWidth,
+          ),
+        );
+        return;
+      }
+      view.scrollBy({
+        top:
+          rect.top -
+          view.getBoundingClientRect().top -
+          view.clientHeight * 0.35,
+        left:
+          rect.left < 0 || rect.right > view.clientWidth
+            ? rect.left - view.clientWidth * 0.25
+            : 0,
+      });
+    } else if ("scroll" in item) setScroll(item.scroll);
+    else snippet = (item.ocr ? "OCR · " : "Fragmento · ") + item.quote;
+  }
+  async function searchBook() {
+    if (!book || !term.trim()) return;
+    const token = ++generation,
+      needle = term,
+      doc = pdf,
+      source = text,
+      total = book.total;
+    searching = true;
+    results = [];
+    status = "";
+    try {
+      for (let pos = 0; pos < total && token === generation; pos++) {
+        let raw = "";
+        if (doc) {
+          const page = await doc.getPage(pos + 1);
+          raw = (await page.getTextContent()).items
+            .map((x) => ("str" in x ? x.str : ""))
+            .join("");
+        } else if (source) {
+          const el = document.createElement("div");
+          source.render(pos, el, false);
+          raw = el.textContent || "";
+        }
+        if (token !== generation) return;
+        results.push(...hits(raw, needle, pos, 200 - results.length));
+        status = "Buscando · " + (pos + 1) + " / " + total;
+        if (results.length >= 200) break;
+        if (pos % 4 === 0)
+          await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      if (token === generation)
+        status =
+          results.length === 200
+            ? "Primeras 200 coincidencias"
+            : results.length + " coincidencias";
+    } catch (e) {
+      if (token === generation) status = String(e);
+    } finally {
+      if (token === generation) searching = false;
+    }
+  }
+  import { pageImage, continuousPages, thumbnail } from "./pages";
+  let layout = $state(localStorage.epubMode || "scroll"),
+    flow = $state(localStorage.flow === "true"),
+    fit = $state(localStorage.fit !== "false"),
+    full = $state(false);
+  let pair = $derived(!!pdf && !flow && pairMode);
+  let paged = $derived(!pdf && layout !== "scroll"),
+    spread = $state(0),
+    spreads = $state(1);
+  let pairSlotsVisible = $derived(
+    pair && book && book.pos + 1 < book.total ? 2 : 1,
+  );
+  let strip: Awaited<ReturnType<typeof continuousPages>> | undefined;
+  let resizeTimer: number,
+    saveTimer: number,
+    translation = $state(""),
+    translating = $state(false),
+    exported = $state(""),
+    shortcutError = $state("");
+  const defaults = {
+    next: "ArrowRight",
+    prev: "ArrowLeft",
+    search: "Ctrl+f",
+    full: "F11",
+    bookmark: "Ctrl+b",
+  };
+  type Action = keyof typeof defaults;
+  let keys = $state<typeof defaults>(
+    JSON.parse(localStorage.readerKeys || JSON.stringify(defaults)),
+  );
+  const actions: Record<Action, string> = {
+    next: "Avanzar",
+    prev: "Retroceder",
+    search: "Buscar",
+    full: "Pantalla completa",
+    bookmark: "Marcador",
+  };
+  function combo(e: KeyboardEvent) {
+    return (
+      (e.ctrlKey ? "Ctrl+" : "") +
+      (e.altKey ? "Alt+" : "") +
+      (e.shiftKey ? "Shift+" : "") +
+      (e.key.length === 1 ? e.key.toLowerCase() : e.key)
+    );
+  }
+  function assign(action: Action, e: KeyboardEvent) {
+    if (["Tab", "Shift", "Alt", "Control", "Meta", "Escape"].includes(e.key))
+      return;
+    e.preventDefault();
+    e.stopPropagation();
+    const key = combo(e);
+    if (Object.entries(keys).some(([a, v]) => v === key && a !== action)) {
+      shortcutError = "Este atajo ya está asignado";
+      return;
+    }
+    shortcutError = "";
+    keys[action] = key;
+    localStorage.readerKeys = JSON.stringify(keys);
+  }
+  async function fullscreen() {
+    try {
+      await invoke("fullscreen", { enabled: !full });
+      full = !full;
+      panel = "";
+    } catch (e) {
+      error = String(e);
+    }
+  }
+  async function translateSelection() {
+    const quote = draft?.quote.trim();
+    if (!quote) return;
+    if (quote.length > 500) {
+      translation = "Selecciona hasta 500 caracteres.";
+      return;
+    }
+    translating = true;
+    translation = "";
+    try {
+      const { translate } = await import("./translate");
+      const result = await translate(quote);
+      if (draft?.quote.trim() === quote) translation = result;
+    } catch (e) {
+      translation = "No se pudo cargar la traducción local. " + String(e);
+    } finally {
+      translating = false;
+    }
+  }
+  async function exportNotes() {
+    if (!book) return;
+    const md = [
+      "# " + book.title,
+      ...marks.map((m) =>
+        [
+          "## " +
+            (pdf ? "Página " : "Capítulo ") +
+            (m.pos + 1) +
+            " · " +
+            (m.quote ? colors[m.color] : "Marcador"),
+          m.quote ? "> " + m.quote.replaceAll("\n", "\n> ") : "",
+          m.note,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      ),
+    ].join("\n\n");
+    exported = (await invoke<boolean>("export_notes", { content: md + "\n" }))
+      ? "Archivo guardado"
+      : "";
+  }
+  function rootAt(n: number) {
+    return (
+      strip?.slots[n] ||
+      pairSlots.find((s) => Number(s.dataset.index) === n) ||
+      view
+    );
+  }
+  function localScroll() {
+    return strip && book
+      ? view.scrollTop - strip.slots[book.pos].offsetTop + 20
+      : view.scrollTop;
+  }
+  function setScroll(n: number) {
+    if (!book) return;
+    if (paged) {
+      turn(n);
+      return;
+    }
+    view.scrollTop = strip ? strip.slots[book.pos].offsetTop - 20 + n : n;
+  }
+  function turn(n: number) {
+    if (!view || !view.clientWidth) return;
+    spreads = Math.max(
+      1,
+      Math.ceil(view.scrollWidth / view.clientWidth - 0.01),
+    );
+    spread = Math.max(0, Math.min(n, spreads - 1));
+    view.scrollLeft = spread * view.clientWidth;
+  }
+  function track() {
+    if (!book || busy || !view) return;
+    if (strip) {
+      const slots = strip.slots,
+        anchor = view.scrollTop + view.clientHeight * 0.35;
+      let lo = 0,
+        hi = slots.length - 1;
+      while (lo < hi) {
+        const mid = Math.ceil((hi + lo) / 2);
+        if (slots[mid].offsetTop <= anchor) lo = mid;
+        else hi = mid - 1;
+      }
+      if (lo !== book.pos) {
+        book.pos = lo;
+        clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(() => {
+          if (book) void save(book);
+        }, 300);
+      }
+    }
+    remember();
+  }
+  function reflow() {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      if (!book || busy || !view) return;
+      if (pdf && (fit || pair) && !draft) step(0);
+      else if (paged) turn(spread);
+    }, 220);
+  }
+  function mode(value: string) {
+    remember();
+    if (pdf) {
+      if (value === "fit") {
+        fit = true;
+        zoom = 1;
+      } else {
+        flow = value === "flow";
+        pairMode = value === "pair";
+        localStorage.pdfPair = pairMode;
+        if (pairMode) {
+          zoom = 1;
+          fit = true;
+        }
+      }
+      localStorage.flow = flow;
+      localStorage.fit = fit;
+    } else {
+      layout = value;
+      localStorage.epubMode = value;
+    }
+    panel = "";
+    void run(() => display(book!.pos));
+  }
+  $effect(() => {
+    if (paged && book && [font, leading, zoom, focus, margin].length) reflow();
+  });
+  function scrollKey(pos: number) {
+    return (
+      (pair ? "pair:" : paged ? layout + ":" : "scroll:") + book!.id + ":" + pos
+    );
+  }
+  watchLoading(() =>
+    busy
+      ? "Cargando…"
+      : translating
+        ? "Traduciendo…"
+        : importing
+          ? "Cargando fuente…"
+          : searching
+            ? "Buscando en el libro…"
+            : indexing
+              ? "Preparando portadas…"
+              : $working && "Revisando biblioteca…",
+  );
+</script>
+
+<svelte:window
+  onresize={reflow}
+  onpointerup={(e) => {
+    if (view?.contains(e.target as Node)) capture();
+  }}
+  onkeydown={(e) => {
+    if (!book || busy) return;
+    if (
+      auto &&
+      !(
+        e.target instanceof HTMLInputElement &&
+        e.target.closest(".autoPause") &&
+        e.key !== "Escape"
+      )
+    ) {
+      auto = false;
+      if (e.key === "Escape" || e.key === " ") {
+        e.preventDefault();
+        return;
+      }
+    }
+    if (e.key === "Escape" && draft) {
+      draft = null;
+      return;
+    }
+    if (e.key === "Escape" && panel) {
+      panel = "";
+      return;
+    }
+    if (
+      e.target instanceof HTMLInputElement ||
+      e.target instanceof HTMLTextAreaElement
+    )
+      return;
+    if (e.target instanceof HTMLSelectElement) return;
+    if (e.key === "Escape" && full) {
+      void fullscreen();
+      return;
+    }
+    if (e.key === "Escape") {
+      if (panel) panel = "";
+      else if (focus) focus = false;
+      else close();
+    }
+    if (draft) return;
+    const key = combo(e);
+    if (!Object.values(keys).includes(key)) return;
+    e.preventDefault();
+    if (key === keys.next) step(1);
+    if (key === keys.prev) step(-1);
+    if (key === keys.full) void fullscreen();
+    if (key === keys.search) panel = "search";
+    if (key === keys.bookmark) draft = newMark();
+  }}
+/>
+<main
+  class={{ dark, focus, rounded: !full && !squareFrame }}
+  data-theme={theme}
+  style:--bg={theme === "custom" ? $palette.bg : null}
+  style:--ink={theme === "custom" ? $palette.ink : null}
+  style:--panel={theme === "custom" ? $palette.panel : null}
+>
+  {#if !full}<WindowBar
+      beforeClose={() => {
+        remember();
+        countTime();
+        clockStart = 0;
+        if (strip && book) void save(book);
+      }}
+      failed={(message) => (error = message)}
+    />{/if}
+  {#if book}
+    <header>
+      <button disabled={busy} onclick={close}><ArrowLeft /> Biblioteca</button>
+      <button
+        aria-label="Índice"
+        onclick={() => (panel = panel === "toc" ? "" : "toc")}
+      >
+        <List />
+      </button>
+      <strong>{book.title}</strong><button
+        aria-label="Voz, diccionario y OCR"
+        title="Voz, diccionario y OCR"
+        onclick={() => toolsPanel()}
+      >
+        <AudioLines />
+      </button>
+      {#if pdf}<button aria-label="Miniaturas" onclick={() => toggle("thumbs")}>
+          <Images />
+        </button>{/if}
+      <button
+        aria-label="Opciones de lectura"
+        onclick={() => toggle("options")}
+      >
+        <Settings2 />
+      </button>
+      <button aria-label="Pantalla completa" onclick={fullscreen}>
+        <Fullscreen />
+      </button>
+      <button aria-label="Buscar en el libro" onclick={() => toggle("search")}>
+        <Search />
+      </button>
+      <button aria-label="Anotaciones" onclick={() => toggle("marks")}>
+        <NotebookPen />
+      </button>
+      {#if !pdf}<button
+          aria-label="Tipografía"
+          onclick={() => (panel = panel === "style" ? "" : "style")}
+        >
+          <SlidersHorizontal />
+        </button>{/if}
+      <button
+        aria-label="Lectura sin distracciones"
+        onclick={() => {
+          focus = true;
+          panel = "";
+        }}
+      >
+        <Maximize2 />
+      </button>
+      <button disabled={busy} onclick={() => resize(0.9)}>A−</button>
+      <button disabled={busy} onclick={() => resize(1.11)}>A+</button>
+      <button aria-label="Tema" onclick={() => toggle("theme")}>
+        <Palette />
+      </button>
+    </header>
+    {#if focus}<button
+        class="restore"
+        aria-label="Mostrar controles"
+        onclick={() => (focus = false)}
+      >
+        <Minimize2 />
+      </button>{/if}
+    {#if panel}
+      <nav
+        class={{
+          settings:
+            panel === "style" || panel === "theme" || panel === "options",
+        }}
+      >
+        {#if panel === "access"}<ReaderTools
+            doc={pdf}
+            pos={book.pos}
+            initial={chosenText}
+            read={spokenText}
+          />{:else if panel === "thumbs" && pdf}
+          <h3>Páginas</h3>
+          {#each Array(book.total) as _, pos}<button
+              class={{ mini: true, active: pos === book.pos }}
+              onclick={() => {
+                panel = "";
+                step(pos - book!.pos, true);
+              }}
+            >
+              <span {@attach (el) => thumbnail(el, { doc: pdf!, pos }).destroy}
+              ></span>{pos + 1}
+            </button>{/each}
+        {:else if panel === "options"}
+          <h3 class="readingTitle">Lectura</h3>
+          <div class="layoutPicker" role="group" aria-label="Distribución">
+            <button
+              aria-pressed={pdf ? !pair && !flow : layout === "single"}
+              disabled={busy}
+              onclick={() => mode(pdf ? "page" : "single")}
+            >
+              <i class="singleLeaf"></i>{pdf
+                ? "Página individual"
+                : "Una página"}
+            </button>
+            <button
+              aria-pressed={pdf ? pair : layout === "double"}
+              disabled={busy}
+              onclick={() => mode(pdf ? "pair" : "double")}
+            >
+              <i class="dualLeaf"></i>Doble página
+            </button>
+            <button
+              aria-pressed={pdf ? flow : layout === "scroll"}
+              disabled={busy}
+              onclick={() => mode(pdf ? "flow" : "scroll")}
+            >
+              <i class="longLeaf"></i>{pdf
+                ? "Desplazamiento continuo"
+                : "Desplazamiento vertical"}
+            </button>
+          </div>
+          {#if pdf}<button disabled={busy} onclick={() => mode("fit")}>
+              {pair ? "Ajustar ambas páginas" : "Ajustar al ancho"}
+            </button>{/if}
+          <div class="readerBlock">
+            <label>
+              Luz cálida · {warmth}%<input
+                class="warmSlider"
+                aria-label="Luz cálida"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                bind:value={warmth}
+              />
+            </label>
+            <label class="toggleLeaf">
+              <input type="checkbox" bind:checked={animated} />Animar paso de
+              página
+            </label>
+            {#if !paged && !pair}
+              <label>
+                Velocidad · {speed} px/s<input
+                  aria-label="Velocidad de desplazamiento"
+                  type="range"
+                  min="8"
+                  max="100"
+                  step="2"
+                  bind:value={speed}
+                />
+              </label>
+              <button class="primary" disabled={busy} onclick={playScroll}>
+                <Play size={16} />Desplazamiento automático
+              </button>
+              <small>
+                Usa Esc, la rueda o un clic en el texto para pausar.
+              </small>
+            {:else}<small>
+                Para avanzar automáticamente elige desplazamiento {pdf
+                  ? "continuo"
+                  : "vertical"}.
+              </small>{/if}
+          </div>
+          <h3>Atajos</h3>
+          <small>Selecciona un campo y pulsa las teclas.</small>
+          {#each Object.keys(actions) as action}
+            <label class="shortcut">
+              {actions[action as Action]}<input
+                readonly
+                value={keys[action as Action]}
+                onkeydown={(e) => assign(action as Action, e)}
+              />
+            </label>
+          {/each}
+          {#if shortcutError}<small>{shortcutError}</small>{/if}
+          <button
+            onclick={() => {
+              keys = { ...defaults };
+              shortcutError = "";
+              localStorage.removeItem("readerKeys");
+            }}
+          >
+            Restablecer atajos
+          </button>
+        {:else if panel === "theme"}
+          <h3>Apariencia</h3>
+          {#each Object.entries(themes) as [value, label]}
+            <button
+              class={{ active: theme === value }}
+              onclick={() => setTheme(value)}
+            >
+              <i class={"sample " + value}></i>{label}
+            </button>
+          {/each}
+        {:else if panel === "search"}
+          <h3>Buscar en el libro</h3>
+          <form
+            onsubmit={(e) => {
+              e.preventDefault();
+              void searchBook();
+            }}
+          >
+            <input
+              aria-label="Texto a buscar"
+              placeholder="Palabra o frase"
+              maxlength="140"
+              bind:value={term}
+            />
+            <button aria-label="Buscar coincidencias"><Search /></button>
+          </form>
+          <p>{status}</p>
+          {#if searching}<button
+              onclick={() => {
+                generation++;
+                searching = false;
+                status = "Búsqueda detenida";
+              }}
+            >
+              Detener
+            </button>{/if}
+          {#each results as hit}<button
+              class="item"
+              disabled={busy}
+              onclick={() => jump(hit)}
+            >
+              <small>
+                {pdf ? "Página" : "Capítulo"}
+                {hit.pos + 1}
+              </small>{hit.context}
+            </button>{/each}
+        {:else if panel === "marks"}
+          <h3>Mis anotaciones</h3>
+          <button
+            disabled={!marks.length || busy}
+            onclick={() => run(exportNotes)}
+          >
+            <Download /> Exportar Markdown
+          </button>
+          {#if exported}<small>{exported}</small>{/if}
+          <button
+            class="primary"
+            disabled={busy}
+            onclick={() => (draft = newMark())}
+          >
+            <Plus /> Añadir marcador
+          </button>
+          {#if !marks.length}<p>
+              Selecciona texto en el libro para subrayarlo o añadir una nota.
+            </p>{/if}
+          {#each marks as m}
+            <div class="record">
+              <button class="item" disabled={busy} onclick={() => jump(m)}>
+                <small>
+                  {pdf ? "Página" : "Capítulo"}
+                  {m.pos + 1} · {m.quote ? colors[m.color] : "Marcador"}
+                </small>
+                {#if m.quote}<em>{m.quote.slice(0, 140)}</em>{/if}{m.note ||
+                  (!m.quote ? "Volver a esta posición" : "")}
+              </button>
+              <button
+                aria-label="Editar anotación"
+                onclick={() => (draft = { ...m })}
+              >
+                <Pencil />
+              </button>
+              <button
+                aria-label="Eliminar anotación"
+                onclick={() => run(() => persist(m, true))}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          {/each}
+        {:else if panel === "toc"}
+          <h3>Índice</h3>
+          {#each entries as entry}
+            <button
+              class={{ active: entry.pos === book.pos }}
+              disabled={busy}
+              onclick={() => {
+                remember();
+                panel = "";
+                void run(async () => {
+                  await display(entry.pos);
+                  setScroll(0);
+                  if (entry.anchor)
+                    view
+                      .querySelector(
+                        '[data-anchor="' + CSS.escape(entry.anchor) + '"]',
+                      )
+                      ?.scrollIntoView();
+                });
+              }}
+            >
+              {entry.label}
+            </button>
+          {:else}<p>
+              Este PDF no incluye marcadores. Puedes ir a una página desde la
+              barra inferior.
+            </p>{/each}
+        {:else}
+          <h3>Tipografía</h3>
+          <label>
+            Fuente<select bind:value={font}>
+              {#each ["Georgia", "Cambria", "Palatino Linotype", "Segoe UI", "Arial"] as family}<option>
+                  {family}
+                </option>{/each}{#each customFonts as face}<option
+                  value={face.family}
+                >
+                  {face.label}
+                </option>{/each}
+            </select>
+          </label>
+          <div class="readerBlock">
+            <label class="fontFile">
+              Importar fuente<input
+                type="file"
+                accept=".ttf,.otf,.woff,.woff2"
+                disabled={importing}
+                onchange={(e) => addTypeface(e.currentTarget)}
+              />
+            </label>
+            {#if customFonts.some((f) => f.family === font)}<button
+                onclick={discardTypeface}
+              >
+                Retirar fuente del perfil
+              </button>{/if}
+            {#if fontMessage}<small role="status">{fontMessage}</small>{/if}
+          </div>
+          <label>
+            Márgenes · {margin} px<input
+              aria-label="Márgenes"
+              type="range"
+              min="12"
+              max="96"
+              step="4"
+              bind:value={margin}
+            />
+          </label>
+          <label>
+            Interlineado · {leading}<input
+              type="range"
+              min="1.2"
+              max="2.2"
+              step="0.1"
+              bind:value={leading}
+            />
+          </label>
+          <label>
+            Ancho máximo · {width} px<input
+              disabled={paged}
+              type="range"
+              min="440"
+              max="960"
+              step="20"
+              bind:value={width}
+            />
+          </label>
+          <button
+            onclick={() => {
+              font = "Georgia";
+              leading = 1.7;
+              width = 700;
+              margin = 36;
+              zoom = 1;
+              localStorage.scale = 1;
+            }}
+          >
+            Restablecer
+          </button>
+        {/if}
+      </nav>
+    {/if}
+    {#if draft}
+      <div class="editor">
+        <div class="tools">
+          {#if draft.quote}
+            {#each colors as color, i}<button
+                aria-label={color}
+                class={{ chosen: draft.color === i }}
+                onclick={() => {
+                  if (draft) draft.color = i;
+                }}
+              >
+                <i class={"ink" + i}></i>
+              </button>{/each}
+          {:else}<Bookmark /> Marcador{/if}
+          <button aria-label="Cancelar" onclick={() => (draft = null)}>
+            <X />
+          </button>
+        </div>
+        {#if draft.quote}
+          <button onclick={() => toolsPanel(draft!.quote)}>
+            Escuchar o consultar palabra
+          </button><button disabled={translating} onclick={translateSelection}>
+            {translating ? "Traduciendo…" : "Traducir inglés → español"}
+          </button>
+          {#if translation}<div class="translated">{translation}</div>{/if}
+        {/if}
+        <textarea
+          aria-label="Nota"
+          placeholder="Nota opcional y #etiquetas…"
+          maxlength="5000"
+          bind:value={draft.note}></textarea>
+        <button
+          class="primary"
+          disabled={busy}
+          onclick={() => run(() => persist(draft!))}
+        >
+          Guardar {draft.quote ? "subrayado" : "marcador"}
+        </button>
+      </div>
+    {/if}
+    <article
+      style:background-color={warmth && !pdf ? "var(--bg)" : undefined}
+      style:--margin={margin + "px"}
+      style:filter={warmth
+        ? "sepia(" + warmth * 0.006 + ") saturate(" + (1 + warmth * 0.002) + ")"
+        : undefined}
+      onwheel={() => (auto = false)}
+      onpointerdown={() => (auto = false)}
+      style:font-family={font}
+      style:line-height={leading}
+      style:--width={width + "px"}
+      onscroll={track}
+      class={{
+        pdf: !!pdf,
+        paged,
+        double: !pdf && layout === "double",
+        pair,
+        flow: !!pdf && flow,
+      }}
+      bind:this={view}
+      style:font-size={20 * zoom + "px"}
+    ></article>
+    {#if auto}<div class="autoPause">
+        <button
+          onclick={() => (auto = false)}
+          aria-label="Pausar desplazamiento"
+        >
+          <Pause size={17} />
+        </button><input
+          type="range"
+          min="8"
+          max="100"
+          step="2"
+          aria-label="Velocidad automática"
+          bind:value={speed}
+        />{speed} px/s
+      </div>{/if}
+    <progress value={book.pos + pairSlotsVisible} max={book.total}></progress>
+    <footer>
+      <span class="chapter">{current || book.kind.toUpperCase()}</span><span
+        class="percent"
+      >
+        {Math.round(((book.pos + pairSlotsVisible) * 100) / book.total)}%
+      </span>
+      <button
+        aria-label="Anterior"
+        disabled={busy || (!book.pos && (!paged || !spread))}
+        onclick={() => step(-1)}
+      >
+        <ChevronLeft />
+      </button>
+      {pdf ? "Página" : "Capítulo"}
+      <input
+        type="number"
+        min="1"
+        max={book.total}
+        value={book.pos + 1}
+        disabled={busy}
+        onchange={(e) =>
+          step((+e.currentTarget.value || 1) - 1 - book!.pos, true)}
+      />
+      {#if pairSlotsVisible === 2}– {book.pos + 2}{/if} de {book.total}
+      {#if paged}
+        · Vista {spread + 1}/{spreads}{/if}
+      <button
+        aria-label="Siguiente"
+        disabled={busy ||
+          (book.pos + pairSlotsVisible >= book.total &&
+            (!paged || spread + 1 >= spreads))}
+        onclick={() => step(1)}
+      >
+        <ChevronRight />
+      </button>
+    </footer>
+  {:else}
+    <Bookshelf
+      {fromNotebook}
+      {books}
+      bind:info
+      {busy}
+      {indexing}
+      {covers}
+      {pending}
+      {dark}
+      {setTheme}
+      {run}
+      {refresh}
+      {indexBooks}
+      {save}
+      {open}
+      remove={(b) => {
+        removing = b;
+        confirmation.showModal();
+      }}
+    />
+  {/if}
+  <dialog bind:this={confirmation}>
+    <h3>¿Quitar de la biblioteca?</h3>
+    {#if removing}<p>{info[removing.id]?.title || removing.title}</p>{/if}
+    <p>
+      Se borrarán el progreso, los marcadores, las notas y la copia local de
+      este libro. El archivo original se conservará.
+    </p>
+    <div class="tools">
+      <button onclick={() => confirmation.close()}>Cancelar</button>
+      <button
+        class="primary"
+        onclick={() => {
+          const id = removing!.id;
+          confirmation.close();
+          void run(async () => {
+            await invoke("forget", { id });
+            void listCopies().catch(() => {});
+            delete info[id];
+            await refresh();
+          });
+        }}
+      >
+        Quitar libro
+      </button>
+    </div>
+  </dialog>
+  {#if book && snippet}<div class="fragment-preview">
+      <button aria-label="Cerrar fragmento" onclick={() => (snippet = "")}>
+        ×
+      </button>{snippet}
+    </div>{/if}
+  <LoadingStatus />
+  {#if error}<output>{error}</output>{/if}
+</main>
+
+<style>
+  .fragment-preview {
+    position: fixed;
+    bottom: 65px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(620px, 80vw);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 16px;
+    border-radius: 12px;
+    box-shadow: 0 8px 42px #0003;
+    z-index: 55;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .fragment-preview button {
+    float: right;
+  }
+</style>

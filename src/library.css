@@ -1,0 +1,254 @@
+/* Búsqueda y filtros de la biblioteca */
+.searchDock {
+  container-type: inline-size;
+  margin: 8px 0 22px;
+}
+main .shelf .heading {
+  gap: 5px;
+  margin: 10px 0 14px;
+}
+main .shelf .heading h1 {
+  margin-block: 0;
+  min-width: 0;
+}
+main .shelf .heading .import-wrap {
+  margin-left: 10px;
+}
+main .shelf .heading .import-wrap .plus {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  opacity: 1;
+}
+main .shelf .heading .choices button {
+  opacity: 1;
+}
+main .shelf .searchDock header.filters.segmented {
+  --edge: color-mix(in srgb, currentColor 35%, transparent);
+  display: grid;
+  grid-template-columns: 68px 108px 96px 123px 119px;
+  gap: 0;
+  padding: 0;
+  margin: 0 auto;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  width: min(100%, 516px);
+  font-size: 13px;
+  background: var(--panel);
+  color: var(--ink);
+}
+main .shelf.showroom .searchDock header.filters.segmented {
+  background: #14192252;
+  color: #fff;
+}
+main .shelf .searchDock .segmented:is(header) :is(label, select, button) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 36px;
+  margin: 0;
+  border: none;
+  border-left: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 0 10px;
+  color: inherit;
+  font-size: 12px;
+  background-color: transparent;
+  box-shadow: none;
+}
+main .shelf .searchDock header.segmented button {
+  border-left: 0;
+  border-radius: 5px 0 0 5px;
+  justify-content: center;
+}
+main .shelf .searchDock header.segmented select:last-child {
+  border-radius: 0 5px 5px 0;
+}
+main .shelf .searchDock header.segmented :is(select, button, label):hover {
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+main .shelf .searchDock header.segmented :is(select, button).chosen,
+main .shelf .searchDock header.segmented select:open {
+  color: white;
+  background-color: #254a98;
+}
+main
+  .shelf
+  .searchDock
+  header.segmented
+  :is(select, button, label):focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+@container (max-width:516px) {
+  main .shelf .searchDock header.filters.segmented {
+    grid-template-columns: 60px 1fr 1fr 1.2fr 1.15fr;
+  }
+  main .shelf .searchDock header.segmented select {
+    padding-inline: 5px;
+  }
+}
+.sideSearch {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid #ffffff12;
+  background: #201e29;
+  padding: 0 7px;
+  height: 35px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  color: #d9d4e6;
+}
+.sideSearch svg {
+  flex: none;
+}
+.sideSearch input {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  background: none;
+  color: white;
+  border: none;
+  outline: none;
+  font-size: 12px;
+  color-scheme: dark;
+}
+.sideSearch input::placeholder {
+  color: #c0bccb;
+}
+.sideSearch:focus-within {
+  border-color: #bcaafc;
+}
+.sideSearch kbd {
+  white-space: nowrap;
+  font: 10px "Segoe UI";
+  padding: 3px;
+  background: #ffffff10;
+  border-radius: 4px;
+}
+.sideSearch:focus-within kbd {
+  display: none;
+}
+.sideSearch.floating {
+  position: fixed;
+  left: 71px;
+  top: 62px;
+  width: 238px;
+  z-index: 30;
+  box-shadow: 0 10px 26px #10121b44;
+}
+main .shelf .prefs6:is(.account, .settings) .box6 {
+  grid-column: span 3;
+}
+main .shelf .prefs6.account {
+  align-items: start;
+}
+@container (max-width:650px) {
+  main .shelf .prefs6:is(.account, .settings) .box6 {
+    grid-column: 1/-1;
+  }
+}
+/* Perfil */
+.prefs6 .box6.profile {
+  background:
+    radial-gradient(ellipse at top right, #386659, transparent 74%), #123934;
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.identity .monogram {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  flex: none;
+  border-radius: 50%;
+  font: 26px Georgia;
+  background: #f2d0ad;
+  color: #3c3029;
+  border: 3px solid #ffe4c5;
+  box-shadow: 0 0 0 4px #ffffff18;
+}
+.identity small {
+  font: 600 10px "Segoe UI";
+  text-transform: uppercase;
+  letter-spacing: 1.7px;
+  color: #b2e4ce;
+}
+.identity small:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 7px;
+  background: #87dda5;
+}
+.prefs6 .profile .identity h3 {
+  font: 28px/1.1 Georgia;
+  margin: 3px 0;
+}
+.identity .location {
+  font-size: 12px;
+  color: #e1eee8;
+}
+.profile .switcher,
+.profileModes {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 12px;
+}
+.profile .switcher button {
+  flex: none;
+}
+.profileModes {
+  background: #0b282766;
+  border-radius: 12px;
+  padding: 4px;
+}
+.prefs6 .box6.profile .profileModes button {
+  flex: 1;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 4px;
+  color: #d7e5e3;
+  background: transparent;
+  margin: 0;
+}
+.prefs6 .box6.profile .profileModes button[aria-pressed="true"] {
+  background: #fff;
+  color: #163f37;
+  box-shadow: 0 2px 5px #0002;
+}
+.prefs6 .profile fieldset label {
+  color: #e8f1ef;
+  padding: 3px 0;
+  gap: 0;
+}
+.prefs6 .box6.profile fieldset .confirmProfile {
+  background: #f1c79f;
+  color: #2e261f;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  font-weight: 600;
+}
+.prefs6 .box6.profile fieldset p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 13px 0 0;
+}
+.prefs6 .box6.profile [role="alert"] {
+  color: #ffdda8;
+  margin-bottom: 10px;
+}

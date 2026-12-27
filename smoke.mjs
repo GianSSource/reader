@@ -1,0 +1,1172 @@
+import { chromium } from "playwright-core";
+import { preview } from "vite";
+import { zipSync, strToU8 } from "fflate";
+import assert from "node:assert/strict";
+const epub = zipSync(
+  Object.fromEntries(
+    Object.entries({
+      "META-INF/container.xml":
+        '<container><rootfiles><rootfile full-path="Book/a.opf"/></rootfiles></container>',
+      "Book/a.opf":
+        '<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>El faro</dc:title><dc:creator>Ana Luna</dc:creator><dc:identifier>urn:isbn:9780306406157</dc:identifier><dc:publisher>Ediciones Faro</dc:publisher><dc:date>2022-01-01</dc:date><dc:description>Historia de un faro</dc:description><meta name="calibre:series" content="Mar"/><meta name="calibre:series_index" content="2"/></metadata><manifest><item id="nav" properties="nav" href="nav.xhtml"/><item id="cover" properties="cover-image" href="cover.png"/><item id="a" href="a.xhtml"/><item id="b" href="b.xhtml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>',
+      "Book/nav.xhtml":
+        '<html><body><nav><a href="a.xhtml">Inicio</a><a href="b.xhtml">Destino</a></nav></body></html>',
+      "Book/cover.png": Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+        "base64",
+      ),
+      "Book/a.xhtml":
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Primero</p><p>Hello world</p>' +
+        "<p>Una historia para probar el paso de las páginas.</p>".repeat(110) +
+        "<script>window.unsafe=true</script></body></html>",
+      "Book/b.xhtml": "<html><body><p>Segundo</p></body></html>",
+    }).map(([k, v]) => [k, typeof v === "string" ? strToU8(v) : v]),
+  ),
+);
+let pdf = "%PDF-1.4\n",
+  xref = "xref\n0 7\n0000000000 65535 f \n";
+for (const [i, v] of [
+  "<< /Type /Catalog /Pages 2 0 R >>",
+  "<< /Type /Pages /Count 2 /Kids [3 0 R 6 0 R] >>",
+  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+  "<< /Length 42 >>\nstream\nBT /F1 16 Tf 20 300 Td (Hola Folio) Tj ET\nendstream",
+  "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << >> >>",
+].entries()) {
+  xref += String(pdf.length).padStart(10, "0") + " 00000 n \n";
+  pdf += i + 1 + " 0 obj\n" + v + "\nendobj\n";
+}
+pdf +=
+  xref +
+  "trailer\n<< /Root 1 0 R /Size 7 >>\nstartxref\n" +
+  pdf.length +
+  "\n%%EOF";
+import { createReadStream, statSync } from "node:fs";
+const server = await preview({
+  preview: { host: "127.0.0.1" },
+  plugins: [
+    {
+      name: "folio-test",
+      configurePreviewServer(server) {
+        server.middlewares.use("/testmodel", (req, res) => {
+          const url = req.url.slice(1);
+          if (
+            !/^(semantic\/)?((tokenizer|tokenizer_config|config|generation_config)\.json|onnx\/(model|encoder_model|decoder_model_merged)_quantized\.onnx)$/.test(
+              url,
+            )
+          ) {
+            res.statusCode = 404;
+            res.end();
+            return;
+          }
+          const file =
+            "models/Xenova/" +
+            (url.startsWith("semantic/")
+              ? "paraphrase-multilingual-MiniLM-L12-v2/" + url.slice(9)
+              : "opus-mt-en-es/" + url);
+          console.log("Modelo de prueba", file);
+          res.setHeader("Content-Length", statSync(file).size);
+          res.setHeader("Content-Type", "application/octet-stream");
+          createReadStream(file).pipe(res);
+        });
+      },
+    },
+  ],
+});
+let browser;
+try {
+  browser = await chromium.launch({ channel: "msedge", headless: true });
+  const page = await browser.newPage();
+  page.on("crash", () => console.log("Fallo del proceso de prueba"));
+  page.on("console", (m) => {
+    if (m.type() === "error") console.log(m.text().slice(0, 250));
+  });
+  page.setDefaultTimeout(7000);
+  page.on("pageerror", (e) => console.error(e));
+  await page.addInitScript(
+    ([a, b]) => {
+      const books = ["epub", "pdf"].map((kind, i) => ({
+        id: i,
+        title: kind,
+        kind,
+        pos: 0,
+        seconds: i ? 0 : 128,
+        total: i ? 0 : 2,
+        fav: false,
+      }));
+      const notes = new Map();
+      const demo = {};
+      if (sessionStorage.graphDemo) {
+        books.length = 0;
+        const fixture = [
+          [
+            "La isla del tesoro",
+            "Novela",
+            "El viento nos llevó al puerto. #mar",
+            [1],
+          ],
+          [
+            "Veinte mil leguas",
+            "Novela",
+            "El arrecife se extendía bajo el océano. #mar #ciencia",
+            [2],
+          ],
+          [
+            "Cosmos",
+            "Divulgación",
+            "Las estrellas guían el viaje a través del tiempo. #ciencia",
+            [6],
+          ],
+          [
+            "El universo en una cáscara",
+            "Divulgación",
+            "Un viaje a través del tiempo y las estrellas. #ciencia",
+            [],
+          ],
+          ["Odisea", "Clásicos", "La travesía del regreso. #mar #viajes", [0]],
+          [
+            "Viaje a Italia",
+            "Ensayo",
+            "Un paisaje visto desde el camino. #viajes",
+            [6],
+          ],
+          ["Meditaciones", "Clásicos", "La mirada interior. #memoria", []],
+          [
+            "El tiempo recobrado",
+            "Novela",
+            "El recuerdo y la mirada. #memoria",
+            [4],
+          ],
+          [
+            "Las ciudades invisibles",
+            "Novela",
+            "Un mapa de ciudades. #viajes",
+            [],
+          ],
+        ];
+        fixture.forEach(([title, category, note, links], id) => {
+          books.push({
+            title,
+            id,
+            kind: "epub",
+            pos: 0,
+            total: 2,
+            seconds: 0,
+            fav: false,
+          });
+          demo[id] = JSON.stringify({
+            title,
+            category,
+            indexed8: true,
+            author: [
+              "R. L. Stevenson",
+              "Julio Verne",
+              "Carl Sagan",
+              "Stephen Hawking",
+              "Homero",
+              "J. W. Goethe",
+              "Marco Aurelio",
+              "Marcel Proust",
+              "Italo Calvino",
+            ][id],
+            summary: [
+              "Una expedición de piratas por una isla en busca de riquezas escondidas.",
+              "Una aventura submarina entre ballenas y corales en las profundidades del océano.",
+              "El origen de las galaxias y la historia de la astronomía.",
+              "La física del espacio, el tiempo y las estrellas.",
+              "Una travesía épica para volver a casa.",
+              "Recuerdos de un viajero en Roma y Nápoles.",
+              "La filosofía estoica y la serenidad.",
+              "La memoria y el paso del tiempo.",
+              "La imaginación y la arquitectura de las ciudades.",
+            ][id],
+          });
+          notes.set(id, {
+            p: JSON.stringify({
+              uid: "p",
+              note,
+              quote: "",
+              pos: 0,
+              start: 0,
+              scroll: 0,
+              color: 0,
+              links: links.map((j) => j + ":p"),
+            }),
+          });
+        });
+      }
+      const shelves = ["Literatura", "Arte moderno", "Ensayos"];
+      localStorage.folioSidebar ??= "expanded";
+      window.__TAURI_INTERNALS__ = {
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (cmd, args) => {
+          if (cmd === "open_library") {
+            if (!window.queries)
+              await new Promise((resolve) => setTimeout(resolve, 850));
+            (window.queries ||= []).push(args);
+            if (args.isbn)
+              return {
+                "ISBN:9780306406157": {
+                  title: "Prueba OL",
+                  authors: [{ name: "A. Mar" }],
+                  publish_date: "1999",
+                  cover: {
+                    large: "https://covers.openlibrary.org/b/id/123-L.jpg",
+                  },
+                },
+              };
+            return {
+              docs: [
+                {
+                  title: "El faro",
+                  author_name: ["Ana Luna"],
+                  first_publish_year: 1998,
+                },
+              ],
+            };
+          }
+          if (cmd === "open_cover") {
+            const c = document.createElement("canvas");
+            c.width = c.height = 8;
+            return Uint8Array.from(
+              atob(c.toDataURL("image/jpeg").split(",")[1]),
+              (s) => s.charCodeAt(0),
+            ).buffer;
+          }
+          if (cmd === "preferences")
+            return {
+              name: "Principal",
+              profiles: ["Principal", "Viajes"],
+              folders: [],
+              sync: "",
+              portable: false,
+            };
+          if (cmd === "choose_profile") {
+            window.profileRequest = args;
+            return false;
+          }
+          if (cmd === "square_frame") return !!window.mockMaximized;
+          if (cmd === "window_action") {
+            if (args.op === "maximize") {
+              window.mockMaximized = !window.mockMaximized;
+              window.dispatchEvent(new Event("resize"));
+            }
+            window.lastWindowAction = args.op;
+            return;
+          }
+          if (cmd === "activity")
+            return [[0, new Date().toLocaleDateString("sv-SE"), 128]];
+          if (cmd === "backup") return "Copia.sqlite";
+          if (cmd === "speech") {
+            window.lastSpeech = args;
+            return ["Sabina", "Zira"];
+          }
+          if (cmd === "shelves") return [...shelves];
+          if (cmd === "create_shelf") {
+            shelves.push(args.name);
+            return;
+          }
+          if (cmd === "import_books") {
+            window.lastImport = args.folder;
+            if (!args.folder) return null;
+            args.progress.onmessage({
+              phase: "Buscando libros",
+              done: 2,
+              total: 0,
+              file: "Ejemplos",
+            });
+            await new Promise((r) => setTimeout(r, 350));
+            args.progress.onmessage({
+              phase: "Comprobando duplicados",
+              done: 1,
+              total: 2,
+              file: "El faro.epub",
+            });
+            await new Promise((r) => setTimeout(r, 1100));
+            return { added: 0, duplicates: 2, skipped: 0 };
+          }
+          if (cmd === "model_file")
+            return (await fetch("/testmodel/" + args.name)).arrayBuffer();
+          if (cmd === "export_notes") {
+            window.exported = args.content;
+            return true;
+          }
+          if (cmd === "fullscreen") {
+            window.full = args.enabled;
+            return;
+          }
+          if (cmd === "notebook")
+            return [...notes].flatMap(([id, list]) =>
+              Object.values(list).map((s) => [id, s]),
+            );
+          if (cmd === "export_obsidian") {
+            window.vault = args.files;
+            return "Folio-001";
+          }
+          if (cmd === "marks") return Object.values(notes.get(args.id) || {});
+          if (cmd === "mark") {
+            const stored = notes.get(args.id) || {};
+            if (args.body) stored[args.uid] = args.body;
+            else delete stored[args.uid];
+            notes.set(args.id, stored);
+            return;
+          }
+          if (cmd === "offline") {
+            window.copies ||= {};
+            if (args.action === "save") window.copies[args.id] = 4096;
+            if (args.action === "remove") delete window.copies[args.id];
+            return { ...window.copies };
+          }
+          if (cmd === "audit_library")
+            return {
+              added: 0,
+              moved: 1,
+              hashed: 0,
+              errors: 0,
+              missing: [],
+              duplicates: [["uno.epub", "otro.epub"]],
+            };
+          if (cmd === "details") return demo;
+          if (cmd === "index_store") {
+            const { id, parts, stamp } = args;
+            window.savedIndex[id] = { parts, stamp };
+            window.writes.push(id);
+            return;
+          }
+          if (cmd === "index_scan") {
+            if (args.mode === "choose") {
+              window.savedIndex = {};
+              window.writes = [];
+              window.rev = ["one", "one"];
+            }
+            if (!window.savedIndex) return null;
+            if (args.mode === "clear") {
+              if (args.only === null) window.savedIndex = {};
+              else delete window.savedIndex[args.only];
+            }
+            let hits = [];
+            const rows = books.map(({ id }) => {
+              const stamp = window.rev[id],
+                record = window.savedIndex[id],
+                ready = record?.stamp === stamp;
+              if (ready && args.query)
+                for (const { vector, ...item } of record.parts) {
+                  const score =
+                    vector.reduce((n, x, i) => n + x * args.query[i], 0) /
+                    Math.hypot(...vector);
+                  if (score > 0.21) hits.push({ ...item, id, score });
+                }
+              return {
+                id,
+                stamp,
+                ready,
+                count: record?.parts.length ?? 0,
+                size: record?.parts.length * 650 || 0,
+              };
+            });
+            return {
+              rows,
+              hits: hits.sort((a, b) => b.score - a.score),
+              path: "NAS / Folio-Indices / Prueba",
+              orphan: 0,
+              bytes: rows.reduce((n, r) => n + r.size, 0),
+            };
+          }
+          if (cmd === "library") return structuredClone(books);
+          if (cmd === "read_book")
+            return new Uint8Array(args.id ? b : a).buffer;
+          if (cmd === "update") books[args.id] = args;
+        },
+      };
+    },
+    [[...epub], [...strToU8(pdf)]],
+  );
+  await page.goto(server.resolvedUrls.local[0]);
+  const cover = page.locator(".cover");
+  async function bentoTest(name) {
+    const original = page.viewportSize();
+    for (const width of [1160, 760]) {
+      await page.setViewportSize({ width, height: width === 760 ? 540 : 780 });
+      await page.locator(".shelf").evaluate((el) => (el.scrollTop = 0));
+      await page.waitForTimeout(160);
+      if (process.env.BENTO)
+        await page.screenshot({ path: "docs/v0.9.3/" + name + width + ".png" });
+      assert.ok(
+        await page
+          .locator(".shelf")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      );
+    }
+    await page.setViewportSize(original);
+  }
+  await page.getByLabel("Maximizar o restaurar", { exact: true }).click();
+  await page.waitForFunction(
+    () =>
+      window.lastWindowAction === "maximize" &&
+      !document.querySelector("main").classList.contains("rounded"),
+  );
+  await page.getByLabel("Maximizar o restaurar", { exact: true }).click();
+  await page.locator("main.rounded").waitFor();
+  await page.getByLabel("Minimizar", { exact: true }).click();
+  await page.waitForFunction(() => window.lastWindowAction === "minimize");
+  await page.getByLabel("Cerrar Folio", { exact: true }).click();
+  await page.waitForFunction(() => window.lastWindowAction === "close");
+  console.log("OK controles de ventana");
+  await page.locator(".exhibit .volume").waitFor();
+  await page.keyboard.press("Control+k");
+  assert.ok(
+    await page
+      .getByLabel("Buscar título o autor", { exact: true })
+      .evaluate((el) => el === document.activeElement),
+  );
+  await page.getByRole("button", { name: "Colecciones", exact: true }).click();
+  assert.equal(await page.locator(".rail-box").count(), 0);
+  await page.getByRole("button", { name: "Colecciones", exact: true }).click();
+  const menu = page.getByLabel("Formato", { exact: true });
+  await menu.focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  await page.waitForTimeout(230);
+  if (process.env.BENTO)
+    await page.screenshot({ path: "docs/v0.9.3/filtro.png" });
+  await page.keyboard.press("Escape");
+  await menu.blur();
+  await page.getByLabel("Libro siguiente").click();
+  await page.getByLabel("Estantería", { exact: true }).click();
+  await page.locator(".spine").first().click();
+  await page.keyboard.press("ArrowRight");
+  await page.getByLabel("Galería", { exact: true }).click();
+  await page.getByLabel("Cuadrícula", { exact: true }).click();
+  console.log("OK galería y estantería");
+  await page.locator(".cover img").nth(1).waitFor();
+  await page.getByLabel("Buscar título o autor", { exact: true }).fill("Luna");
+  assert.equal(await cover.count(), 1);
+  await page.getByLabel("Buscar título o autor", { exact: true }).fill("");
+  const btn = (name) => page.getByRole("button", { name, exact: true }).click();
+  await btn("Lista");
+  assert.equal(await page.locator(".rows .card").count(), 2);
+  await page.getByLabel("Formato", { exact: true }).selectOption("pdf");
+  assert.equal(await cover.count(), 1);
+  await btn("Limpiar");
+  await btn("Cuadrícula");
+  await page.getByLabel("Editar ficha").first().click();
+  await btn("Guardar sin conexión");
+  await page.getByText("Copia local lista.").waitFor();
+  await btn("Actualizar copia");
+  await btn("Quitar copia local");
+  await page.getByText("Copia retirada. El original se conserva.").waitFor();
+  console.log("OK copia local, actualización y retirada");
+  assert.equal(
+    await page.getByLabel("ISBN", { exact: true }).inputValue(),
+    "9780306406157",
+  );
+  assert.equal(
+    await page.getByLabel("Editorial", { exact: true }).inputValue(),
+    "Ediciones Faro",
+  );
+  assert.equal(
+    await page.getByLabel("Saga", { exact: true }).inputValue(),
+    "Mar",
+  );
+  assert.equal(
+    await page.getByLabel("Volumen", { exact: true }).inputValue(),
+    "2",
+  );
+  console.log("OK metadatos de EPUB");
+  assert.equal(await page.evaluate(() => window.queries?.length || 0), 0);
+  await btn("Buscar en Open Library");
+  const loadingCard = page.locator(".folio-status:popover-open");
+  await loadingCard.waitFor();
+  assert.equal(await loadingCard.locator("svg").count(), 1);
+  assert.equal(
+    await loadingCard.textContent().then((t) => t.trim()),
+    "Consultando Open Library…",
+  );
+  assert.equal(
+    await loadingCard.evaluate((el) => getComputedStyle(el).pointerEvents),
+    "none",
+  );
+  if (process.env.BENTO)
+    await loadingCard.screenshot({ path: "docs/v0.9.3/estado.png" });
+  await loadingCard.waitFor({ state: "hidden" });
+  console.log("OK cargador común sobre diálogo y cierre automático");
+  await btn("Ver portada");
+  await btn("Usar portada");
+  await btn("Usar datos");
+  assert.equal(
+    await page.getByLabel("Título", { exact: true }).inputValue(),
+    "Prueba OL",
+  );
+  assert.equal(
+    await page.getByLabel("Año", { exact: true }).inputValue(),
+    "1999",
+  );
+  await page
+    .locator("dialog[open]")
+    .getByRole("button", { name: "Cancelar", exact: true })
+    .click();
+  await page.getByLabel("Editar ficha").first().click();
+  assert.equal(
+    await page.getByLabel("Título", { exact: true }).inputValue(),
+    "El faro",
+  );
+  await page.getByLabel("Buscar por título en lugar del ISBN").check();
+  await btn("Buscar en Open Library");
+  await page.getByText(/Primera publicación en 1998/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.queries), [
+    { isbn: "9780306406157", title: "", author: "" },
+    { isbn: "", title: "El faro", author: "Ana Luna" },
+  ]);
+  console.log("OK Open Library, privacidad, portada y cancelación");
+  await page.getByLabel("Título", { exact: true }).fill("Viaje al faro");
+  await page.getByLabel("Autor", { exact: true }).fill("Ana Luna Pérez");
+  await page.locator("dialog input[type=file]").setInputFiles({
+    name: "nueva.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  await page.getByLabel("Categoría", { exact: true }).fill("Ficción");
+  await page.getByRole("dialog").getByText("Nueva colección").click();
+  await page.getByPlaceholder("Nombre de colección").fill("Viajes");
+  await btn("Crear");
+  await page.getByRole("checkbox", { name: "Viajes" }).waitFor();
+  await btn("Guardar ficha");
+  await btn("Viajes");
+  const rail = page.locator(".rail");
+  await page.setViewportSize({ width: 1160, height: 780 });
+  if (process.env.FOLIO_PREVIEW)
+    await rail.screenshot({
+      path: process.env.FOLIO_PREVIEW + "/abierta.png",
+      animations: "disabled",
+    });
+  await btn("Contraer barra lateral");
+  await page.waitForFunction(
+    () => document.querySelector(".rail").offsetWidth === 60,
+  );
+  await btn("Buscar libros");
+  await page.locator(".sideSearch.floating input").fill("faro");
+  assert.equal(await page.locator(".searchDock input").count(), 0);
+  await page.keyboard.press("Escape");
+  await page.locator(".sideSearch.floating").waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Viajes", exact: true }).hover();
+  await page.getByRole("tooltip").waitFor();
+  assert.equal(await page.getByRole("tooltip").innerText(), "Viajes");
+  if (process.env.FOLIO_PREVIEW)
+    await page.screenshot({
+      path: process.env.FOLIO_PREVIEW + "/compacta.png",
+      clip: { x: 0, y: 0, width: 218, height: 780 },
+    });
+  await btn("Expandir barra lateral");
+  await page.waitForFunction(
+    () => document.querySelector(".rail").offsetWidth === 202,
+  );
+  console.log("OK estados de la barra y etiquetas");
+  await page.getByText("Viaje al faro", { exact: true }).waitFor();
+  await page.getByText("Ana Luna Pérez · Ficción").waitFor();
+  await page.getByLabel("Categoría del filtro").selectOption("Ficción");
+  await page.getByLabel("Ordenar").selectOption("title");
+  await page.getByLabel("Ordenar").selectOption("recent");
+  assert.equal(await cover.count(), 1);
+  await btn("Biblioteca");
+  assert.equal(
+    await page.getByRole("button", { name: "Importar carpeta" }).count(),
+    0,
+  );
+  await btn("Importar");
+  await page.keyboard.press("Escape");
+  assert.equal(
+    await page.getByRole("button", { name: "Importar libros" }).count(),
+    0,
+  );
+  await btn("Importar");
+  await btn("Importar libros");
+  await page.waitForFunction(() => window.lastImport === false);
+  await btn("Importar");
+  await btn("Importar carpeta");
+  await page.getByText("2 libros encontrados").waitFor();
+  await page.getByText("50 %").waitFor();
+  const orbit = page.locator(".import-progress .folio-loader svg");
+  assert.equal(await orbit.count(), 1);
+  assert.deepEqual(
+    await orbit.evaluate((el) => {
+      const [track, car] = el.querySelectorAll("path");
+      const motion = getComputedStyle(car);
+      return [
+        el.clientWidth,
+        el.clientHeight,
+        track.getAttribute("d") === car.getAttribute("d"),
+        getComputedStyle(track).opacity,
+        motion.stroke,
+        motion.strokeDasharray,
+        motion.animationDuration,
+        motion.animationTimingFunction,
+        motion.animationIterationCount,
+        car.getAnimations()[0].effect.getKeyframes().at(-1).strokeDashoffset,
+      ];
+    }),
+    [
+      100,
+      100,
+      true,
+      "0.1",
+      "rgb(240, 249, 255)",
+      "15px, 85px",
+      "2s",
+      "linear",
+      "infinite",
+      "-100px",
+    ],
+  );
+  assert.equal(await page.locator(".folio-status:popover-open").count(), 0);
+  if (process.env.BENTO)
+    await page
+      .locator(".import-progress")
+      .screenshot({ path: "docs/v0.9.3/carga.png" });
+  if (process.env.FOLIO_PREVIEW)
+    await page
+      .locator(".import-progress")
+      .screenshot({ path: process.env.FOLIO_PREVIEW + "/importacion.png" });
+  console.log("OK menú de importación y progreso de carpeta");
+  await page.getByText(/2 duplicados/).waitFor();
+  await btn("Historial");
+  await page.locator(".entry6").waitFor();
+  await page.locator(".read6").click();
+  await page.getByText(/2 min 8 s/).waitFor();
+  await btn("Configuración");
+  await page.getByText("Carpetas supervisadas", { exact: true }).waitFor();
+  await bentoTest("preferencias");
+  await btn("Revisar biblioteca");
+  await page.getByText(/Duplicados exactos/).click();
+  await page.getByText("uno.epub", { exact: true }).waitFor();
+  console.log("OK revisión de biblioteca");
+  assert.equal(await page.locator(".prefs6 .profile").count(), 0);
+  await btn("Perfil · Principal");
+  await page.getByRole("heading", { name: "Mi perfil", exact: true }).waitFor();
+  assert.equal(await page.locator(".prefs6 .storage").count(), 0);
+  await bentoTest("perfil");
+  await page.getByLabel("Cambiar de perfil").selectOption("Viajes");
+  await btn("Cambiar");
+  await page.waitForFunction(
+    () =>
+      window.profileRequest?.mode === "open" &&
+      window.profileRequest.name === "Viajes",
+  );
+  await btn("Restaurar");
+  await page
+    .getByText("Restaurar copia en perfil nuevo", { exact: true })
+    .waitFor();
+  await btn("Nuevo perfil");
+  await page.getByLabel("Nombre del nuevo perfil").fill("Principal");
+  assert.ok(
+    await page
+      .getByRole("button", { name: "Crear perfil", exact: true })
+      .isDisabled(),
+  );
+  await page.getByLabel("Nombre del nuevo perfil").fill("Otro");
+  await btn("Crear perfil");
+  await page.waitForFunction(() => window.profileRequest?.name === "Otro");
+  await btn("Crear copia de seguridad");
+  await page.getByText(/Copia verificada/).waitFor();
+  await btn("Configuración");
+  await btn("Usar tema personalizado");
+  await page.waitForFunction(
+    () => document.querySelector("main").dataset.theme === "custom",
+  );
+  await page
+    .locator('select:has(option[value="custom"])')
+    .selectOption("light");
+  console.log("OK configuración de perfiles y tema personalizado");
+
+  await btn("Probar voz");
+  await page.waitForFunction(() => window.lastSpeech.op === "speak");
+  console.log("OK calendario y controles de voz y copia");
+  await btn("Estadísticas");
+  await page.getByText("Tiempo por libro").waitFor();
+  await bentoTest("estadisticas");
+  assert.equal(await page.locator(".bars i").count(), 7);
+  await btn("Biblioteca");
+  console.log(
+    "OK colecciones, categorías, lista, filtros, importación y estadísticas",
+  );
+  await cover.first().click();
+  await page.getByText("Primero").waitFor();
+  assert.equal(await page.locator("article script").count(), 0);
+  const click = async (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  async function annotate(selector) {
+    await page
+      .locator(selector)
+      .first()
+      .evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      });
+    await click("Menta");
+    await page.getByLabel("Nota", { exact: true }).fill("Mi apunte");
+    await click("Guardar subrayado");
+    await page.waitForFunction(() => CSS.highlights.get("ink1")?.size === 1);
+  }
+  await click("Opciones de lectura");
+  await page.getByLabel("Luz cálida", { exact: true }).fill("40");
+  await page.setViewportSize({ width: 760, height: 540 });
+  await page.waitForTimeout(320);
+  assert.ok(
+    await page
+      .locator("nav.settings")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  );
+  if (process.env.BENTO)
+    await page.screenshot({ path: "docs/v0.9.3/lectura.png" });
+  await page.setViewportSize({ width: 1160, height: 780 });
+  await page.waitForTimeout(250);
+  await page.waitForFunction(() =>
+    document.querySelector("article").style.filter.includes("sepia"),
+  );
+  await page.getByLabel("Luz cálida", { exact: true }).fill("0");
+  await click("Desplazamiento automático");
+  await page.waitForFunction(
+    () => document.querySelector("article").scrollTop > 8,
+  );
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".autoPause").count(), 0);
+  await page.locator("article").evaluate((el) => (el.scrollTop = 0));
+  await click("Opciones de lectura");
+  await page.getByLabel("Avanzar", { exact: true }).press("PageDown");
+  await click("Doble página");
+  await page.waitForFunction(
+    () => document.querySelector("article.double .prose") !== null,
+  );
+  await page.keyboard.press("PageDown");
+  await page.waitForFunction(
+    () => document.querySelector("article").scrollLeft > 0,
+  );
+  await click("Opciones de lectura");
+  await page.waitForFunction(() => !document.documentElement.dataset.leaf);
+  await click("Restablecer atajos");
+  await click("Una página");
+  await click("Opciones de lectura");
+  await click("Desplazamiento vertical");
+  await click("Pantalla completa");
+  assert.ok(await page.evaluate(() => window.full));
+  await click("Pantalla completa");
+  await page.getByText("Hello world").evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    getSelection().removeAllRanges();
+    getSelection().addRange(r);
+    el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+  });
+  await click("Traducir inglés → español");
+  const translated = await page
+    .locator(".translated")
+    .innerText({ timeout: 90000 });
+  console.log("Local:", translated);
+  assert.match(translated, /hola/i);
+  await click("Cancelar");
+  await annotate("article p");
+  await click("Tema");
+  await click("Sepia");
+  await click("Tema");
+  await click("Anotaciones");
+  await click("Exportar Markdown");
+  await page.waitForFunction(() => window.exported?.includes("Mi apunte"));
+  await click("Añadir marcador");
+  await click("Guardar marcador");
+  await click("Anotaciones");
+  await page.getByLabel("Tipografía").click();
+  await page.getByLabel("Márgenes", { exact: true }).fill("52");
+  await page
+    .locator("nav input[type=file]")
+    .setInputFiles(process.env.WINDIR + "/Fonts/arial.ttf");
+  await page.getByText("Fuente guardada en este perfil.").waitFor();
+  await page.waitForFunction(() =>
+    document.querySelector("article").style.fontFamily.startsWith("Folio"),
+  );
+  await click("Retirar fuente del perfil");
+  await page.getByText("Fuente retirada.").waitFor();
+  await page.locator("select").selectOption("Cambria");
+  console.log("OK márgenes, fuente local, luz cálida y avance automático");
+  await page.getByLabel("Índice").click();
+  await page.getByRole("button", { name: "Destino" }).click();
+  await page.getByLabel("Lectura sin distracciones").click();
+  assert.equal(await page.locator(".chrome-bar").isVisible(), false);
+  await page.getByLabel("Mostrar controles").click();
+  assert.equal(
+    await page
+      .locator("article")
+      .evaluate((el) => getComputedStyle(el).fontFamily),
+    "Cambria",
+  );
+  await page.getByText("Segundo").waitFor();
+  await page.getByText("Biblioteca", { exact: true }).click();
+  await cover.first().click();
+  await page.getByText("Segundo").waitFor();
+  await page.getByText("Biblioteca", { exact: true }).click();
+  await cover.first().click();
+  await click("Buscar en el libro");
+  await page.getByLabel("Texto a buscar").fill("primero");
+  await click("Buscar coincidencias");
+  await page.locator("nav .item").first().click();
+  await page.waitForFunction(() => CSS.highlights.get("ink1")?.size === 1);
+  await click("Anotaciones");
+  await page.getByText("Mi apunte", { exact: false }).waitFor();
+  assert.equal(await page.locator(".record").count(), 2);
+  await click("Biblioteca");
+  await cover.last().click();
+  await page.locator("article canvas").waitFor();
+  assert.ok(
+    await page.locator("article canvas").evaluate((c) => c.width > 100),
+  );
+  await click("Voz, diccionario y OCR");
+  await page.getByLabel("Palabra en español").fill("libro");
+  await click("Consultar palabra");
+  await page.locator("nav ol li").first().waitFor();
+  await click("Leer página");
+  await page.waitForFunction(() =>
+    window.lastSpeech.text.includes("Hola Folio"),
+  );
+  await click("Reconocer página (OCR)");
+  const recognized = await page
+    .getByLabel("Texto reconocido")
+    .inputValue({ timeout: 45000 });
+  console.log("OCR", recognized);
+  assert.match(recognized, /Hola/i);
+  await click("Voz, diccionario y OCR");
+  console.log("OK diccionario y OCR");
+  await click("Miniaturas");
+  await page.locator(".mini canvas").first().waitFor();
+  await click("Miniaturas");
+  await click("Opciones de lectura");
+  await click("Doble página");
+  await page.waitForFunction(
+    () => document.querySelectorAll("article.pair canvas").length === 2,
+  );
+  assert.ok(
+    await page
+      .getByRole("button", { name: "Siguiente", exact: true })
+      .isDisabled(),
+  );
+  await page
+    .locator("article.pair .slot[data-index='0'] .textLayer span")
+    .first()
+    .waitFor();
+  await click("Opciones de lectura");
+  console.log("OK doble página PDF con texto seleccionable");
+  await click("Desplazamiento continuo");
+  await page.waitForFunction(
+    () => document.querySelectorAll(".slot").length === 2,
+  );
+  await page
+    .locator("article")
+    .evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await page.waitForFunction(
+    () => document.querySelector("footer input").value === "2",
+  );
+  await page.locator("article").evaluate((el) => (el.scrollTop = 0));
+  await page.waitForFunction(
+    () => document.querySelector("footer input").value === "1",
+  );
+  await annotate(".textLayer span");
+  await click("Buscar en el libro");
+  await page.getByLabel("Texto a buscar").fill("Hola Folio");
+  await click("Buscar coincidencias");
+  await page.locator("nav .item").first().click();
+  console.log("OK notas, búsqueda, marcadores y subrayados en EPUB y PDF");
+  console.log(
+    "OK portadas, autor, índice, tipografía, enfoque, progreso y PDF",
+  );
+  await btn("Biblioteca");
+  await btn("Cuaderno");
+  const cards = page.locator(".journal article");
+  await cards.first().waitFor();
+  await cards.first().getByText("Editar").click();
+  await page
+    .getByLabel("Nota del cuaderno")
+    .fill("Un pasaje para revisar #lectura");
+  await click("Guardar nota");
+  await page
+    .getByLabel("Etiqueta del cuaderno")
+    .selectOption({ label: "#lectura" });
+  await click("Exportar a Obsidian");
+  await page.waitForFunction(
+    () => window.vault?.length === 2 && window.vault[0][1].includes("#lectura"),
+  );
+  await click("Limpiar filtros");
+  if (process.env.BENTO)
+    await page.screenshot({ path: "docs/v0.9.3/cuaderno.png" });
+  await cards.first().getByText("Vincular").click();
+  await page.getByLabel("Buscar anotación").fill("Hola Folio");
+  await page.locator(".candidate").first().click();
+  await page.locator(".relation").nth(1).waitFor();
+  await btn("Biblioteca");
+  await btn("Cuaderno");
+  await page.locator(".relation").nth(1).waitFor();
+  await btn("Gráfico de libros");
+  await page.locator(".node").first().click();
+  if (process.env.BENTO)
+    await page.screenshot({ path: "docs/v0.9.3/grafico.png" });
+  await page.locator(".pair").first().click();
+  if ((await cards.count()) !== 2) throw Error("Relación incorrecta");
+  await click("Exportar a Obsidian");
+  await page.waitForFunction(
+    () =>
+      window.vault?.length === 3 &&
+      window.vault.slice(0, 2).every((f) => f[1].includes("#Nota ")),
+  );
+  await page.locator(".relation button").first().click();
+  await btn("Quitar vínculo");
+  await page.getByText("Vínculo eliminado.").waitFor();
+  if (await page.locator(".relation").count()) throw Error("Vínculo residual");
+  console.log("OK vínculos, persistencia, gráfico, Obsidian y desvinculación");
+  await page.getByLabel("Buscar en el cuaderno").fill("pasaje");
+  await cards.first().getByText("Abrir").click();
+  await btn("Biblioteca");
+  await page.getByText("Un pasaje para revisar #lectura").waitFor();
+  console.log("OK Cuaderno y Obsidian");
+  await btn("Explorar");
+  const panel = page
+    .locator("details")
+    .filter({ hasText: "Índice de texto completo" });
+  await panel.locator("summary").click();
+  await btn("Elegir carpeta del NAS");
+  await btn("Actualizar índice");
+  await page
+    .getByText(/Libros actualizados · 2 de 2/)
+    .waitFor({ timeout: 120000 });
+  assert.deepEqual(await page.evaluate(() => window.writes), [0, 1]);
+  await btn("Actualizar índice");
+  await page.getByText(/Libros actualizados · 0 de 0/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.writes), [0, 1]);
+  await page.evaluate(() => (window.rev[1] = "two"));
+  await btn("Actualizar índice");
+  await page
+    .getByText(/Libros actualizados · 1 de 1/)
+    .waitFor({ timeout: 30000 });
+  assert.deepEqual(await page.evaluate(() => window.writes), [0, 1, 1]);
+  if (process.env.BENTO)
+    await page.screenshot({ path: "docs/v0.9.3/indice.png" });
+  await panel.locator("summary").click();
+  async function indexedPassage(query, bookId) {
+    await page.getByRole("button", { name: /Solo texto completo/ }).click();
+    await page.getByLabel("Idea para buscar").fill(query);
+    await btn("Buscar idea");
+    const result = page
+      .locator('.matches article[data-book="' + bookId + '"]')
+      .filter({ hasText: query })
+      .first();
+    await result.waitFor({ timeout: 20000 });
+    if (process.env.BENTO && bookId === 0)
+      await page.screenshot({ path: "docs/v0.9.3/fragmento.png" });
+    await result.getByText("Abrir pasaje").click();
+    await page.waitForFunction(
+      (q) =>
+        Array.from(CSS.highlights.get("found") || []).some((r) =>
+          r.toString().includes(q),
+        ),
+      query,
+    );
+    await btn("Biblioteca");
+    await btn("Explorar");
+  }
+  await indexedPassage("Segundo", 0);
+  await indexedPassage("Hola Folio", 1);
+  await panel.locator("summary").click();
+  await btn("Indexar solo Viaje al faro");
+  await page
+    .getByText(/Libros actualizados · 1 de 1/)
+    .waitFor({ timeout: 30000 });
+  assert.deepEqual(await page.evaluate(() => window.writes), [0, 1, 1, 0]);
+  await btn("Eliminar índice de Viaje al faro");
+  await btn("Confirmar limpieza");
+  await page.getByText("Limpieza completada.").waitFor();
+  assert.equal(
+    await page.evaluate(() => Object.keys(window.savedIndex).length),
+    1,
+  );
+  await btn("Vaciar índice");
+  await btn("Confirmar limpieza");
+  await page.getByText("Limpieza completada.").waitFor();
+  assert.equal(
+    await page.evaluate(() => Object.keys(window.savedIndex).length),
+    0,
+  );
+  console.log(
+    "OK indexación EPUB/PDF, actualización incremental, búsqueda, apertura con resaltado y limpieza",
+  );
+  await btn("Biblioteca");
+  await page.setViewportSize({ width: 760, height: 540 });
+  await btn("Contraer barra lateral");
+  await page.reload();
+  await page.getByRole("button", { name: "Expandir barra lateral" }).waitFor();
+  await btn("Configuración");
+  await page.getByRole("heading", { name: "Configuración" }).waitFor();
+  await btn("Expandir barra lateral");
+  await page.waitForFunction(
+    () => document.querySelector(".rail").offsetWidth === 182,
+  );
+  await btn("Biblioteca");
+  assert.ok(
+    await page
+      .locator(".rail")
+      .evaluate((node) => node.scrollWidth <= node.clientWidth),
+  );
+  console.log("OK preferencia al recargar y ventana mínima");
+  await page.evaluate(() => (sessionStorage.graphDemo = "1"));
+  await page.reload();
+  await btn("Cuaderno");
+  await btn("Gráfico de libros");
+  await page.locator(".node.topic").first().waitFor();
+  assert.equal(await page.locator(".node").count(), 13);
+  assert.equal(await page.locator(".pair").count(), 6);
+  await bentoTest("red");
+  await page.setViewportSize({ width: 1320, height: 900 });
+  await page.waitForTimeout(220);
+  if (process.env.BENTO) await page.screenshot({ path: "docs/v0.9.3/red.png" });
+  const zoom = page.locator(".zoom .graph-scale"),
+    level = await zoom.textContent();
+  assert.ok(
+    await zoom.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return (
+        el.previousElementSibling.getBoundingClientRect().right <= r.left &&
+        el.nextElementSibling.getBoundingClientRect().left >= r.right
+      );
+    }),
+  );
+  const wheelRegion = page.locator(".stage");
+  await wheelRegion.hover();
+  await page.mouse.wheel(0, -120);
+  await page.waitForFunction(
+    (level) =>
+      document.querySelector(".zoom .graph-scale").textContent !== level,
+    level,
+  );
+  await btn("Ajustar vista");
+  await btn("Acercar");
+  assert.notEqual(await zoom.textContent(), level);
+  await btn("Alejar");
+  await btn("Ajustar vista");
+  const stage = page.locator(".stage"),
+    pos = await stage.boundingBox();
+  const world = page.locator(".world");
+  const transform = await world.getAttribute("style");
+  const drag = async (x, y) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 34, y + 21, { steps: 6 });
+    await page.mouse.up();
+  };
+  await drag(pos.x + 10, pos.y + 10);
+  assert.notEqual(transform, await world.getAttribute("style"));
+  const node = page.locator(".node b").first(),
+    start = await node.boundingBox();
+  await drag(start.x + 15, start.y + 15);
+  assert.ok((await node.boundingBox()).x > start.x + 25);
+  await btn("Restablecer gráfico");
+  await btn("Etiquetas");
+  assert.equal(await page.locator(".topic").count(), 0);
+  await btn("Etiquetas");
+  await btn("Vínculos");
+  assert.equal(await page.locator(".pair").count(), 0);
+  await page.locator('.node[data-id="#mar"]').click();
+  await page.locator(".relations .tag").click();
+  assert.equal(await cards.count(), 3);
+  await btn("Sugerencias");
+  await page.locator(".suggestions article").first().waitFor();
+  if (process.env.BENTO)
+    await page.screenshot({ path: "docs/v0.9.3/sugerencias.png" });
+  await page
+    .locator(".suggestions article")
+    .first()
+    .getByText("Vincular")
+    .click();
+  await page.getByText("Vínculo creado.").waitFor();
+  await btn("Gráfico de libros");
+  await page.locator(".pair").nth(6).waitFor();
+  await page.locator('.node[data-id="#memoria"]').click();
+  await page.locator(".relations .tag").click();
+  await cards.first().getByText("Editar").click();
+  await page.getByLabel("Nota del cuaderno").fill("El recuerdo permanece.");
+  await click("Guardar nota");
+  await btn("Gráfico de libros");
+  await page.locator(".pair").nth(6).waitFor();
+  assert.equal(await page.locator(".topic").count(), 3);
+  assert.equal(await page.locator('.node[data-id="#memoria"]').count(), 0);
+  console.log("OK red global, zoom, arrastre, etiquetas y sugerencias locales");
+  await btn("Autores");
+  assert.equal(await page.locator(".authorNode").count(), 9);
+  await btn("Conceptos");
+  await page.locator(".conceptNode").first().waitFor();
+  if (process.env.BENTO)
+    await page.screenshot({ path: "docs/v0.9.3/conceptos.png" });
+  await page.locator('.authorNode[data-id="author:carl sagan"]').click();
+  await page.locator(".relations .facet").click();
+  assert.equal(await page.locator(".matches article").count(), 1);
+  assert.equal(
+    await page.locator(".matches article").first().getAttribute("data-book"),
+    "2",
+  );
+  await btn("Gráfico de libros");
+  await btn("Conceptos");
+  await page.locator(".conceptNode").first().click();
+  await page.locator(".relations .facet").click();
+  await page.locator(".matches article").first().waitFor();
+  await btn("Ver todos los temas");
+  await page
+    .getByLabel("Idea para buscar")
+    .fill("Animales que viven lejos de la superficie del mar");
+  await btn("Buscar idea");
+  const hits = page.locator(".matches article");
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".feedback") &&
+      !document.querySelector(".feedback button"),
+    null,
+    { timeout: 120000 },
+  );
+  console.log(
+    "Semántica",
+    await page.locator(".feedback").textContent(),
+    (await hits.allTextContents()).slice(0, 2),
+  );
+  assert.equal(await hits.first().getAttribute("data-book"), "1");
+  if (process.env.BENTO)
+    await page.screenshot({ path: "docs/v0.9.3/semantica.png" });
+  await page.getByLabel("Libro de referencia").selectOption("2");
+  await btn("Recomendar libros");
+  await page.locator(".matches article").first().waitFor();
+  assert.equal(
+    await page.locator('.matches article[data-book="2"]').count(),
+    0,
+  );
+  assert.equal(await hits.first().getAttribute("data-book"), "3");
+  await bentoTest("recomendaciones");
+  await page.getByLabel("Libro de referencia").selectOption("notes");
+  await btn("Recomendar libros");
+  await hits.first().waitFor();
+  assert.ok((await hits.count()) > 0);
+  assert.equal(
+    await page
+      .locator(".matches article")
+      .filter({ hasText: "Abrir pasaje" })
+      .count(),
+    0,
+  );
+  await page
+    .getByLabel("Idea para buscar")
+    .fill("A coral reef deep in the ocean");
+  await page.getByLabel("Idea para buscar").press("Enter");
+  await hits.first().waitFor();
+  assert.equal(await hits.first().getAttribute("data-book"), "1");
+  console.log("OK recomendaciones por anotaciones y búsqueda bilingüe");
+  console.log("OK modelo multilingüe, temas, autores y recomendaciones");
+} finally {
+  await browser?.close();
+  server.httpServer.close();
+}

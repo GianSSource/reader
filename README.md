@@ -1,0 +1,159 @@
+# Folio 0.9.3
+
+Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
+
+## Preparar una copia del repositorio
+
+Usa PowerShell 7, Node.js 26, Edge y Rust GNU x64 con WinLibs GCC en `%LOCALAPPDATA%\LectorBuild\mingw64\bin`. Los modelos, el diccionario y los archivos de lectura quedan fuera de Git. Para preparar los recursos y compilar desde una copia nueva, ejecuta estos comandos en la raíz del proyecto con acceso a Internet.
+
+```powershell
+npm.cmd ci
+.\DescargarModelo.ps1
+node diccionario.mjs
+.\Compilar.ps1
+```
+
+Para generar el instalador y la versión portátil ejecuta `.\Empaquetar.ps1`. Las pruebas de red de conocimiento se ejecutan con `node --test network.test.mjs`.
+
+## Índice de texto completo
+
+En Cuaderno → Explorar → Índice de texto completo selecciona una carpeta privada del NAS. Los índices contienen texto legible y vectores sin cifrar. Cada perfil usa su propio subdirectorio en Folio-Indices. Cambiar la ubicación no mueve ni elimina los archivos anteriores.
+
+Pulsa Actualizar índice para procesar capítulos EPUB y páginas PDF. El botón de actualización junto a un título permite indexar solo ese libro o forzar su reconstrucción. Los PDF sin capa de texto usan OCR por página en el idioma del lector. En EPUB se extrae el texto del libro, sin OCR de imágenes. Se aplican los límites del lector (archivos de hasta 256 MiB). Al detener el trabajo o salir de Explorar se conservan los libros completados. El libro en curso se procesa desde el inicio en la próxima pasada.
+
+La actualización es manual e incremental por libro. Se comprueban ubicación, tamaño y fecha de modificación de la fuente utilizada por el lector, incluida la copia local si existe. Si la copia está desactualizada, actualízala antes de indexar. Si cambiaste el contenido manteniendo la misma fecha y tamaño, fuerza la reconstrucción. Para los PDF también se comprueba el idioma de OCR. Al buscar se omiten los índices desactualizados o con fuente inaccesible. La opción Solo texto completo limita la consulta a fragmentos indexados. Abrir pasaje lleva a la página o al capítulo y resalta el texto. Cuando no hay capa seleccionable se muestra el fragmento reconocido en la página.
+
+Puedes borrar el índice de un libro, limpiar los de libros retirados o vaciar toda la caché del índice de este perfil. Las acciones requieren confirmación y no modifican los originales, las anotaciones ni las copias locales.
+
+En Cuaderno → Explorar busca una idea en las fichas, notas y subrayados del perfil, o elige un libro para recibir recomendaciones de otros títulos de tu biblioteca. Mis anotaciones compara cada ficha con las notas y citas de otros libros. La primera búsqueda carga el modelo e indexa esos textos en memoria. Puedes cancelar el análisis. Los resultados dependen de las fichas y anotaciones disponibles. No se releen los archivos completos ni se envían consultas a Internet.
+
+En Gráfico de libros activa Autores o Conceptos para explorar los temas extraídos automáticamente. Las etiquetas manuales se mantienen separadas. La extracción usa términos y expresiones destacados del catálogo y de las anotaciones. Es una aproximación editable mediante los textos de origen.
+
+Modelo local de representaciones multilingües sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (Apache 2.0), versión ONNX cuantizada Xenova, revisión 2c4055b12046f11709e9df2c122e59ffbdc2f900. Se distribuye sin cambios con su licencia en models/Xenova/paraphrase-multilingual-MiniLM-L12-v2.
+
+
+Abre Cuaderno y pulsa Gráfico de libros para ver todos los libros con anotaciones del perfil. Arrastra los nodos o el fondo y usa la rueda o los controles de zoom. El color corresponde a la categoría. Las líneas continuas indican vínculos guardados. Las discontinuas conectan libros por #etiquetas compartidas en sus notas. Pulsa una etiqueta para consultar los pasajes. Si cambias la etiqueta, el gráfico se actualiza sin modificar tus vínculos.
+
+En Sugerencias, Folio compara localmente el vocabulario de notas y citas de distintos libros. Omite las etiquetas y palabras frecuentes. Muestra hasta 30 coincidencias destacadas con sus términos compartidos. El porcentaje mide similitud de vocabulario. Pulsa Vincular para guardar la relación en el cuaderno e incluirla en las exportaciones de Obsidian. Ocultar solo afecta la consulta actual.
+
+
+En Cuaderno, pulsa Vincular y busca otra anotación por texto, título o autor. El vínculo se puede recorrer y quitar desde ambos extremos. El gráfico muestra las conexiones manuales entre libros del perfil. Selecciona un libro para explorar sus vecinos y ver los pasajes relacionados. Las conexiones dentro de un mismo libro se consultan en las tarjetas. Obsidian recibe enlaces entre las entradas incluidas en cada exportación.
+
+En Cuaderno puedes buscar notas, subrayados y marcadores del perfil actual. Escribe #etiquetas en las notas para clasificarlas. Pulsa Abrir para volver al pasaje. Exportar a Obsidian guarda los resultados filtrados en una carpeta nueva dentro de la bóveda que elijas. Incluye un índice y un Markdown por libro. Es una copia puntual, sin sincronización.
+
+En Opciones de lectura elige página individual, doble página o desplazamiento. En PDF la vista doble comienza en la página seleccionada y avanza de dos en dos. Ajusta la luz cálida y la animación desde el mismo panel. El paso animado respeta la preferencia del sistema de reducir movimiento.
+
+El desplazamiento automático está disponible en EPUB vertical y PDF individual o continuo. Ajusta la velocidad antes o durante la lectura. Esc, la rueda, un clic en el texto o cambiar de ventana lo detienen. El desplazamiento no arranca al volver a abrir el libro.
+
+En Tipografía puedes importar fuentes TTF, OTF, WOFF y WOFF2 de hasta 16 MiB para EPUB. Se guardan en el perfil local, fuera de las copias SQLite. Los márgenes son mínimos en lectura vertical y se combinan con el ancho máximo. En doble página se limitan para mantener legibles las columnas. El modo de enfoque oculta los controles de ventana. Usa Esc o el botón superior para volver.
+
+Para leer sin NAS, instala o extrae Folio en el equipo local. En Editar ficha pulsa Guardar sin conexión. La sección Sin conexión reúne las copias de este perfil. Folio usa la copia primero y solo la renueva con Actualizar copia. Quitar copia local conserva el libro original y la ficha. Las copias ocupan espacio local, no están cifradas y no forman parte de la copia de seguridad. El modo portable guarda los datos junto al ejecutable.
+
+En Configuración → Biblioteca y almacenamiento, Revisar biblioteca calcula huellas SHA-256 de los originales disponibles. Hazlo antes de reorganizar el NAS. La primera pasada requiere leer esos libros y puede tardar. Folio reutiliza las huellas mientras el tamaño y la fecha de modificación no cambien. La revisión automática detecta archivos nuevos o reubicados en carpetas supervisadas, conserva el identificador de un original ausente con coincidencia única y omite duplicados. El informe permite comparar rutas y volver a vincular manualmente un original. No se eliminan ni se mueven archivos de la biblioteca en el NAS.
+
+Las fichas se cargan sin las imágenes al iniciar. Las portadas se solicitan a SQLite cuando se aproximan a la zona visible y se reutilizan las 64 más recientes. La generación de fichas pendientes cede tiempo al lector y se reanuda al volver a la biblioteca.
+
+La búsqueda ahora está en la barra lateral. Ctrl+K abre el buscador incluso si está contraída. El avatar abre Mi perfil para cambiar de lector, crear un perfil, restaurar una copia o guardar una copia de seguridad. El engranaje abre Configuración.
+
+Pulsa el logotipo para alternar la barra de navegación y Ctrl+K para buscar. Colecciones se puede plegar. Al pie de la barra se encuentra el perfil activo.
+
+La barra superior reúne búsqueda, formato, estado, categoría y orden. Limpiar restablece la búsqueda y los filtros. En Configuración, selecciona un perfil y pulsa Cambiar o elige Nuevo perfil o Restaurar para crear una biblioteca independiente.
+
+Configuración y Estadísticas usan tarjetas adaptables. La actividad semanal incluye hoy y los seis días anteriores. Los desplegables conservan la navegación por teclado.
+
+En Editar ficha, pulsa Buscar en Open Library para consultar el ISBN o el título y el autor visibles. Las consultas son manuales y usan curl de Windows. La portada se solicita por identificador público a Open Library y puede servirse desde Internet Archive. Revisa la edición, aplica datos o portada al borrador y pulsa Guardar ficha para confirmar. Cancelar descarta los cambios. El año de primera publicación de una obra no sustituye al año de tu edición.
+
+Al importar un libro, Folio lee sus metadatos locales. Al actualizar, vuelve a revisar una vez las fichas antiguas y conserva los campos ya guardados. Los campos disponibles dependen de cada archivo. En Editar ficha puedes recuperar los datos o la portada original y revisar el borrador antes de guardar. El buscador incluye ISBN, editorial, año y saga. Usa el orden Saga y volumen para agrupar series. Las rutas y los datos de tus lecturas permanecen en tu equipo salvo la sincronización opcional del progreso.
+
+La galería y la estantería adaptan el fondo a los colores de la portada. La galería muestra un extracto de la sinopsis cuando hay espacio.
+
+Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\0.9.3. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
+
+En Configuración puedes crear perfiles o restaurar una copia SQLite con un nombre nuevo. Folio se reinicia al cambiar de perfil. La biblioteca anterior queda en Principal. Las copias no incluyen libros, preferencias ni permisos de carpetas. Restaura solo copias de confianza.
+
+Las carpetas supervisadas se revisan al iniciar, al volver del lector y cada minuto en la biblioteca. Solo se agregan archivos nuevos. Los archivos retirados desde Folio se omiten hasta su importación manual. Los cambios de ubicación no actualizan rutas automáticamente.
+
+Para sincronizar el progreso importa los mismos archivos en ambos equipos y elige la misma carpeta compartida con el mismo nombre de perfil. Utiliza una carpeta privada con relojes sincronizados. En .folio-v1 se guardan huellas SHA-256 y posiciones en JSON sin cifrado. Prevalece el último avance por hora del equipo. No se transmiten libros, notas ni desplazamientos dentro del capítulo. Pulsa Actualizar ahora antes de cambiar de equipo y espera a que termine.
+
+Personaliza los colores de fondo, texto y paneles en Configuración. La estantería y las páginas PDF conservan su diseño.
+
+Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v0.9.3.
+
+## Uso general
+
+Lector para Windows x64 con WebView2. Mantén WebView2Loader.dll y la carpeta models junto al ejecutable. Ejecuta Folio.exe y pulsa **Importar libros**. Puedes elegir varios PDF y EPUB locales o en una unidad de red. La biblioteca guarda referencias. Mantén disponibles las rutas originales. Quitar un libro elimina también sus anotaciones y progreso, pero conserva el archivo original.
+
+Usa las flechas izquierda y derecha para pasar de página o capítulo, Esc para volver y A− o A+ para ajustar la escala. El progreso refleja la página o capítulo abierto. El desplazamiento se guarda en píxeles y puede variar al cambiar la escala. La base SQLite queda en %LOCALAPPDATA%\app.gian.folio. El tema y el desplazamiento usan almacenamiento local de WebView2.
+
+## Vistas de la biblioteca
+
+Folio abre la vista Galería en la primera ejecución de esta versión. Los cuatro botones junto al título permiten elegir Galería, Estantería, Cuadrícula o Lista. La vista se guarda en este dispositivo. La barra lateral comienza compacta si no hay una preferencia anterior.
+
+En Galería y Estantería usa las flechas, desliza en una pantalla táctil o selecciona un punto o lomo. Pulsa la portada central para abrir el libro. Los lomos se generan a partir del título, formato y portada de cada archivo. Conserva los filtros, la búsqueda y las opciones de edición en ambas vistas.
+
+Las capturas de docs/v0.6.5 usan una biblioteca ficticia. Se regeneran tras compilar la interfaz con `node preview-gallery.mjs`.
+
+## Importación
+
+Pulsa el botón circular **+** junto a la búsqueda y elige **Importar libros** o **Importar carpeta**. Esc cierra el menú. La animación de libro muestra los archivos encontrados durante la exploración. El porcentaje se calcula por etapa una vez conocido el total. Tras guardar, las portadas se procesan en segundo plano y se muestra el avance junto al resumen de importación.
+
+El indicador de carga compartido adapta [Old Duck de Lissy07](https://uiverse.io/Lissy07/old-duck-18). MIT License, Copyright (c) Z4drus (Z4drus), Lissy07.
+
+## Barra lateral de la versión 0.6.5
+
+Pulsa la cabecera de Folio para contraer la barra. Pulsa el icono del libro para expandirla. El estado se conserva en el equipo. En modo compacto puedes pasar el cursor o usar Tab para consultar los nombres. El botón + abre el formulario para crear una colección.
+
+## Novedades de la versión 0.6
+
+- En **Configuración** puedes cambiar el tema, elegir una voz de Windows, ajustar la velocidad y seleccionar el idioma del OCR. Folio usa voces de escritorio de Microsoft SAPI instaladas en este equipo.
+- Abre **Voz, diccionario y OCR** en el lector para escuchar la página PDF o el capítulo EPUB. Puedes pausar, reanudar o detener la voz. Si seleccionas un fragmento, pulsa **Escuchar o consultar palabra**. La voz lee el fragmento completo y el diccionario busca su primera palabra.
+- El diccionario funciona sin Internet y admite consultas en español. Para consultar otra palabra, escríbela y pulsa Intro. Conserva los acentos. Las entradas dependen de Wikcionario.
+- En PDF, **Reconocer página (OCR)** analiza la imagen de la página actual con Tesseract en español o inglés. Revisa el texto reconocido, cópialo o escúchalo antes de cerrar el panel. El resultado es temporal. No se añade una capa de texto al PDF.
+- **Historial** muestra los días de lectura desde la v0.6. Pulsa un día para filtrar los libros y vuelve a pulsarlo para ver el mes. El tiempo anterior sigue figurando en Estadísticas sin fechas asignadas.
+- En **Configuración → Crear copia de seguridad**, selecciona una carpeta para crear una copia fechada y verificada de la base de datos SQLite. Incluye rutas, fichas, portadas, colecciones, progreso por página o capítulo, anotaciones, tiempos e historial. Conserva por separado los originales, que deben estar disponibles en las mismas rutas. Los ajustes de WebView2, el desplazamiento dentro de cada capítulo y los modelos quedan fuera de la copia. Para recuperar una copia manualmente, cierra todas las versiones de Folio, conserva la base actual con otro nombre y copia el archivo de respaldo como %LOCALAPPDATA%\app.gian.folio\biblioteca.sqlite.
+
+### Fuentes locales
+
+Las definiciones proceden de los colaboradores de [Wikcionario en español](https://es.wiktionary.org/), extraídas por [Kaikki y Wiktextract](https://kaikki.org/eswiktionary/Espa%C3%B1ol/index.html). La selección y reorganización de definiciones se comparte bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Se normalizaron las claves y se conservaron hasta cinco acepciones por entrada. Consulta la página e historial de cada término en Wikcionario. El script `node diccionario.mjs` regenera los fragmentos de public/lexico si faltan y requiere descargar el conjunto de datos. La compilación prepara el OCR local con Tesseract.js y los datos de idioma de @tesseract.js-data.
+
+## Lectura en la versión 0.5
+
+- En **Opciones de lectura** selecciona desplazamiento vertical, una página o doble página para EPUB. Usa las flechas para cambiar de vista dentro del capítulo. El porcentaje general refleja capítulos. La distribución depende de la ventana y la fuente.
+- En PDF usa **Desplazamiento continuo** o **Página individual**. El panel de miniaturas permite saltar de página. **Ajustar al ancho** adapta la escala a la ventana. A− y A+ pasan al zoom manual.
+- **F11** alterna pantalla completa. El modo de lectura sin distracciones oculta los controles por separado. **Ctrl+B** crea un marcador. En **Opciones de lectura**, pulsa sobre un atajo e introduce otra combinación. Esc se reserva para salir.
+- Selecciona hasta 500 caracteres de texto inglés y pulsa **Traducir inglés → español**. El modelo se carga desde el NAS al primer uso. El texto se procesa en el equipo. No hay envío a servicios externos. El modelo neuronal puede cometer errores.
+- En **Anotaciones**, **Exportar Markdown** guarda las notas, marcadores y citas del libro en un archivo .md elegido por el usuario.
+
+El traductor usa [Xenova/opus-mt-en-es](https://huggingface.co/Xenova/opus-mt-en-es), conversión ONNX cuantizada del modelo [Helsinki-NLP/opus-mt-en-es](https://huggingface.co/Helsinki-NLP/opus-mt-en-es), con Transformers.js y ONNX Runtime Web. Los archivos locales están en models/Xenova/opus-mt-en-es. Si faltan, ejecuta DescargarModelo.ps1 con acceso a Internet antes de probar o compilar.
+
+## Biblioteca en la versión 0.4
+
+- **Importar carpeta** recorre las subcarpetas. La biblioteca sigue vinculada a los originales, así que mantén las rutas disponibles. La importación compara archivos de igual tamaño por contenido, aunque tengan nombres diferentes. Omite rutas ya registradas y copias exactas disponibles. No elimina duplicados previos. Los archivos vacíos, demasiado grandes o inaccesibles y los puntos de reanálisis de Windows se omiten. La comprobación puede tardar en un NAS.
+- **Nueva colección** crea una colección. Desde el lápiz de cada libro, elige una o más colecciones y escribe una categoría. Puedes editar título, autor y portada (PNG, JPG o WebP hasta 16 MB). Pulsa **Guardar ficha**. Solo cambia la información local de Folio.
+- Cambia entre cuadrícula y lista. Combina búsqueda, formato, estado y categoría. Ordena por lectura reciente, incorporación, título, autor o progreso. Llegar a la última página o capítulo no indica necesariamente que hayas terminado el libro.
+- **Estadísticas** muestra libros abiertos, anotaciones y tiempo con el lector en primer plano. El tiempo empieza a registrarse en la v0.4, incluye pausas con la ventana activa y se guarda periódicamente y al volver a la biblioteca. No recupera tiempos anteriores. Al quitar un libro se eliminan sus estadísticas.
+
+## Lectura en la versión 0.3
+
+- Arrastra el ratón sobre el texto con los paneles cerrados. Elige Miel, Menta, Rosa o Cielo, escribe una nota opcional y pulsa **Guardar subrayado**.
+- En **Anotaciones**, usa **Añadir marcador** para guardar la posición actual con una nota opcional. Pulsa un registro para volver, el lápiz para editar o la papelera para eliminarlo. Estos datos quedan en SQLite, fuera del documento.
+- Pulsa **Ctrl+F** o la lupa del lector para buscar en el libro. Pulsa Intro y elige una coincidencia. Se muestran hasta 200. Los PDF escaneados sin texto necesitan OCR externo. La selección depende del orden de lectura del PDF. Si cambia el contenido del archivo, pueden dejar de coincidir las posiciones guardadas.
+- La paleta del lector ofrece Claro, Papel, Sepia, Oscuro y AMOLED. AMOLED invierte el color de las páginas PDF, incluidas las imágenes.
+- La biblioteca muestra el progreso bajo cada portada y permite retomar una lectura desde el acceso superior.
+
+## Desarrollo
+
+Ejecuta ./Compilar.ps1 desde PowerShell en este equipo. Requiere Node, Edge, Rust GNU x64 y WinLibs GCC 16.2.0 POSIX SEH UCRT x64 descomprimido en %LOCALAPPDATA%\LectorBuild. El script genera una compilación de desarrollo y copia el ejecutable al repositorio. El proyecto usa Tauri, Svelte, TypeScript, SQLite y PDF.js. Los archivos de prueba se generan en memoria con node smoke.mjs. La prueba usa Edge con una implementación simulada de los comandos de Tauri.
+
+## Alcance
+
+Solo documentos sin DRM de hasta 256 MiB. Se carga el archivo completo. EPUB admite XHTML básico con imágenes rasterizadas, sin estilos del editor, scripts ni enlaces interactivos. Límite de 200 MiB descomprimidos declarados y 32 MiB por entrada. Usa libros de confianza. PDF se muestra en un lienzo por página, con una capa de texto para seleccionar y buscar cuando existe texto extraíble. Las portadas usan la imagen declarada por el EPUB o la primera página del PDF. Si falta una portada se muestra una cubierta tipográfica.
+
+
+## Novedades de la versión 0.2
+
+Al iniciar e importar, la aplicación procesa los libros sin ficha uno a uno y guarda título, autor y miniatura en SQLite. Si el NAS está desconectado, vuelve a intentar las fichas pendientes cuando esté disponible. La búsqueda incluye el nombre del archivo y el autor.
+
+En el lector, el botón de lista abre el índice EPUB o los marcadores internos del PDF. Si el EPUB no tiene índice se usan sus encabezados. En EPUB, el botón de ajustes permite elegir fuente, ancho e interlineado. Los ajustes se conservan en el equipo. El botón de expandir oculta los controles. Pulsa Esc para recuperarlos.
+
+Las versiones comparten la biblioteca. Evita usarlas al mismo tiempo para no sobrescribir el progreso.

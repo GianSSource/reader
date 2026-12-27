@@ -1,0 +1,115 @@
+import { chromium } from "playwright-core";
+import { preview } from "vite";
+import { mkdirSync } from "node:fs";
+import assert from "node:assert/strict";
+const server = await preview({ preview: { host: "127.0.0.1" } });
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1160, height: 780 },
+  });
+  page.setDefaultTimeout(6000);
+  page.on("pageerror", console.error);
+  await page.addInitScript(() => {
+    const titles = [
+      "El atlas de las mareas",
+      "La casa de las aves",
+      "Polvo de estrellas",
+      "Bajo el río",
+      "Ceniza",
+      "La última frontera",
+      "Eclipse lunar",
+      "Los mapas perdidos",
+      "Norte",
+      "Espejos de invierno",
+      "El viajero nocturno",
+      "Mundos de cristal",
+      "La ciudad dormida",
+      "La memoria del aire",
+      "Otoño",
+      "Viento del sur",
+      "La noche de los faros",
+    ];
+    const books = titles.map((title, id) => ({
+      title,
+      id,
+      total: 20,
+      pos: id ? 0 : 6,
+      fav: id === 4,
+      kind: id % 2 ? "pdf" : "epub",
+      notes: 3,
+    }));
+    const data = {},images={};window.coverReads=0;
+    for (const b of books) {
+      const color = [
+        "#b8422a",
+        "#395865",
+        "#4e5340",
+        "#cc9b63",
+        "#623447",
+        "#39528b",
+        "#b58b78",
+      ][b.id % 7];
+      const art =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540"><rect width="360" height="540" fill="' +
+        color +
+        '"/><rect x="13" y="13" width="334" height="514" stroke="#fae0af" stroke-opacity=".7" fill="none"/><text x="180" y="59" font-family="Georgia" letter-spacing="3" text-anchor="middle" fill="#fff2da">INÉS ALDANA</text><circle cx="180" cy="306" r="96" fill="#f5ca89"/>' +
+        Array.from(
+          { length: 19 },
+          (_, i) =>
+            '<path d="M 0 ' +
+            (320 + i * 10) +
+            ' q 80 -60 180 0 t 180 0 v 35 H0Z" fill="#1e3844" stroke="#d7c8aa" stroke-width="2"/>',
+        ).join("") +
+        '<text x="180" y="131" text-anchor="middle" font-size="34" fill="#ffebd1" font-family="Georgia">' +
+        b.title.split(" ").slice(0, 3).join(" ") +
+        '</text><text x="180" y="172" text-anchor="middle" font-size="34" fill="#ffebd1" font-family="Georgia">' +
+        b.title.split(" ").slice(3).join(" ") +
+        "</text></svg>";
+      images[b.id]="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(art);data[b.id] = JSON.stringify({
+        title: b.title,
+        indexed8:true,year:"2025",publisher:"Ediciones Norte",summary:"Un viaje a las islas del norte y una carta que lleva años esperando respuesta.",author: "Inés Aldana",
+        cover:"local:"+b.id,
+        collections: ["Lecturas de verano"],
+        category: "Novela",
+      });
+    }
+    window.__TAURI_INTERNALS__ = {
+      invoke: async (cmd,args) => cmd==="load_cover"?(window.coverReads++,images[args.id]):
+        cmd === "library"
+          ? books
+          : cmd === "details"
+            ? data
+            : cmd === "shelves"
+              ? ["Lecturas de verano"]
+              : null,
+    };
+  });
+  await page.goto(server.resolvedUrls.local[0]);
+  mkdirSync("docs/v0.9.3", { recursive: true });
+  for (const [label, name] of [
+    ["Galería", "galeria"],
+    ["Estantería", "estanteria"],
+  ]) {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await page.locator(".volume img").waitFor();
+    await page.waitForTimeout(580);
+await page.waitForFunction(()=>document.querySelector(".volume img")?.naturalWidth>0)
+if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1);
+    await page.screenshot({ path: "docs/v0.9.3/" + name + ".png" });
+    await page.setViewportSize({ width: 760, height: 540 });
+    await page.waitForTimeout(300);await page.screenshot({path:"docs/v0.9.3/"+name+"-compact.png"})
+    assert.ok(
+      await page
+        .locator(".shelf")
+        .evaluate((x) => x.scrollWidth <= x.clientWidth),
+    );
+    await page.setViewportSize({ width: 1160, height: 780 });
+  }
+  await page.reload();
+  await page.locator(".cinema").waitFor();
+  console.log("OK vistas y persistencia");
+} finally {
+  await browser.close();
+  server.httpServer.close();
+}

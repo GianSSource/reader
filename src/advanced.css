@@ -1,0 +1,227 @@
+nav.settings:has(.layoutPicker) {
+  width: min(358px, calc(100vw - 24px));
+  padding: 16px;
+  scrollbar-width: thin;
+}
+.readingTitle {
+  font: 24px Georgia;
+  margin: 0 0 14px;
+}
+.layoutPicker {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr;
+  gap: 6px;
+}
+.layoutPicker button {
+  flex-direction: column;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.24;
+  padding: 11px 4px;
+  gap: 8px;
+  border: 1px solid var(--line);
+  justify-content: flex-start;
+}
+.layoutPicker button[aria-pressed="true"] {
+  background: #205c50;
+  color: #fff;
+}
+.layoutPicker button i {
+  display: block;
+  width: 19px;
+  height: 24px;
+  border: 1.5px solid;
+  border-radius: 3px;
+  background: repeating-linear-gradient(currentColor 0 1px, transparent 1px 4px)
+    center/65% 50% no-repeat;
+}
+.layoutPicker button .dualLeaf {
+  width: 34px;
+  background:
+    linear-gradient(currentColor, currentColor) center/1px 100% no-repeat,
+    repeating-linear-gradient(currentColor 0 1px, transparent 1px 4px) 17%
+      center/26% 50% no-repeat,
+    repeating-linear-gradient(currentColor 0 1px, transparent 1px 4px) 83%
+      center/26% 50% no-repeat;
+}
+.layoutPicker button .longLeaf {
+  border-style: dashed solid;
+  background-size: 65% 80%;
+}
+nav.settings .readerBlock label {
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+nav.settings .warmSlider {
+  accent-color: #af652a;
+}
+nav.settings .readerBlock button.primary {
+  justify-content: center;
+  gap: 10px;
+}
+main.focus:has(.chrome-bar) > article {
+  margin: 0;
+}
+main.focus:has(.chrome-bar) {
+  padding-top: 0 !important;
+}
+main.focus:has(.chrome-bar) .restore {
+  top: 14px !important;
+}
+main > article:not(.pdf, .paged) {
+  padding-inline: max(var(--margin), calc((100% - var(--width)) / 2));
+}
+main > article.paged .prose > * {
+  margin-inline: var(--margin);
+  max-width: calc(100% - 2 * var(--margin));
+}
+main > article.paged.double .prose > * {
+  margin-inline: min(var(--margin), 7vw);
+  max-width: calc(100% - 2 * min(var(--margin), 7vw));
+}
+main > article.pdf.pair {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.pair .slot {
+  flex: none;
+  margin: 0;
+  line-height: 1;
+  background: transparent;
+}
+.pair .slot:first-child {
+  margin-left: auto;
+}
+.pair .slot:last-child {
+  margin-right: auto;
+}
+main.focus:has(> article) {
+  padding-top: 0;
+}
+main.focus > .chrome-bar {
+  display: none;
+}
+main.focus .restore {
+  z-index: 5;
+  opacity: 0.25;
+  top: 14px;
+}
+main.focus .restore:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+main .autoPause {
+  position: absolute;
+  bottom: 76px;
+  right: 26px;
+  z-index: 5;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border-radius: 24px;
+  color: #fff;
+  background: #153f3af2;
+  box-shadow: 0 5px 16px #0003;
+  padding: 6px 12px;
+  font: 13px "Segoe UI";
+}
+main.focus .autoPause {
+  bottom: 18px;
+  opacity: 0.68;
+}
+main .autoPause button {
+  padding: 6px;
+  color: white;
+}
+.autoPause input {
+  width: 95px;
+  accent-color: #f4cb9a;
+}
+nav.settings .readerBlock {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+nav.settings .readerBlock label {
+  margin: 8px 0;
+  font-size: 14px;
+}
+nav.settings .readerBlock input {
+  accent-color: var(--accent);
+}
+nav.settings .readerBlock .toggleLeaf {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+nav.settings .toggleLeaf input {
+  width: 16px;
+  height: 16px;
+}
+nav.settings .readerBlock small {
+  display: block;
+  line-height: 1.4;
+  margin: 8px 0;
+}
+nav.settings .fontFile {
+  font-size: 13px;
+  overflow: hidden;
+}
+nav.settings .fontFile input {
+  font-size: 12px;
+}
+nav.settings .fontFile input::file-selector-button {
+  border: 0;
+  background: var(--bg);
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 9px;
+  cursor: pointer;
+}
+html[data-leaf] main > article {
+  view-transition-name: folio-sheet;
+}
+html[data-leaf]::view-transition-group(folio-sheet) {
+  perspective: 1800px;
+  animation: none;
+}
+html[data-leaf]::view-transition-image-pair(folio-sheet) {
+  isolation: isolate;
+  overflow: clip;
+}
+html[data-leaf]::view-transition-old(folio-sheet),
+html[data-leaf]::view-transition-new(folio-sheet) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+html[data-leaf="forward"]::view-transition-old(folio-sheet),
+html[data-leaf="back"]::view-transition-new(folio-sheet) {
+  z-index: 2;
+  transform-origin: left center;
+  animation: leafTurn 0.38s cubic-bezier(0.38, 0.1, 0.26, 1) both;
+  box-shadow: 12px 0 28px #0003;
+}
+html[data-leaf="back"]::view-transition-new(folio-sheet) {
+  animation-direction: reverse;
+}
+html[data-leaf]::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+html[data-leaf]::view-transition-new(root) {
+  animation: none;
+}
+@keyframes leafTurn {
+  from {
+    transform: perspective(1800px) rotateY(0);
+    filter: brightness(1);
+  }
+  55% {
+    filter: brightness(0.86);
+  }
+  to {
+    transform: perspective(1800px) rotateY(-90deg);
+    filter: brightness(0.65);
+  }
+}

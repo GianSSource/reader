@@ -1,0 +1,234 @@
+/* Navegación compacta */
+main:has(.shelf) aside.rail {
+  inset: 6px auto 6px 6px;
+  --rail-width: 202px;
+  --copper: #c7bcff;
+  background: #0e0d14;
+  color: #dbd9e4;
+  border: 1px solid #ffffff10;
+  border-radius: 14px;
+  padding: 12px 10px 9px;
+  box-shadow: none;
+  scrollbar-width: none;
+}
+main:has(.shelf) aside.rail.compact {
+  --rail-width: 60px;
+  padding-inline: 7px;
+}
+main aside.rail ~ section.shelf {
+  margin-left: 208px;
+  padding-inline: clamp(15px, 2vw, 36px);
+}
+main aside.rail.compact ~ section.shelf {
+  margin-left: 66px;
+}
+main .rail button {
+  border-radius: 8px;
+  min-height: 35px;
+  font-size: 13px;
+  gap: 10px;
+  padding: 0 10px;
+}
+main .rail:not(.compact) .rail-links button {
+  width: 100%;
+}
+main .rail .rail-brand {
+  padding: 0 5px;
+  color: #fff;
+  font-size: 17px;
+}
+main .rail .rail-logo,
+main .rail .rail-fold {
+  background: #262334;
+  color: #f3edff;
+  border-radius: 8px;
+}
+main .rail .rail-logo svg {
+  color: #e6ddff !important;
+}
+main .rail .rail-rule {
+  margin: 11px 4px;
+}
+main .rail button.selected,
+main .rail button.selected:hover,
+main .rail button:hover {
+  background: #23212e;
+  color: white;
+  box-shadow: inset 0 0 0 1px #ffffff0e;
+}
+main .rail button:focus-visible {
+  outline: 2px solid #b6a2fa;
+  outline-offset: -2px;
+}
+main .rail .rail-links {
+  gap: 3px;
+}
+main .rail .rail-heading {
+  margin: 0 8px 6px;
+  color: #9896a6;
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+main .rail .rail-find {
+  background: #1d1b25;
+  color: #bab6c9;
+  margin-bottom: 15px;
+}
+.rail-find kbd {
+  margin-left: auto;
+  font: 11px "Segoe UI";
+  background: #302e39;
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+main .rail .rail-group {
+  font-weight: 500;
+}
+main .rail .rail-group[aria-expanded="true"] svg:last-child {
+  transform: rotate(90deg);
+}
+main .rail .rail-count {
+  color: #b0acbf;
+}
+main .rail .rail-box {
+  margin: 4px 0 10px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  flex: 1 1 160px;
+  min-height: 76px;
+  max-height: none;
+  gap: 4px;
+  border-radius: 0;
+}
+main .rail .rail-shelves {
+  gap: 2px;
+  scrollbar-width: none;
+}
+main .rail .rail-monogram {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 0;
+  font-size: 10px;
+}
+main .rail .rail-add {
+  position: static;
+  background: transparent;
+  color: #c7b9ff;
+  box-shadow: none;
+  flex: none;
+  align-self: start;
+  font-size: 12px;
+}
+main .rail .rail-create {
+  bottom: 0;
+  position: static;
+  flex-shrink: 0;
+  padding: 0;
+  background: #201f28;
+}
+main .rail .rail-create button {
+  padding: 0 4px;
+}
+main .rail .rail-bottom {
+  margin-top: auto;
+}
+main .rail .rail-gear {
+  background: none;
+  border: 0;
+  width: 17px;
+  height: 17px;
+}
+main .rail .rail-gear svg {
+  color: #dbd9e4 !important;
+}
+main .rail .rail-user {
+  margin-top: 8px;
+  min-height: 49px;
+  padding: 5px;
+  background: #16151e;
+  box-shadow: inset 0 0 0 1px #ffffff12;
+}
+.rail-user .avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #d1c1fa, #88b5bc);
+  color: #222134;
+  font: 600 12px "Segoe UI";
+}
+.rail-user small {
+  display: block;
+  font-size: 11px;
+  color: #aeaabd;
+  margin-top: 2px;
+}
+.rail-user svg {
+  margin-left: auto;
+}
+main .rail.compact button {
+  padding: 0;
+  width: 38px;
+  align-self: center;
+  gap: 0;
+}
+main .rail.compact .rail-box {
+  align-items: center;
+}
+main .rail.compact .rail-find {
+  margin-bottom: 9px;
+}
+main .rail.compact .rail-user {
+  background: none;
+  box-shadow: none;
+}
+.rail.compact .rail-group svg:last-child,
+.rail.compact .rail-user svg {
+  display: none;
+}
+main .rail-tip {
+  background: #292735;
+  color: #f5f2ff;
+  padding: 8px 12px;
+}
+@media (max-width: 960px) {
+  main:has(.shelf) aside.rail:not(.compact) {
+    --rail-width: 182px;
+  }
+  main aside.rail:not(.compact) ~ section.shelf {
+    margin-left: 188px;
+  }
+}
+@media (max-height: 650px) {
+  main:has(.shelf) aside.rail {
+    padding-block: 6px;
+  }
+  main .rail .rail-rule {
+    margin: 5px;
+  }
+  main .rail .rail-heading {
+    display: none;
+  }
+  main .rail .rail-find,
+  main .rail.compact .rail-find {
+    margin-bottom: 5px;
+  }
+  main .rail .rail-links {
+    gap: 1px;
+  }
+  main .rail button {
+    min-height: 32px;
+  }
+  main .rail .rail-user {
+    min-height: 40px;
+    margin-top: 3px;
+  }
+  main .rail .rail-box {
+    margin-bottom: 4px;
+  }
+}
