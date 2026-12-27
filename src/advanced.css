@@ -87,7 +87,7 @@ main > article.pdf.pair {
 }
 .pair .slot {
   flex: none;
-  margin: 0;
+  margin: auto 0;
   line-height: 1;
   background: transparent;
 }

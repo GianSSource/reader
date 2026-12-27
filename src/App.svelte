@@ -125,6 +125,7 @@
   function playScroll() {
     panel = "";
     draft = null;
+    if (pdf && !flow && view.scrollHeight <= view.clientHeight) mode("fit");
     auto = true;
   }
   $effect(() => {
@@ -145,7 +146,11 @@
         const move = Math.floor(fraction);
         fraction -= move;
         if (view.scrollHeight - view.clientHeight - view.scrollTop <= 1) {
-          if (strip || book.pos + 1 >= book.total) {
+          if (
+            strip ||
+            book.pos + 1 >= book.total ||
+            (pdf && view.scrollHeight <= view.clientHeight)
+          ) {
             auto = false;
             return;
           }
@@ -160,24 +165,20 @@
     frame = requestAnimationFrame(advance);
     return () => cancelAnimationFrame(frame);
   });
-  async function renderPair(doc: PDFDocumentProxy, pos: number) {
+  async function renderPair(
+    doc: PDFDocumentProxy,
+    pos: number,
+    width: number,
+    height: number,
+  ) {
     const pages = [pos];
     if (pos + 1 < doc.numPages) pages.push(pos + 1);
-    const width = Math.max(100, (view.clientWidth - 56) / 2);
     const slots = await Promise.all(
       pages.map(async (n) => {
-        const page = await doc.getPage(n + 1);
-        const dims = page.getViewport({ scale: 1 });
-        const size =
-          zoom *
-          Math.min(
-            width,
-            (Math.max(100, view.clientHeight - 42) * dims.width) / dims.height,
-          );
         const slot = document.createElement("div");
         slot.className = "slot";
         slot.dataset.index = String(n);
-        slot.append(await pageImage(doc, n, size));
+        slot.append(await pageImage(doc, n, width, { height }));
         return slot;
       }),
     );
@@ -370,12 +371,33 @@
     view.scrollLeft = 0;
     view.scrollTop = 0;
     if (pdf) {
-      const w =
-        zoom *
-        (fit ? view.clientWidth - 44 : Math.min(960, view.clientWidth - 44));
-      if (pair) await renderPair(pdf, pos);
-      else if (flow) strip = await continuousPages(pdf, view, pos, w, repaint);
-      else view.append(await pageImage(pdf, pos, w));
+      renderedWidth = view.clientWidth;
+      renderedHeight = view.clientHeight;
+      const style = getComputedStyle(view);
+      const width = Math.max(
+        1,
+        renderedWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight),
+      );
+      const height = Math.max(
+        1,
+        renderedHeight -
+          parseFloat(style.paddingTop) -
+          parseFloat(style.paddingBottom),
+      );
+      if (pair) {
+        const column = (width - parseFloat(style.columnGap)) / 2;
+        await renderPair(pdf, pos, column * zoom, height * zoom);
+      } else if (flow) {
+        strip = await continuousPages(pdf, view, pos, width * zoom, repaint);
+      } else {
+        view.append(
+          await pageImage(pdf, pos, width * zoom, {
+            height: fitWidth ? Infinity : height * zoom,
+          }),
+        );
+      }
     } else {
       const body = document.createElement("div");
       body.className = "prose";
@@ -406,6 +428,7 @@
     zoom = b.kind === "pdf" ? 1 : Number(localStorage.scale) || 1;
     entries = [];
     if (b.kind === "pdf") {
+      fitWidth = false;
       pdf = await getDocument({ data }).promise;
       b.total = pdf.numPages;
       entries = await outline(pdf).catch(() => []);
@@ -521,8 +544,6 @@
   function resize(f: number) {
     zoom = Math.min(3, Math.max(0.6, zoom * f));
     if (pdf) {
-      fit = false;
-      localStorage.fit = false;
       step(0);
     } else {
       localStorage.scale = zoom;
@@ -703,7 +724,7 @@
   import { pageImage, continuousPages, thumbnail } from "./pages";
   let layout = $state(localStorage.epubMode || "scroll"),
     flow = $state(localStorage.flow === "true"),
-    fit = $state(localStorage.fit !== "false"),
+    fitWidth = $state(false),
     full = $state(false);
   let pair = $derived(!!pdf && !flow && pairMode);
   let paged = $derived(!pdf && layout !== "scroll"),
@@ -860,31 +881,36 @@
     }
     remember();
   }
+  let readerWidth = $state(0),
+    readerHeight = $state(0);
+  let renderedWidth = 0,
+    renderedHeight = 0;
+  // The reader also changes size when the controls are hidden or restored.
+  $effect(() => {
+    if (!pdf || !book || busy || draft || !readerWidth || !readerHeight) return;
+    if (readerWidth === renderedWidth && readerHeight === renderedHeight)
+      return;
+    const timer = window.setTimeout(() => step(0), 180);
+    return () => clearTimeout(timer);
+  });
   function reflow() {
     clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
       if (!book || busy || !view) return;
-      if (pdf && (fit || pair) && !draft) step(0);
-      else if (paged) turn(spread);
+      if (paged) turn(spread);
     }, 220);
   }
   function mode(value: string) {
     remember();
     if (pdf) {
-      if (value === "fit") {
-        fit = true;
-        zoom = 1;
-      } else {
+      zoom = 1;
+      fitWidth = value === "fit" && !pair && !flow;
+      if (value !== "fit") {
         flow = value === "flow";
         pairMode = value === "pair";
         localStorage.pdfPair = pairMode;
-        if (pairMode) {
-          zoom = 1;
-          fit = true;
-        }
+        localStorage.flow = flow;
       }
-      localStorage.flow = flow;
-      localStorage.fit = fit;
     } else {
       layout = value;
       localStorage.epubMode = value;
@@ -1101,7 +1127,14 @@
                 : "Desplazamiento vertical"}
             </button>
           </div>
-          {#if pdf}<button disabled={busy} onclick={() => mode("fit")}>
+          {#if pdf}
+            {#if !pair && !flow}<button
+                disabled={busy}
+                onclick={() => mode("page")}
+              >
+                Ajustar a la página
+              </button>{/if}
+            <button disabled={busy} onclick={() => mode("fit")}>
               {pair ? "Ajustar ambas páginas" : "Ajustar al ancho"}
             </button>{/if}
           <div class="readerBlock">
@@ -1413,6 +1446,8 @@
         flow: !!pdf && flow,
       }}
       bind:this={view}
+      bind:clientWidth={readerWidth}
+      bind:clientHeight={readerHeight}
       style:font-size={20 * zoom + "px"}
     ></article>
     {#if auto}<div class="autoPause">

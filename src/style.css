@@ -776,7 +776,18 @@ main > section.shelf {
 main > article.pdf {
   position: relative;
   overflow-anchor: none;
-  scrollbar-gutter: stable;
+  min-height: 0;
+  min-width: 0;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+main > article.pdf:not(.flow, .pair) {
+  display: flex;
+  flex-direction: column;
+}
+article.pdf > :is(.sheet, canvas) {
+  flex: none;
+  margin: auto;
 }
 .slot {
   margin: 0 auto 22px;

@@ -5,7 +5,10 @@ export async function pageImage(
   doc: PDFDocumentProxy,
   pos: number,
   width: number,
-  thumb = false,
+  {
+    thumb = false,
+    height = Infinity,
+  }: { thumb?: boolean; height?: number } = {},
 ) {
   const done = beginLoading(
     thumb ? "Cargando miniaturas…" : "Cargando página…",
@@ -18,12 +21,14 @@ export async function pageImage(
       scale: Math.min(
         4500 / Math.max(size.width, size.height),
         (ratio * width) / size.width,
+        (ratio * height) / size.height,
       ),
     });
     const canvas = document.createElement("canvas");
     canvas.width = viewport.width;
     canvas.height = viewport.height;
     canvas.style.width = viewport.width / ratio + "px";
+    canvas.style.height = viewport.height / ratio + "px";
     await page.render({ canvas, viewport }).promise;
     if (!thumb) {
       try {
@@ -48,7 +53,7 @@ export function thumbnail(
     ([entry]) => {
       if (!entry.isIntersecting) return;
       io.disconnect();
-      void pageImage(args.doc, args.pos, 130, true)
+      void pageImage(args.doc, args.pos, 130, { thumb: true })
         .then((canvas) => {
           if (alive) el.replaceChildren(canvas);
         })

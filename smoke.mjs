@@ -867,6 +867,81 @@ try {
   assert.ok(
     await page.locator("article canvas").evaluate((c) => c.width > 100),
   );
+  async function checkPdfFit(count = 1) {
+    await page.waitForFunction((count) => {
+      const reader = document.querySelector("article.pdf");
+      const pages = reader.querySelectorAll(".sheet");
+      if (pages.length !== count) return false;
+      // Both pages of the test document are portrait and height-limited.
+      return [...pages].every(
+        (sheet) => Math.abs(sheet.clientHeight + 40 - reader.clientHeight) <= 1,
+      );
+    }, count);
+    const geometry = await page.locator("article.pdf").evaluate((reader) => {
+      const area = reader.getBoundingClientRect();
+      const sheets = [...reader.querySelectorAll(".sheet")];
+      const first = sheets[0].getBoundingClientRect();
+      const last = sheets.at(-1).getBoundingClientRect();
+      return {
+        noOverflow:
+          reader.scrollWidth === reader.clientWidth &&
+          reader.scrollHeight === reader.clientHeight,
+        noGutter: reader.offsetWidth === reader.clientWidth,
+        centered:
+          Math.abs(first.left + last.right - area.left - area.right) < 1,
+        aligned: sheets.every((sheet) => {
+          const canvas = sheet.querySelector("canvas").getBoundingClientRect();
+          const layer = sheet
+            .querySelector(".textLayer")
+            .getBoundingClientRect();
+          return ["top", "left", "bottom", "right"].every(
+            (key) => Math.abs(canvas[key] - layer[key]) < 1,
+          );
+        }),
+      };
+    });
+    assert.deepEqual(geometry, {
+      noOverflow: true,
+      noGutter: true,
+      centered: true,
+      aligned: true,
+    });
+  }
+  await checkPdfFit();
+  if (process.env.BENTO)
+    await page.screenshot({ path: "docs/v0.9.3/pdf-ajustado.png" });
+  await page.setViewportSize({ width: 760, height: 540 });
+  await checkPdfFit();
+  await click("Lectura sin distracciones");
+  await checkPdfFit();
+  await click("Mostrar controles");
+  await checkPdfFit();
+  await page.setViewportSize({ width: 1160, height: 780 });
+  await checkPdfFit();
+  await click("A+");
+  await page.waitForFunction(() => {
+    const el = document.querySelector("article.pdf");
+    return el.scrollHeight > el.clientHeight;
+  });
+  await click("Opciones de lectura");
+  await click("Ajustar al ancho");
+  await page.waitForFunction(() => {
+    const el = document.querySelector("article.pdf");
+    return (
+      el.scrollWidth === el.clientWidth && el.scrollHeight > el.clientHeight * 2
+    );
+  });
+  await page.locator("article.pdf").hover();
+  await page.mouse.wheel(0, 120);
+  await page.waitForFunction(
+    () => document.querySelector("article.pdf").scrollTop > 0,
+  );
+  await click("Opciones de lectura");
+  await click("Ajustar a la página");
+  await checkPdfFit();
+  console.log(
+    "OK PDF centrado sin barras, cambio de tamaño, enfoque, zoom y ajuste al ancho",
+  );
   await click("Voz, diccionario y OCR");
   await page.getByLabel("Palabra en español").fill("libro");
   await click("Consultar palabra");
@@ -901,6 +976,7 @@ try {
     .first()
     .waitFor();
   await click("Opciones de lectura");
+  await checkPdfFit(2);
   console.log("OK doble página PDF con texto seleccionable");
   await click("Desplazamiento continuo");
   await page.waitForFunction(
