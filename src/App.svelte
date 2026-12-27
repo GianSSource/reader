@@ -510,7 +510,66 @@
     }, 500);
     error = "";
   }
-  function step(n: number, direct = false) {
+  let wheelDelta = 0,
+    wheelTime = 0,
+    wheelTurned = false;
+  function readerWheel(event: WheelEvent) {
+    auto = false;
+    if (
+      !pdf ||
+      flow ||
+      !book ||
+      draft ||
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey ||
+      !event.deltaY ||
+      Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+    )
+      return;
+
+    const direction = Math.sign(event.deltaY);
+    // Group momentum events into one turn, but allow an immediate reversal.
+    if (event.timeStamp - wheelTime > 150 || wheelDelta * direction < 0) {
+      wheelDelta = 0;
+      wheelTurned = false;
+    }
+    wheelTime = event.timeStamp;
+    if (busy || wheelTurned) {
+      event.preventDefault();
+      return;
+    }
+
+    const remaining =
+      direction > 0
+        ? view.scrollHeight - view.clientHeight - view.scrollTop
+        : view.scrollTop;
+    if (remaining > 1) {
+      wheelDelta = 0;
+      return;
+    }
+
+    event.preventDefault();
+    if (direction < 0 ? !book.pos : book.pos + pairSlotsVisible >= book.total)
+      return;
+    const unit =
+      event.deltaMode === WheelEvent.DOM_DELTA_LINE
+        ? 40
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+          ? view.clientHeight
+          : 1;
+    wheelDelta += event.deltaY * unit;
+    if (Math.abs(wheelDelta) < 24) return;
+    wheelTurned = true;
+    step(direction, "wheel");
+  }
+  function step(
+    n: number,
+    source: "relative" | "direct" | "wheel" = "relative",
+  ) {
+    const direct = source === "direct";
     if (!book || busy) return;
     auto = false;
     const within =
@@ -529,7 +588,9 @@
           localStorage.setItem(scrollKey(book.pos), String(spread));
         } else {
           await display(next);
-          if (paged && !direct && n) {
+          if (source === "wheel") {
+            setScroll(n < 0 ? view.scrollHeight : 0);
+          } else if (paged && !direct && n) {
             turn(n < 0 ? spreads - 1 : 0);
             localStorage.setItem(scrollKey(book.pos), String(spread));
           } else if ((strip || pair) && n) setScroll(0);
@@ -1092,7 +1153,7 @@
               class={{ mini: true, active: pos === book.pos }}
               onclick={() => {
                 panel = "";
-                step(pos - book!.pos, true);
+                step(pos - book!.pos, "direct");
               }}
             >
               <span {@attach (el) => thumbnail(el, { doc: pdf!, pos }).destroy}
@@ -1432,7 +1493,7 @@
       style:filter={warmth
         ? "sepia(" + warmth * 0.006 + ") saturate(" + (1 + warmth * 0.002) + ")"
         : undefined}
-      onwheel={() => (auto = false)}
+      onwheel={readerWheel}
       onpointerdown={() => (auto = false)}
       style:font-family={font}
       style:line-height={leading}
@@ -1487,7 +1548,7 @@
         value={book.pos + 1}
         disabled={busy}
         onchange={(e) =>
-          step((+e.currentTarget.value || 1) - 1 - book!.pos, true)}
+          step((+e.currentTarget.value || 1) - 1 - book!.pos, "direct")}
       />
       {#if pairSlotsVisible === 2}– {book.pos + 2}{/if} de {book.total}
       {#if paged}

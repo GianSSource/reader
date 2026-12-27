@@ -24,21 +24,22 @@ const epub = zipSync(
   ),
 );
 let pdf = "%PDF-1.4\n",
-  xref = "xref\n0 7\n0000000000 65535 f \n";
+  xref = "xref\n0 8\n0000000000 65535 f \n";
 for (const [i, v] of [
   "<< /Type /Catalog /Pages 2 0 R >>",
-  "<< /Type /Pages /Count 2 /Kids [3 0 R 6 0 R] >>",
+  "<< /Type /Pages /Count 3 /Kids [3 0 R 6 0 R 7 0 R] >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
   "<< /Length 42 >>\nstream\nBT /F1 16 Tf 20 300 Td (Hola Folio) Tj ET\nendstream",
   "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << >> >>",
+  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
 ].entries()) {
   xref += String(pdf.length).padStart(10, "0") + " 00000 n \n";
   pdf += i + 1 + " 0 obj\n" + v + "\nendobj\n";
 }
 pdf +=
   xref +
-  "trailer\n<< /Root 1 0 R /Size 7 >>\nstartxref\n" +
+  "trailer\n<< /Root 1 0 R /Size 8 >>\nstartxref\n" +
   pdf.length +
   "\n%%EOF";
 import { createReadStream, statSync } from "node:fs";
@@ -872,7 +873,7 @@ try {
       const reader = document.querySelector("article.pdf");
       const pages = reader.querySelectorAll(".sheet");
       if (pages.length !== count) return false;
-      // Both pages of the test document are portrait and height-limited.
+      // The test pages are portrait and height-limited.
       return [...pages].every(
         (sheet) => Math.abs(sheet.clientHeight + 40 - reader.clientHeight) <= 1,
       );
@@ -908,6 +909,25 @@ try {
     });
   }
   await checkPdfFit();
+  const pdfView = page.locator("article.pdf");
+  async function wheelTo(delta, number) {
+    await pdfView.hover();
+    await page.mouse.wheel(0, delta);
+    await page.waitForFunction((n) => {
+      const input = document.querySelector("footer input");
+      return !input.disabled && input.valueAsNumber === n;
+    }, number);
+  }
+  await pdfView.hover();
+  await page.mouse.wheel(0, -120);
+  await page.mouse.wheel(120, 0);
+  await pdfView.dispatchEvent("wheel", { deltaY: 120, ctrlKey: true });
+  await pdfView.dispatchEvent("wheel", { deltaY: 1 });
+  assert.equal(await page.locator("footer input").inputValue(), "1");
+  await wheelTo(120, 2);
+  await wheelTo(-120, 1);
+  await checkPdfFit();
+  console.log("OK rueda PDF en ambos sentidos y límite inicial");
   if (process.env.BENTO)
     await page.screenshot({ path: "docs/v0.9.3/pdf-ajustado.png" });
   await page.setViewportSize({ width: 760, height: 540 });
@@ -936,6 +956,17 @@ try {
   await page.waitForFunction(
     () => document.querySelector("article.pdf").scrollTop > 0,
   );
+  assert.equal(await page.locator("footer input").inputValue(), "1");
+  await pdfView.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await wheelTo(120, 2);
+  assert.equal(await pdfView.evaluate((el) => el.scrollTop), 0);
+  await wheelTo(-120, 1);
+  assert.ok(
+    await pdfView.evaluate(
+      (el) => el.scrollHeight - el.clientHeight - el.scrollTop <= 1,
+    ),
+  );
+  console.log("OK rueda en los bordes del PDF ampliado");
   await click("Opciones de lectura");
   await click("Ajustar a la página");
   await checkPdfFit();
@@ -966,11 +997,13 @@ try {
   await page.waitForFunction(
     () => document.querySelectorAll("article.pair canvas").length === 2,
   );
+  await wheelTo(120, 3);
   assert.ok(
     await page
       .getByRole("button", { name: "Siguiente", exact: true })
       .isDisabled(),
   );
+  await wheelTo(-120, 1);
   await page
     .locator("article.pair .slot[data-index='0'] .textLayer span")
     .first()
@@ -980,13 +1013,17 @@ try {
   console.log("OK doble página PDF con texto seleccionable");
   await click("Desplazamiento continuo");
   await page.waitForFunction(
-    () => document.querySelectorAll(".slot").length === 2,
+    () => document.querySelectorAll(".slot").length === 3,
   );
-  await page
-    .locator("article")
-    .evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await pdfView.hover();
+  await page.mouse.wheel(0, 120);
   await page.waitForFunction(
-    () => document.querySelector("footer input").value === "2",
+    () => document.querySelector("article.flow").scrollTop > 0,
+  );
+  assert.equal(await page.locator("footer input").inputValue(), "1");
+  await pdfView.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await page.waitForFunction(
+    () => document.querySelector("footer input").value === "3",
   );
   await page.locator("article").evaluate((el) => (el.scrollTop = 0));
   await page.waitForFunction(
