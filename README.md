@@ -10,7 +10,7 @@ Al abrir Folio por primera vez puedes ir a Inicio o importar libros o carpetas. 
 
 ## Actualizaciones desde GitHub
 
-En **Configuración → Buscar actualizaciones**, Folio compara su versión con las etiquetas estables `vX.Y.Z` de las primeras 100 etiquetas de [GianSSource/reader](https://github.com/GianSSource/reader). La consulta automática al iniciar es opcional. Los resultados válidos se guardan durante 24 horas. Se consulta la API pública de GitHub sin enviar libros, rutas ni datos del perfil. Puedes revisar una versión en GitHub o descargar su código fuente en ZIP.
+En **Configuración → Buscar actualizaciones**, Folio compara su versión con las etiquetas estables `vX.Y.Z` de las primeras 100 etiquetas de [GianSSource/yachay-reader](https://github.com/GianSSource/yachay-reader). La consulta automática al iniciar es opcional. Los resultados válidos se guardan durante 24 horas. Se consulta la API pública de GitHub sin enviar libros, rutas ni datos del perfil. Puedes revisar una versión en GitHub o descargar su código fuente en ZIP.
 
 Para actualizar una copia Git en Windows, cierra Folio y abre PowerShell en el directorio del proyecto.
 

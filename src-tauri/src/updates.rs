@@ -1,6 +1,6 @@
 use super::*;
 use serde_json::Value;
-const REPO: &str = "GianSSource/reader";
+const REPO: &str = "GianSSource/yachay-reader";
 
 fn version(tag: &str) -> Option<[u32; 3]> {
     let numbers = tag

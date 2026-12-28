@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
-  $repo = 'https://github.com/GianSSource/reader.git'
+  $repo = 'https://github.com/GianSSource/yachay-reader.git'
   $current = [version](Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json).version
   $refs = git ls-remote --refs --tags $repo
   if ($LASTEXITCODE) { throw 'No se pudo consultar GitHub.' }

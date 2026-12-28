@@ -35,7 +35,7 @@
     <p role="status">
       {#if $checking}Consultando versiones…{:else if $updateError}{$updateError}{:else if $release?.available}Folio
         {$release.tag} está disponible. El ZIP contiene el código fuente.{:else if $release}Estás
-        al día.{:else}Consulta las versiones estables de GianSSource/reader.{/if}
+        al día.{:else}Consulta las versiones estables de GianSSource/yachay-reader.{/if}
     </p>
     <div class="buttons">
       <button class="primary" disabled={$checking} onclick={checkUpdates}>
