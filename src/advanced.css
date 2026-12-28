@@ -147,15 +147,6 @@ nav.settings .readerBlock label {
 nav.settings .readerBlock input {
   accent-color: var(--accent);
 }
-nav.settings .readerBlock .toggleLeaf {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-nav.settings .toggleLeaf input {
-  width: 16px;
-  height: 16px;
-}
 nav.settings .readerBlock small {
   display: block;
   line-height: 1.4;
@@ -176,49 +167,48 @@ nav.settings .fontFile input::file-selector-button {
   padding: 9px;
   cursor: pointer;
 }
-html[data-leaf] main > article {
-  view-transition-name: folio-sheet;
+.pageEffects {
+  margin-top: 16px;
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
 }
-html[data-leaf]::view-transition-group(folio-sheet) {
-  perspective: 1800px;
-  animation: none;
+.pageEffects h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 12px;
 }
-html[data-leaf]::view-transition-image-pair(folio-sheet) {
-  isolation: isolate;
-  overflow: clip;
+.pageEffects h3 small {
+  font: 600 11px "Segoe UI";
+  letter-spacing: .1em;
+  opacity: .7;
 }
-html[data-leaf]::view-transition-old(folio-sheet),
-html[data-leaf]::view-transition-new(folio-sheet) {
-  mix-blend-mode: normal;
-  animation: none;
+.effectPicker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
-html[data-leaf="forward"]::view-transition-old(folio-sheet),
-html[data-leaf="back"]::view-transition-new(folio-sheet) {
-  z-index: 2;
-  transform-origin: left center;
-  animation: leafTurn 0.38s cubic-bezier(0.38, 0.1, 0.26, 1) both;
-  box-shadow: 12px 0 28px #0003;
+nav.settings .effectPicker button {
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
 }
-html[data-leaf="back"]::view-transition-new(folio-sheet) {
-  animation-direction: reverse;
+nav.settings .effectPicker button:hover { border-color: var(--accent); }
+nav.settings .effectPicker button[aria-pressed="true"] {
+  background: #205c50;
+  color: white;
 }
-html[data-leaf]::view-transition-old(root) {
-  animation: none;
-  opacity: 0;
+nav.settings .pageEffects label {
+  display: grid;
+  gap: 7px;
+  padding: 10px 0;
+  font-size: 13px;
 }
-html[data-leaf]::view-transition-new(root) {
-  animation: none;
-}
-@keyframes leafTurn {
-  from {
-    transform: perspective(1800px) rotateY(0);
-    filter: brightness(1);
-  }
-  55% {
-    filter: brightness(0.86);
-  }
-  to {
-    transform: perspective(1800px) rotateY(-90deg);
-    filter: brightness(0.65);
-  }
+.pageEffects > small {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.4;
 }

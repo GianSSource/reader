@@ -52,21 +52,29 @@
   });
   import "./advanced.css";
   import {
-    flip,
+    animatePage,
+    pagePreferences,
     loadFonts,
     importFont,
     deleteFont,
     type FontChoice,
   } from "./advanced";
-  import { Pause, Play } from "lucide-svelte";
+  import { Pause, Play, ArrowRightLeft, Layers, Ban } from "lucide-svelte";
   let customFonts = $state<FontChoice[]>([]),
     fontMessage = $state(""),
     importing = $state(false);
   let auto = $state(false),
     speed = $state(Number(localStorage.readerSpeed) || 28),
     warmth = $state(Number(localStorage.warmth) || 0),
-    margin = $state(Number(localStorage.readerMargin) || 36),
-    animated = $state(localStorage.turnAnimation !== "false");
+    margin = $state(Number(localStorage.readerMargin) || 36);
+  const effects = [
+    { id: "turn", label: "Giro", icon: BookOpen },
+    { id: "slide", label: "Deslizar", icon: ArrowRightLeft },
+    { id: "fade", label: "Fundido", icon: Layers },
+    { id: "none", label: "Sin efecto", icon: Ban },
+  ] as const;
+  const preferences = $state({ epub: pagePreferences("epub"), pdf: pagePreferences("pdf") });
+  let animation: Animation | undefined;
   let pairMode = $state(localStorage.pdfPair === "true");
 
   let pairSlots: HTMLElement[] = [];
@@ -74,7 +82,10 @@
     localStorage.readerSpeed = speed;
     localStorage.warmth = warmth;
     localStorage.readerMargin = margin;
-    localStorage.turnAnimation = animated;
+    for (const format of ["epub", "pdf"] as const) {
+      localStorage.setItem(format + "PageEffect", preferences[format].effect);
+      localStorage.setItem(format + "PageDuration", String(preferences[format].duration));
+    }
   });
   onMount(() => {
     void loadFonts()
@@ -301,6 +312,7 @@
     text: ReturnType<typeof epub> | undefined,
     view = $state<HTMLElement>()!,
     zoom = $state(1);
+  const pageMotion = $derived(pdf ? preferences.pdf : preferences.epub);
   let removing = $state<Book | null>(null);
   let confirmation: HTMLDialogElement;
   async function run(action: () => Promise<void>) {
@@ -413,6 +425,7 @@
   }
   let fromNotebook = $state(false);
   async function open(b: Book, target?: Mark | Hit, notebook = false) {
+    wheelTime = -Infinity;
     controlsIdle = true;
     fromNotebook = notebook || !!target;
     const data = new Uint8Array(
@@ -478,6 +491,7 @@
     };
   });
   function close() {
+    animation?.cancel();
     auto = false;
     void speech("stop").catch(() => {});
     if (full) void fullscreen();
@@ -508,13 +522,12 @@
     error = "";
   }
   let wheelDelta = 0,
-    wheelTime = 0,
+    wheelTime = -Infinity,
     wheelTurned = false;
   function readerWheel(event: WheelEvent) {
     auto = false;
     if (
-      !pdf ||
-      flow ||
+      flowOrScroll() ||
       !book ||
       draft ||
       event.defaultPrevented ||
@@ -543,14 +556,12 @@
       direction > 0
         ? view.scrollHeight - view.clientHeight - view.scrollTop
         : view.scrollTop;
-    if (remaining > 1) {
+    if (pdf && remaining > 1) {
       wheelDelta = 0;
       return;
     }
 
     event.preventDefault();
-    if (direction < 0 ? !book.pos : book.pos + pairSlotsVisible >= book.total)
-      return;
     const unit =
       event.deltaMode === WheelEvent.DOM_DELTA_LINE
         ? 40
@@ -575,31 +586,27 @@
     if (pair && !direct && n)
       next = n < 0 ? Math.max(0, book.pos - 2) : book.pos + 2;
     if (!within && (next < 0 || next >= book.total)) return;
+    animation?.cancel();
     if (n) hideControls();
     remember();
-    const effect = animated && !direct && !flowOrScroll();
-    void run(() =>
-      flip(n, effect && !pdf, async () => {
-        if (!book) return;
-        if (within) {
-          turn(spread + n);
+    void run(async () => {
+      if (!book) return;
+      if (within) {
+        turn(spread + n);
+        localStorage.setItem(scrollKey(book.pos), String(spread));
+      } else {
+        await display(next);
+        if (pdf && source === "wheel") {
+          setScroll(n < 0 ? view.scrollHeight : 0);
+        } else if (paged && !direct && n) {
+          turn(n < 0 ? spreads - 1 : 0);
           localStorage.setItem(scrollKey(book.pos), String(spread));
-        } else {
-          await display(next);
-          // Animate the incoming page without blocking the next turn.
-          if (pdf && effect && n && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            view.animate([{ opacity: 0.86 }, { opacity: 1 }], { duration: 100 });
-          }
-          if (source === "wheel") {
-            setScroll(n < 0 ? view.scrollHeight : 0);
-          } else if (paged && !direct && n) {
-            turn(n < 0 ? spreads - 1 : 0);
-            localStorage.setItem(scrollKey(book.pos), String(spread));
-          } else if ((strip || pair) && n) setScroll(0);
-        }
-        await tick();
-      }),
-    );
+        } else if ((strip || pair) && n) setScroll(0);
+      }
+      await tick();
+      if (n && !direct && !flowOrScroll())
+        animation = animatePage(view, n, pageMotion.effect, pageMotion.duration);
+    });
   }
   function flowOrScroll() {
     return pdf ? flow : !paged;
@@ -964,6 +971,8 @@
     }, 220);
   }
   function mode(value: string) {
+    animation?.cancel();
+    wheelTime = -Infinity;
     remember();
     if (pdf) {
       zoom = 1;
@@ -1276,10 +1285,6 @@
                 bind:value={warmth}
               />
             </label>
-            <label class="toggleLeaf">
-              <input type="checkbox" bind:checked={animated} />Animar paso de
-              página
-            </label>
             {#if !paged && !pair}
               <label>
                 Velocidad · {speed} px/s<input
@@ -1304,6 +1309,31 @@
                   : "vertical"}.
               </small>{/if}
           </div>
+          <section class="pageEffects" aria-label="Efectos de página">
+            <h3>Efectos de página <small>{pdf ? "PDF" : "EPUB"}</small></h3>
+            <div class="effectPicker">
+              {#each effects as effect}
+                <button
+                  aria-pressed={pageMotion.effect === effect.id}
+                  onclick={() => (pageMotion.effect = effect.id)}
+                >
+                  <effect.icon size={16} aria-hidden="true" />{effect.label}
+                </button>
+              {/each}
+            </div>
+            {#if pageMotion.effect !== "none"}
+              <label>
+                Duración · {pageMotion.duration} ms
+                <input type="range" min="100" max="600" step="50"
+                  aria-label="Duración del efecto"
+                  {@attach rangeFill(pageMotion.duration)}
+                  bind:value={pageMotion.duration} />
+              </label>
+            {/if}
+            <small>{flowOrScroll()
+              ? "Los efectos se aplican en una y dos páginas."
+              : "Usa la rueda para avanzar o retroceder."}</small>
+          </section>
           <h3>Atajos</h3>
           <small>Selecciona un campo y pulsa las teclas.</small>
           {#each Object.keys(actions) as action}

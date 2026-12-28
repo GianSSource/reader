@@ -74,29 +74,33 @@ export async function deleteFont(family: string) {
   registered.delete(family);
 }
 
-// Animate the outgoing sheet using WebView2 snapshots so PDF canvases and
-// the EPUB text layer remain untouched. No animation on reduced-motion systems.
-export async function flip(
-  direction: number,
-  enabled: boolean,
-  change: () => Promise<void>,
-) {
-  if (
-    !enabled ||
-    !direction ||
-    !document.startViewTransition ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    await change();
-    return;
-  }
-  const root = document.documentElement;
-  root.dataset.leaf = direction > 0 ? "forward" : "back";
-  const transition = document.startViewTransition(change);
-  transition.ready.catch(() => {});
-  try {
-    await transition.finished;
-  } finally {
-    delete root.dataset.leaf;
-  }
+export type PageEffect = "turn" | "slide" | "fade" | "none";
+
+export function pagePreferences(format: "pdf" | "epub") {
+  const name = localStorage.getItem(format + "PageEffect");
+  const duration = Number(localStorage.getItem(format + "PageDuration"));
+  const effect: PageEffect =
+    name === "slide" || name === "fade" || name === "none" || name === "turn"
+      ? name
+      : localStorage.turnAnimation === "false" ? "none" : format === "pdf" ? "fade" : "turn";
+  return {
+    effect,
+    duration: duration >= 100 && duration <= 600 ? duration : format === "pdf" ? 100 : 300,
+  };
+}
+
+// Animate the live reader without taking snapshots or delaying the next input.
+export function animatePage(view: HTMLElement, delta: number, effect: PageEffect, duration: number) {
+  if (effect === "none" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const sign = Math.sign(delta);
+  const start = effect === "turn"
+    ? { transform: "perspective(1500px) rotateY(" + sign * 32 + "deg)", opacity: 0.35 }
+    : effect === "slide"
+      ? { transform: "translateX(" + sign * 9 + "%)", opacity: 0.4 }
+      : { transform: "none", opacity: 0.55 };
+  const transformOrigin = sign > 0 ? "left center" : "right center";
+  return view.animate(
+    [{ ...start, transformOrigin }, { transform: "none", opacity: 1, transformOrigin }],
+    { duration, easing: "cubic-bezier(.2,.75,.2,1)", id: "folio-" + effect },
+  );
 }

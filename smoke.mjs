@@ -898,6 +898,10 @@ try {
       return prose && prose.clientHeight === innerHeight;
     });
   }
+  await click("Deslizar");
+  await page.getByLabel("Duración del efecto").fill("500");
+  if (process.env.BENTO)
+    await page.locator(".pageEffects").screenshot({path: "docs/v0.9.3/efectos.png"});
   await click("Doble página");
   await checkPagedHeight();
   await page.waitForFunction(
@@ -908,12 +912,45 @@ try {
   await page.waitForFunction(
     () => document.querySelector("article").scrollLeft > 0,
   );
+  const epubView = page.locator("article.paged");
+  async function epubWheel(delta, position) {
+    await page.mouse.wheel(0, delta);
+    await page.waitForFunction(n => {
+      const el = document.querySelector("article.paged");
+      return !document.querySelector("footer input").disabled &&
+        Math.abs(el.scrollLeft - n * el.clientWidth) < 1;
+    }, position);
+    assert.equal(await page.locator("main.controlsIdle").count(), 1);
+  }
+  await epubView.hover();
+  await epubWheel(-120, 0);
+  await epubWheel(120, 1);
+  assert.ok(await epubView.evaluate(el => el.getAnimations().some(a =>
+    a.id === "folio-slide" && a.effect.getTiming().duration === 500)));
+  await epubWheel(-120, 0);
   await click("Opciones de lectura");
-  await page.waitForFunction(() => !document.documentElement.dataset.leaf);
+  await click("Sin efecto");
   await click("Restablecer atajos");
   await click("Una página");
   await checkPagedHeight();
+  await epubView.hover();
+  await epubView.dispatchEvent("wheel", { deltaY: 120, ctrlKey: true });
+  assert.equal(await epubView.evaluate(el => el.scrollLeft), 0);
+  await epubWheel(120, 1);
+  assert.equal(await epubView.evaluate(el => el.getAnimations().length), 0);
+  const last = await epubView.evaluate(el => Math.round(el.scrollWidth / el.clientWidth) - 1);
+  for (let n = 2; n <= last; n++) {
+    await page.waitForTimeout(175);
+    await epubWheel(120, n);
+  }
+  await page.waitForTimeout(175);
+  await epubWheel(120, 0);
+  await page.getByText("Segundo").waitFor();
+  await epubWheel(-120, last);
+  await page.getByText("Primero").waitFor();
+  console.log("OK rueda EPUB en una y dos páginas, efectos y cruce de capítulos");
   await click("Opciones de lectura");
+  await click("Giro");
   await click("Desplazamiento vertical");
   await click("Pantalla completa");
   assert.ok(await page.evaluate(() => window.full));
