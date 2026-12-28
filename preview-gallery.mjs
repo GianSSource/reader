@@ -87,7 +87,11 @@ try {
     let tracks=[];
     window.__TAURI_INTERNALS__ = {
       convertFileSrc:()=>clip,
-      invoke: async (cmd,args) => cmd==="audio_list"?structuredClone(tracks):
+      invoke: async (cmd,args) => cmd==="preferences"?{profiles:["Principal"],name:"Principal",sync:"NAS de prueba",folders:[],portable:false}:
+      cmd==="maintain"?["Biblioteca revisada",false]:
+      cmd==="speech"?[]:
+      cmd==="sync_profile"?(window.shared=args,[3,{leading:"1.9",stock:"linen",readerMargin:"56",unknown:"ignored"}]):
+      cmd==="audio_list"?structuredClone(tracks):
       cmd==="add_audio"?(tracks.push({id:1,title:"El atlas de las mareas",position:0,duration:0}),1):
       cmd==="audio_save"?(Object.assign(tracks[0],args),true):
       cmd==="audio_remove"?(tracks=[],true):
@@ -109,19 +113,19 @@ try {
     };
   });
   await page.goto(server.resolvedUrls.local[0]);
-  mkdirSync("docs/v0.9.7", { recursive: true });
+  mkdirSync("docs/v0.9.8", { recursive: true });
   const hit=name=>page.getByRole("button",{name,exact:true}).click();
   await page.locator(".hero96 .jacket96").waitFor();
   await page.getByLabel("Minutos diarios").selectOption("30");
   await page.getByText("33%",{exact:true}).waitFor();
-  await page.screenshot({path:"docs/v0.9.7/inicio.png"});
+  await page.screenshot({path:"docs/v0.9.8/inicio.png"});
   await hit("Libro siguiente");
   await page.locator(".hero96 .jacket96").click({button:"right"});
   await hit("Ver ficha");
   await hit("Valorar con 4");
   await page.locator('.stars96 [aria-pressed=true]').waitFor();
   assert.deepEqual(await page.evaluate(()=>window.updated),{ids:[1],fields:{rating:"4"}});
-  await page.screenshot({path:"docs/v0.9.7/ficha.png"});
+  await page.screenshot({path:"docs/v0.9.8/ficha.png"});
   await page.keyboard.press("Escape");
   await page.locator(".hero96 .jacket96").click();
   assert.equal(await page.getByLabel("Valorar con 4").getAttribute("aria-pressed"),"true");
@@ -137,10 +141,10 @@ try {
   await hit("Estadísticas");
   await page.locator(".cells96").waitFor();
   assert.equal(await page.getByLabel("Minutos diarios").inputValue(),"30");
-  await page.screenshot({path:"docs/v0.9.7/estadisticas.png"});
+  await page.screenshot({path:"docs/v0.9.8/estadisticas.png"});
   await page.setViewportSize({width:760,height:540});
   await hit("Inicio");
-  await page.screenshot({path:"docs/v0.9.7/compacto.png"});
+  await page.screenshot({path:"docs/v0.9.8/compacto.png"});
   assert(await page.locator(".shelf").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await page.setViewportSize({width:1160,height:780});
   await hit("Audiolibros");
@@ -150,7 +154,7 @@ try {
   await hit("Avanzar 15 segundos");
   await page.getByLabel("Velocidad de audio").selectOption("1.5");
   await page.getByLabel("Temporizador").selectOption("15");
-  await page.screenshot({path:"docs/v0.9.7/audio.png"});
+  await page.screenshot({path:"docs/v0.9.8/audio.png"});
   await hit("Pausar audio");
   await hit("Inicio");
   await hit("Audiolibros");
@@ -189,7 +193,7 @@ try {
     assert.equal(await shelf.evaluate((el) => el.scrollTop), scrollTop);
     if (name === "lista") {
       await page.waitForTimeout(200);
-      await page.screenshot({path: "docs/v0.9.7/cabecera-fija.png"});
+      await page.screenshot({path: "docs/v0.9.8/cabecera-fija.png"});
     }
     await page.keyboard.press("Escape");
     await page.getByRole("button", {name:"Importar", exact: true}).click();
@@ -244,9 +248,9 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.waitForTimeout(420);
     console.log("OK rueda, sentido, inercia y movimiento reducido", name);
-    await page.screenshot({ path: "docs/v0.9.7/" + name + ".png" });
+    await page.screenshot({ path: "docs/v0.9.8/" + name + ".png" });
     await page.setViewportSize({ width: 760, height: 540 });
-    await page.waitForTimeout(300);await page.screenshot({path:"docs/v0.9.7/"+name+"-compact.png"})
+    await page.waitForTimeout(300);await page.screenshot({path:"docs/v0.9.8/"+name+"-compact.png"})
     assert.ok(
       await page
         .locator(".shelf")
@@ -268,7 +272,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   const front=page.locator(".flowCover.front");
   await front.waitFor();
   await page.waitForTimeout(500);
-  await page.screenshot({path:"docs/v0.9.7/cover-flow.png"});
+  await page.screenshot({path:"docs/v0.9.8/cover-flow.png"});
   await front.hover();
   await page.mouse.wheel(0,120);
   await page.waitForFunction(()=>document.querySelector(".flowCover.front").title==="La casa de las aves");
@@ -276,7 +280,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   assert.equal(await front.getAttribute("title"),"El atlas de las mareas");
   await page.setViewportSize({width:760,height:540});
   await page.waitForTimeout(500);
-  await page.screenshot({path:"docs/v0.9.7/flow-compact.png"});
+  await page.screenshot({path:"docs/v0.9.8/flow-compact.png"});
   await page.setViewportSize({width:1160,height:780});
   const press=name=>page.getByRole("button",{name,exact:true}).click();
   await press("Biblioteca inteligente");
@@ -290,13 +294,13 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   assert.equal(await page.locator(".smartRow").count(),9);
   await press("Volver");
   await page.waitForTimeout(400);
-  await page.screenshot({path:"docs/v0.9.7/inteligente.png"});
+  await page.screenshot({path:"docs/v0.9.8/inteligente.png"});
   await press("Sagas");
   await page.locator(".smartCard").first().click();
   assert.match(await page.locator(".smartRow").first().innerText(),/Vol. 1 ·/);
   await press("Autores");
   await page.locator(".smartCard").first().click();
-  await page.screenshot({path:"docs/v0.9.7/autora.png"});
+  await page.screenshot({path:"docs/v0.9.8/autora.png"});
   assert.equal(await page.locator(".smartRow").count(),17);
   await press("Duplicados");
   assert.equal(await page.locator(".smartCard").count(),1);
@@ -306,7 +310,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await page.locator(".pickRow input").first().check();
   await page.locator(".pickRow input").nth(2).check();
   await page.locator(".bulkFields").getByLabel("Categoría",{exact:true}).fill("Ensayo");
-  await page.screenshot({path:"docs/v0.9.7/edicion.png"});
+  await page.screenshot({path:"docs/v0.9.8/edicion.png"});
   await press("Revisar cambios");
   await press("Aplicar cambios");
   await page.getByText("Fichas actualizadas · 2").waitFor();
@@ -332,7 +336,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     const firstCover = await page.locator(".grid .cover").first().boundingBox();
     const banner = await card.boundingBox();
     assert.ok(firstCover.y - banner.y - banner.height >= 16);
-    await page.screenshot({ path: "docs/v0.9.7/continuar-" + width + ".png" });
+    await page.screenshot({ path: "docs/v0.9.8/continuar-" + width + ".png" });
   }
   await page.setViewportSize({ width: 1160, height: 780 });
   async function testWheel(view) {
@@ -385,16 +389,16 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await previous.click();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.waitForTimeout(420);
-  await page.screenshot({path:"docs/v0.9.7/carrusel-lista.png"});
+  await page.screenshot({path:"docs/v0.9.8/carrusel-lista.png"});
   await testScroll("lista");
-  await page.screenshot({path: "docs/v0.9.7/lista.png"});
+  await page.screenshot({path: "docs/v0.9.8/lista.png"});
   await views.click();
   await page.waitForTimeout(200);
-  await page.screenshot({path:"docs/v0.9.7/vistas.png",clip: {x:834,y:32,width:326,height:268}});
+  await page.screenshot({path:"docs/v0.9.8/vistas.png",clip: {x:834,y:32,width:326,height:268}});
   await page.keyboard.press("Escape");
   await page.getByRole("button",{name:"Tema oscuro"}).click();
   await page.mouse.move(600, 90);
-  await page.screenshot({path:"docs/v0.9.7/lista-oscura.png"});
+  await page.screenshot({path:"docs/v0.9.8/lista-oscura.png"});
   await page.getByRole("button", {name: "Expandir barra lateral"}).click();
   await page.waitForTimeout(300);
   await testScroll("lista oscura con barra expandida");
@@ -402,6 +406,24 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await page.reload();
   await page.locator(".cinema").waitFor();
   console.log("OK vistas y persistencia");
+  await hit("Configuración");
+  const sync = page.getByRole("checkbox",{name:"Sincronizar también mi perfil"});
+  await sync.waitFor();
+  assert.equal(await sync.isChecked(),false);
+  assert.equal(await page.evaluate(()=>window.shared),undefined);
+  await sync.check();
+  await page.getByText(/Perfil actualizado/).first().waitFor();
+  const settings=await page.evaluate(()=>[window.shared.folder,localStorage.leading,localStorage.stock,localStorage.readerMargin,localStorage.unknown,Object.keys(window.shared.prefs)]);
+  assert.deepEqual(settings.slice(0,5),["NAS de prueba","1.9","linen","56",undefined]);
+  assert(!settings[5].includes("voiceIndex"));
+  await sync.scrollIntoViewIfNeeded();
+  await page.screenshot({path:"docs/v0.9.8/sync.png"});
+  await sync.uncheck();
+  await page.evaluate(()=>{window.shared=null});
+  await hit("Actualizar ahora");
+  await page.waitForFunction(()=>document.body.innerText.includes("Biblioteca revisada") && !document.body.innerText.includes("Perfil actualizado"));
+  assert.equal(await page.evaluate(()=>window.shared),null);
+  console.log("OK consentimiento, preferencias remotas, claves limitadas y desactivación");
 } finally {
   await browser.close();
   server.httpServer.close();

@@ -1,6 +1,17 @@
-# Folio 0.9.7
+# Folio 0.9.8
 
 Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
+
+## Sincronización por NAS en 0.9.8
+
+1. En cada equipo abre el mismo nombre de perfil e importa los mismos archivos. Las rutas pueden ser distintas. Comprueba que los relojes estén sincronizados.
+2. En Configuración, dentro de Sincronización multidispositivo, elige la misma carpeta privada del NAS. Por defecto solo se intercambian las páginas o capítulos en .folio-v1.
+3. Activa «Sincronizar también mi perfil» en los equipos que quieras vincular. La primera vez Folio calcula las huellas de los archivos, incluidos los audiolibros, y puede tardar.
+4. Vuelve a la biblioteca después de leer o escuchar. Pulsa «Actualizar ahora» y espera el resultado antes de cambiar de equipo. Repite la actualización en el segundo equipo. Folio también revisa la carpeta al inicio y periódicamente desde la biblioteca.
+
+El modo ampliado añade .folio-v2 con un JSON por dispositivo y perfil. Incluye anotaciones y citas, vínculos entre libros disponibles, valoraciones, colecciones manuales y reglas automáticas, punto de escucha, preferencias y estilos de lectura compatibles. El punto dentro del capítulo EPUB es proporcional y puede variar con el tamaño de pantalla. El PDF se reanuda por página. Las fuentes instaladas por el usuario, las voces locales, los archivos originales y las portadas no se copian.
+
+Los JSON no están cifrados. Usa una carpeta privada de confianza. Desactivar la sincronización no borra los datos ya guardados en el NAS. La sincronización no reemplaza una copia de seguridad. Las eliminaciones de notas, valoraciones y pertenencias se propagan. En la primera conexión prevalecen los valores compartidos en caso de conflicto. Después, cada cambio se fecha al detectarse en una sincronización. Si dos equipos modifican el mismo elemento, prevalece la detección más reciente y en empate se usa el identificador del equipo. Las anotaciones independientes se combinan. El límite del archivo ampliado por dispositivo es de 32 MiB.
 
 ## Audiolibros y voz en 0.9.7
 
@@ -97,21 +108,21 @@ Configuración y Estadísticas usan tarjetas adaptables. La actividad semanal in
 
 En Editar ficha, pulsa Buscar en Open Library para consultar el ISBN o el título y el autor visibles. Las consultas son manuales y usan curl de Windows. La portada se solicita por identificador público a Open Library y puede servirse desde Internet Archive. Revisa la edición, aplica datos o portada al borrador y pulsa Guardar ficha para confirmar. Cancelar descarta los cambios. El año de primera publicación de una obra no sustituye al año de tu edición.
 
-Al importar un libro, Folio lee sus metadatos locales. Al actualizar, vuelve a revisar una vez las fichas antiguas y conserva los campos ya guardados. Los campos disponibles dependen de cada archivo. En Editar ficha puedes recuperar los datos o la portada original y revisar el borrador antes de guardar. El buscador incluye ISBN, editorial, año y saga. Usa el orden Saga y volumen para agrupar series. Las rutas y los datos de tus lecturas permanecen en tu equipo salvo la sincronización opcional del progreso.
+Al importar un libro, Folio lee sus metadatos locales. Al actualizar, vuelve a revisar una vez las fichas antiguas y conserva los campos ya guardados. Los campos disponibles dependen de cada archivo. En Editar ficha puedes recuperar los datos o la portada original y revisar el borrador antes de guardar. El buscador incluye ISBN, editorial, año y saga. Usa el orden Saga y volumen para agrupar series. Las rutas y los datos de tus lecturas permanecen en tu equipo salvo los datos que elijas compartir mediante la sincronización opcional.
 
 La galería y la estantería adaptan el fondo a los colores de la portada. La galería muestra un extracto de la sinopsis cuando hay espacio.
 
-Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\0.9.7. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
+Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\0.9.8. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
 
 En Configuración puedes crear perfiles o restaurar una copia SQLite con un nombre nuevo. Folio se reinicia al cambiar de perfil. La biblioteca anterior queda en Principal. Las copias no incluyen libros, preferencias ni permisos de carpetas. Restaura solo copias de confianza.
 
 Las carpetas supervisadas se revisan al iniciar, al volver del lector y cada minuto en la biblioteca. Solo se agregan archivos nuevos. Los archivos retirados desde Folio se omiten hasta su importación manual. Los cambios de ubicación no actualizan rutas automáticamente.
 
-Para sincronizar el progreso importa los mismos archivos en ambos equipos y elige la misma carpeta compartida con el mismo nombre de perfil. Utiliza una carpeta privada con relojes sincronizados. En .folio-v1 se guardan huellas SHA-256 y posiciones en JSON sin cifrado. Prevalece el último avance por hora del equipo. No se transmiten libros, notas ni desplazamientos dentro del capítulo. Pulsa Actualizar ahora antes de cambiar de equipo y espera a que termine.
+Consulta la sección de sincronización por NAS al principio de este documento.
 
 Personaliza los colores de fondo, texto y paneles en Configuración. La estantería y las páginas PDF conservan su diseño.
 
-Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v0.9.7.
+Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v0.9.8.
 
 ## Uso general
 

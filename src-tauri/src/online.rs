@@ -57,7 +57,7 @@ fn get(url: String, cover: bool) -> Result<Vec<u8>> {
         "--max-filesize",
         "5242880",
         "--user-agent",
-        "Folio/0.9.7 (Windows)",
+        "Folio/0.9.8 (Windows)",
     ]);
     if cover {
         cmd.args(["--location", "--max-redirs", "5", "--proto-redir", "=https"]);

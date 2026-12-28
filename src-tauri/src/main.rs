@@ -10,6 +10,7 @@ fn err(e: impl std::fmt::Display) -> String {
 mod audio;
 mod corners;
 mod smart;
+mod sync;
 mod fulltext;
 mod nas;
 mod online;
@@ -84,6 +85,7 @@ fn insert_book(tx: &Connection, p: &std::path::Path) -> Result<()> {
     Ok(())
 }
 fn initialize(db: &Connection) -> rusqlite::Result<()> {
+    db.execute_batch("CREATE TABLE IF NOT EXISTS epub_spots(book_id INTEGER PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE,pos INTEGER NOT NULL,fraction REAL NOT NULL,remote INTEGER NOT NULL);")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS audiobooks(id INTEGER PRIMARY KEY AUTOINCREMENT,path TEXT UNIQUE NOT NULL,title TEXT NOT NULL,position REAL DEFAULT 0,duration REAL DEFAULT 0,touched REAL DEFAULT 0);")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS books(id INTEGER PRIMARY KEY AUTOINCREMENT,path TEXT UNIQUE,title TEXT,kind TEXT,pos INTEGER DEFAULT 0,total INTEGER DEFAULT 0,fav INTEGER DEFAULT 0,touched INTEGER DEFAULT 0); PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS details(book_id INTEGER PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE, data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS marks(book_id INTEGER REFERENCES books(id) ON DELETE CASCADE, uid TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(book_id,uid)); CREATE TABLE IF NOT EXISTS shelves(name TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS reading(book_id INTEGER PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE, seconds INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS activity(book_id INTEGER REFERENCES books(id) ON DELETE CASCADE, day TEXT, seconds INTEGER DEFAULT 0, last_seen INTEGER, PRIMARY KEY(book_id,day));CREATE TABLE IF NOT EXISTS positions(book_id INTEGER PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE,stamp INTEGER);CREATE TABLE IF NOT EXISTS fingerprints(id INTEGER PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE,time TEXT,hash TEXT);CREATE TABLE IF NOT EXISTS summaries(book_id INTEGER PRIMARY KEY REFERENCES details(book_id) ON DELETE CASCADE,data TEXT NOT NULL);
 CREATE VIEW IF NOT EXISTS light_details AS SELECT book_id,CASE WHEN json_valid(data) AND length(json_extract(data,'$.cover'))>0 THEN json_set(data,'$.cover','local:'||book_id) ELSE data END FROM details;
@@ -471,6 +473,8 @@ fn main() {
             folder_setting,
             choose_profile,
             maintain,
+            sync::sync_profile,
+            sync::epub_spot,
             library,
             audio::add_audio,
             audio::audio_list,

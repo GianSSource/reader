@@ -19,4 +19,4 @@ if ($LASTEXITCODE) {exit $LASTEXITCODE}
 cargo build --locked --manifest-path src-tauri/Cargo.toml
 if ($LASTEXITCODE) {exit $LASTEXITCODE}
 Copy-Item "$env:CARGO_TARGET_DIR\debug\WebView2Loader.dll" -Destination .\WebView2Loader.dll
-Copy-Item "$env:CARGO_TARGET_DIR\debug\folio.exe" -Destination .\Folio-0.9.7.exe
+Copy-Item "$env:CARGO_TARGET_DIR\debug\folio.exe" -Destination .\Folio-0.9.8.exe

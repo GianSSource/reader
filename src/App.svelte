@@ -8,6 +8,7 @@
   import LoadingStatus from "./LoadingStatus.svelte";
   import {
     colors as palette,
+    expanded,
     reload,
     review,
     message,
@@ -15,13 +16,27 @@
   } from "./workspace";
   onMount(() => {
     const check = () => {
-      if (ready && !busy && !book && !indexing) void review();
+      if (ready && !busy && !book && !indexing && !document.querySelector("dialog[open], .audio97, .journal textarea")) void review();
     };
     const updateList = () => {
-      void refresh().then(() => {
+      void refresh().then(async () => {
+        const cache = await invoke<Record<string,string>>("details");
+        for (const [id,json] of Object.entries(cache)) info[+id]=JSON.parse(json);
         if (!book) void indexBooks();
       });
     };
+    const applySynced = () => {
+      if (book) return;
+      const s=localStorage;
+      setTheme(s.theme || "light");
+      if (s.folioColors) palette.set(JSON.parse(s.folioColors));
+      font=s.font||"Georgia"; leading=Number(s.leading)||1.7; width=Number(s.width)||700;
+      margin=Number(s.readerMargin)||36; speed=Number(s.readerSpeed)||28; warmth=Number(s.warmth)||0;
+      texture=s.stock||"plain"; strength=Number(s.stockStrength)||35; pace=Number(s.folioPace)||220;
+      line=s.focusLine!=="false"; layout=s.epubMode||"scroll"; flow=s.flow==="true"; pairMode=s.pdfPair==="true";
+      preferences.epub=pagePreferences("epub"); preferences.pdf=pagePreferences("pdf");
+    };
+    window.addEventListener("folio-preferences",applySynced);
     window.addEventListener("folio-refresh", updateList);
     void reload()
       .then(() => {
@@ -31,6 +46,7 @@
     const timer = setInterval(check, 60000);
     return () => {
       clearInterval(timer);
+      window.removeEventListener("folio-preferences",applySynced);
       window.removeEventListener("folio-refresh", updateList);
     };
   });
@@ -450,6 +466,13 @@
     }
     book = { ...b, title: info[b.id]?.title || b.title };
     await display(target?.pos ?? b.pos);
+    if (text && !target && $expanded && book) {
+      const spot = await invoke<number|null>("epub_spot",{id:b.id,pos:book.pos,fraction:null}).catch(()=>null);
+      if (spot !== null && book?.id===b.id) {
+        setScroll(paged ? Math.round(spot*(spreads-1)) : spot*Math.max(0,view.scrollHeight-view.clientHeight));
+        scrollFraction();
+      }
+    }
     if (text) measureChapters(text);
     if (target) reveal(target);
     void invoke("reading_time", { id: b.id, seconds: 0 }).catch(
@@ -500,6 +523,11 @@
     if (full) void fullscreen();
     exported = "";
     if (strip && book) void save(book);
+    if ($expanded && book && text && view) {
+      scrollFraction();
+      void invoke("epub_spot",{id:book.id,pos:book.pos,fraction:paged?spread/Math.max(1,spreads-1):fraction})
+        .catch(e=>message.set(String(e)));
+    }
     countTime();
     clockStart = 0;
     void refresh();

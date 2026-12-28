@@ -11,6 +11,8 @@
   } from "lucide-svelte";
   import {
     config,
+    expanded,
+    setExpanded,
     working,
     message,
     review,
@@ -40,6 +42,7 @@
     error = "";
     try {
       if (mode === "watch" || mode === "sync") {
+        if (mode === "sync" && label) setExpanded(false);
         await invoke("folder_setting", { kind: mode, remove: label || null });
         await reload();
         message.set("");
@@ -143,7 +146,7 @@
           {path} <button onclick={() => action("watch", path)}>Quitar</button>
         </div>{/each}
       <button onclick={() => action("watch", "")}>Añadir carpeta</button>
-      <h3><RefreshCw />Sincronizar avance</h3>
+      <h3><RefreshCw />Sincronización multidispositivo</h3>
       <p>
         Usa el mismo perfil y carpeta compartida en ambos equipos. Se comparte
         la página o capítulo más reciente. Los libros se importan en cada
@@ -155,6 +158,27 @@
             Desactivar
           </button>
         </div>
+        <label class="fullSync">
+          <input
+            type="checkbox"
+            checked={$expanded}
+            onchange={(e) => {
+              setExpanded(e.currentTarget.checked);
+              message.set("");
+              if (e.currentTarget.checked) void review();
+            }}
+          /> Sincronizar también mi perfil
+        </label>
+        <p>
+          Comparte anotaciones y citas, valoraciones, colecciones, preferencias
+          de lectura y progreso de audio. Los datos se guardan sin cifrar en la
+          carpeta elegida. Usa una carpeta privada y activa esta opción en cada
+          equipo.
+        </p>
+        <p>
+          Los archivos originales se quedan en su ubicación. Desactivar la
+          opción conserva las copias existentes en el NAS.
+        </p>
       {:else}<button onclick={() => action("sync", "")}>
           Elegir carpeta compartida
         </button>{/if}
@@ -212,5 +236,25 @@
     height: 32px;
     padding: 2px;
     cursor: pointer;
+  }
+  .storage fieldset label.fullSync {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-weight:600;
+    cursor:pointer;
+    background:var(--line);
+    padding:13px;
+    border-radius:12px;
+    margin:14px 0;
+  }
+  .storage fieldset label.fullSync input[type=checkbox] {
+    appearance:auto;
+    margin:0;
+    width:17px;
+    height:17px;
+    padding:0;
+    flex:none;
+    accent-color:var(--accent);
   }
 </style>

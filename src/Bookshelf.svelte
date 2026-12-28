@@ -251,6 +251,12 @@
   async function reload() {
     shelves = await invoke<string[]>("shelves");
   }
+  let revision = $state(0);
+  onMount(()=>{
+    const renew=()=>{revision++;void reload()};
+    window.addEventListener("folio-refresh",renew);
+    return ()=>window.removeEventListener("folio-refresh",renew);
+  });
   onMount(() => {
     void listCopies().catch(() => {});
     void reload().catch((e) => (message = String(e)));
@@ -652,7 +658,7 @@
   {#if mode === "audio"}
     <AudioShelf/>
   {:else if mode === "home"}
-    <Home {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>
+    {#key revision}<Home {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>{/key}
   {:else if mode === "history" || mode === "prefs" || mode === "profile"}
     {#key mode}<Dashboard
         history={mode === "history"}
@@ -668,9 +674,9 @@
         }}
       />{/key}
   {:else if mode === "smart"}
-    <SmartLibrary {books} {info} {busy} {indexing} edit={modify} read={(b) => run(() => open(b))} update={bulkUpdate}/>
+    {#key revision}<SmartLibrary {books} {info} {busy} {indexing} edit={modify} read={(b) => run(() => open(b))} update={bulkUpdate}/>{/key}
   {:else if mode === "notebook"}
-    <Notebook
+    {#key revision}<Notebook
       {books}
       {info}
       {busy}
@@ -678,9 +684,9 @@
         const b = books.find((x) => x.id === id);
         if (b) void run(() => open(b, m, true));
       }}
-    />
+    />{/key}
   {:else if mode === "stats"}
-    <Stats {books} {info}
+    {#key revision}<Stats {books} {info}
       items={books
         .filter((b) => b.total)
         .sort((a, b) => (b.seconds || 0) - (a.seconds || 0))
@@ -698,7 +704,7 @@
         const b = books.find((b) => b.id === id);
         if (b) void run(() => open(b));
       }}
-    />
+    />{/key}
   {:else}
     <div class="heading libraryHeading">
       <h1>
