@@ -392,7 +392,7 @@ try {
       await page.locator(".shelf").evaluate((el) => (el.scrollTop = 0));
       await page.waitForTimeout(160);
       if (process.env.BENTO)
-        await page.screenshot({ path: "docs/v0.9.3/" + name + width + ".png" });
+        await page.screenshot({ path: "docs/v0.9.4/" + name + width + ".png" });
       assert.ok(
         await page
           .locator(".shelf")
@@ -438,7 +438,7 @@ try {
       });
       if (process.env.BENTO)
         await page.screenshot({
-          path: "docs/v0.9.3/" + view + width + ".png",
+          path: "docs/v0.9.4/" + view + width + ".png",
           clip: { x: 0, y: 0, width, height: 150 },
         });
       assert.ok(aligned, "Cabecera desalineada a " + width);
@@ -470,7 +470,7 @@ try {
   await page.keyboard.press("Alt+ArrowDown");
   await page.waitForTimeout(230);
   if (process.env.BENTO)
-    await page.screenshot({ path: "docs/v0.9.3/filtro.png" });
+    await page.screenshot({ path: "docs/v0.9.4/filtro.png" });
   await page.keyboard.press("Escape");
   await menu.blur();
   await page.getByLabel("Libro siguiente").click();
@@ -577,7 +577,7 @@ try {
     "none",
   );
   if (process.env.BENTO)
-    await loadingCard.screenshot({ path: "docs/v0.9.3/estado.png" });
+    await loadingCard.screenshot({ path: "docs/v0.9.4/estado.png" });
   await loadingCard.waitFor({ state: "hidden" });
   console.log("OK cargador común sobre diálogo y cierre automático");
   await btn("Ver portada");
@@ -717,7 +717,7 @@ try {
   if (process.env.BENTO)
     await page
       .locator(".import-progress")
-      .screenshot({ path: "docs/v0.9.3/carga.png" });
+      .screenshot({ path: "docs/v0.9.4/carga.png" });
   if (process.env.FOLIO_PREVIEW)
     await page
       .locator(".import-progress")
@@ -806,7 +806,7 @@ try {
     await page.mouse.move(250, 10);
     await waitBars("1");
     if (process.env.BENTO)
-      await page.screenshot({ path: "docs/v0.9.3/barras-" + kind + ".png" });
+      await page.screenshot({ path: "docs/v0.9.4/barras-" + kind + ".png" });
     await area.hover();
     await waitBars("0");
     assert.deepEqual(await area.boundingBox(), bounds);
@@ -816,12 +816,12 @@ try {
       const paper = await area.locator("canvas").first().boundingBox();
       assert.ok(Math.abs(paper.y) < 1 && Math.abs(paper.height - bounds.height) < 1);
       if (process.env.BENTO)
-        await page.screenshot({ path: "docs/v0.9.3/pdf-completo.png" });
+        await page.screenshot({ path: "docs/v0.9.4/pdf-completo.png" });
       await page.keyboard.press("Shift");
     } else {
       assert.ok(await area.evaluate(el => parseFloat(getComputedStyle(el).paddingTop) <= 24));
       if (process.env.BENTO)
-        await page.screenshot({ path: "docs/v0.9.3/epub-completo.png" });
+        await page.screenshot({ path: "docs/v0.9.4/epub-completo.png" });
       await page.mouse.move(40, 170);
     }
     assert.ok(await page.locator("main.controlsIdle").count());
@@ -866,7 +866,7 @@ try {
   if (process.env.BENTO) {
     await page
       .locator(".readerBlock")
-      .screenshot({ path: "docs/v0.9.3/deslizadores.png" });
+      .screenshot({ path: "docs/v0.9.4/deslizadores.png" });
   }
   await page.setViewportSize({ width: 760, height: 540 });
   await page.waitForTimeout(320);
@@ -876,7 +876,7 @@ try {
       .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
   );
   if (process.env.BENTO)
-    await page.screenshot({ path: "docs/v0.9.3/lectura.png" });
+    await page.screenshot({ path: "docs/v0.9.4/lectura.png" });
   await page.setViewportSize({ width: 1160, height: 780 });
   await page.waitForTimeout(250);
   await page.waitForFunction(() =>
@@ -901,7 +901,7 @@ try {
   await click("Deslizar");
   await page.getByLabel("Duración del efecto").fill("500");
   if (process.env.BENTO)
-    await page.locator(".pageEffects").screenshot({path: "docs/v0.9.3/efectos.png"});
+    await page.locator(".pageEffects").screenshot({path: "docs/v0.9.4/efectos.png"});
   await click("Doble página");
   await checkPagedHeight();
   await page.waitForFunction(
@@ -950,6 +950,48 @@ try {
   await page.getByText("Primero").waitFor();
   console.log("OK rueda EPUB en una y dos páginas, efectos y cruce de capítulos");
   await click("Opciones de lectura");
+  await click("Hoja 3D");
+  await page.getByLabel("Duración del efecto").fill("600");
+  const studio = "Papel, perfiles y modo inmersivo";
+  await click(studio);
+  await click("Fibra");
+  await page.getByLabel("Ritmo de lectura").fill("180");
+  await page.getByLabel("Nombre del perfil de lectura").fill("Noche");
+  await click("Guardar perfil de lectura");
+  assert.match(await page.locator(".studio strong").innerText(), /capítulo/);
+  if (process.env.BENTO) {
+    await page.locator("nav.settings").evaluate(el => el.scrollTop = 0);
+    await page.locator("nav.settings").screenshot({path:"docs/v0.9.4/perfiles.png"});
+  }
+  await click("Lino");
+  await click("Aplicar Noche");
+  await page.locator(".stockOverlay[data-stock=fiber]").waitFor();
+  await click("Opciones de lectura");
+  await click(studio);
+  await click("Entrar en modo inmersivo");
+  await page.locator("main.immersive .focusLine").waitFor();
+  assert.ok(await page.evaluate(() => window.full));
+  await page.mouse.move(420, 380);
+  await page.mouse.wheel(0, -120);
+  await page.waitForFunction(() => document.querySelectorAll(".leafFold i").length === 20);
+  if (process.env.BENTO) {
+    await page.waitForTimeout(200);
+    await page.screenshot({path:"docs/v0.9.4/hoja.png"});
+  }
+  await page.locator(".leafScene").waitFor({ state: "detached" });
+  assert.equal(await epubView.evaluate(el => el.scrollLeft / el.clientWidth), last - 1);
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await epubWheel(120, last);
+  assert.equal(await page.locator(".leafScene").count(), 0);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !window.full);
+  await click("Opciones de lectura");
+  await click(studio);
+  await click("Eliminar Noche");
+  await click("Liso");
+  await click("‹ Opciones de lectura");
+  console.log("OK perfiles, papel, ritmo, inmersión y hoja 3D");
   await click("Giro");
   await click("Desplazamiento vertical");
   await click("Pantalla completa");
@@ -1069,6 +1111,33 @@ try {
   }
   await checkPdfFit();
   await checkReaderBars("pdf");
+  await click("Opciones de lectura");
+  await click("Hoja 3D");
+  await page.getByLabel("Duración del efecto").fill("600");
+  await click(studio);
+  await click("Pergamino");
+  await page.getByLabel("Línea de progreso").uncheck();
+  await click("Entrar en modo inmersivo");
+  await page.locator("main.immersive").waitFor();
+  assert.equal(await page.locator(".focusLine").count(),0);
+  await page.mouse.move(420, 380);
+  await page.mouse.wheel(0, 120);
+  await page.locator(".leafScene canvas").waitFor({state:"attached"});
+  await page.waitForFunction(() => document.querySelector("footer input").value === "2");
+  await page.mouse.wheel(0, -120);
+  await page.waitForFunction(() => document.querySelector("footer input").value === "1");
+  await page.locator(".leafScene").waitFor({state:"detached"});
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !window.full);
+  await click("Opciones de lectura");
+  await click(studio);
+  await click("Liso");
+  await page.getByLabel("Línea de progreso").check();
+  await click("‹ Opciones de lectura");
+  await click("Fundido");
+  await page.getByLabel("Duración del efecto").fill("100");
+  await click("Opciones de lectura");
+  console.log("OK giro PDF interrumpible, textura e inmersión sin línea");
   const pdfView = page.locator("article.pdf");
   async function wheelTo(delta, number) {
     await pdfView.hover();
@@ -1095,7 +1164,7 @@ try {
   await checkPdfFit();
   console.log("OK rueda PDF en ambos sentidos y límite inicial");
   if (process.env.BENTO)
-    await page.screenshot({ path: "docs/v0.9.3/pdf-ajustado.png" });
+    await page.screenshot({ path: "docs/v0.9.4/pdf-ajustado.png" });
   await page.setViewportSize({ width: 760, height: 540 });
   await checkPdfFit();
   await click("Lectura sin distracciones");
@@ -1229,7 +1298,7 @@ try {
   );
   await click("Limpiar filtros");
   if (process.env.BENTO)
-    await page.screenshot({ path: "docs/v0.9.3/cuaderno.png" });
+    await page.screenshot({ path: "docs/v0.9.4/cuaderno.png" });
   await cards.first().getByText("Vincular").click();
   await page.getByLabel("Buscar anotación").fill("Hola Folio");
   await page.locator(".candidate").first().click();
@@ -1240,7 +1309,7 @@ try {
   await btn("Gráfico de libros");
   await page.locator(".node").first().click();
   if (process.env.BENTO)
-    await page.screenshot({ path: "docs/v0.9.3/grafico.png" });
+    await page.screenshot({ path: "docs/v0.9.4/grafico.png" });
   await page.locator(".pair").first().click();
   if ((await cards.count()) !== 2) throw Error("Relación incorrecta");
   await click("Exportar a Obsidian");
@@ -1280,7 +1349,7 @@ try {
     .waitFor({ timeout: 30000 });
   assert.deepEqual(await page.evaluate(() => window.writes), [0, 1, 1]);
   if (process.env.BENTO)
-    await page.screenshot({ path: "docs/v0.9.3/indice.png" });
+    await page.screenshot({ path: "docs/v0.9.4/indice.png" });
   await panel.locator("summary").click();
   async function indexedPassage(query, bookId) {
     await page.getByRole("button", { name: /Solo texto completo/ }).click();
@@ -1292,7 +1361,7 @@ try {
       .first();
     await result.waitFor({ timeout: 20000 });
     if (process.env.BENTO && bookId === 0)
-      await page.screenshot({ path: "docs/v0.9.3/fragmento.png" });
+      await page.screenshot({ path: "docs/v0.9.4/fragmento.png" });
     await result.getByText("Abrir pasaje").click();
     await page.waitForFunction(
       (q) =>
@@ -1357,7 +1426,7 @@ try {
   await bentoTest("red");
   await page.setViewportSize({ width: 1320, height: 900 });
   await page.waitForTimeout(220);
-  if (process.env.BENTO) await page.screenshot({ path: "docs/v0.9.3/red.png" });
+  if (process.env.BENTO) await page.screenshot({ path: "docs/v0.9.4/red.png" });
   const zoom = page.locator(".zoom .graph-scale"),
     level = await zoom.textContent();
   assert.ok(
@@ -1410,7 +1479,7 @@ try {
   await btn("Sugerencias");
   await page.locator(".suggestions article").first().waitFor();
   if (process.env.BENTO)
-    await page.screenshot({ path: "docs/v0.9.3/sugerencias.png" });
+    await page.screenshot({ path: "docs/v0.9.4/sugerencias.png" });
   await page
     .locator(".suggestions article")
     .first()
@@ -1434,7 +1503,7 @@ try {
   await btn("Conceptos");
   await page.locator(".conceptNode").first().waitFor();
   if (process.env.BENTO)
-    await page.screenshot({ path: "docs/v0.9.3/conceptos.png" });
+    await page.screenshot({ path: "docs/v0.9.4/conceptos.png" });
   await page.locator('.authorNode[data-id="author:carl sagan"]').click();
   await page.locator(".relations .facet").click();
   assert.equal(await page.locator(".matches article").count(), 1);
@@ -1467,7 +1536,7 @@ try {
   );
   assert.equal(await hits.first().getAttribute("data-book"), "1");
   if (process.env.BENTO)
-    await page.screenshot({ path: "docs/v0.9.3/semantica.png" });
+    await page.screenshot({ path: "docs/v0.9.4/semantica.png" });
   await page.getByLabel("Libro de referencia").selectOption("2");
   await btn("Recomendar libros");
   await page.locator(".matches article").first().waitFor();

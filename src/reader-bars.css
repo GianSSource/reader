@@ -92,14 +92,17 @@ main > footer.readerBottom {
   font-size: 12px;
 }
 .readerBottom .percent {
+  top: 6px;
+  white-space: nowrap;
   right: 20px;
   opacity: 1;
   font-size: 12px;
 }
 .readerBottom progress {
   position: absolute;
-  right: 68px;
-  width: 15%;
+  right: 20px;
+  bottom: 9px;
+  width: 16%;
   height: 4px;
   background: var(--bar-stroke);
   overflow: hidden;

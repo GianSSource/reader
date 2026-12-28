@@ -68,13 +68,14 @@
     warmth = $state(Number(localStorage.warmth) || 0),
     margin = $state(Number(localStorage.readerMargin) || 36);
   const effects = [
+    { id: "curl", label: "Hoja 3D", icon: BookOpen },
     { id: "turn", label: "Giro", icon: BookOpen },
     { id: "slide", label: "Deslizar", icon: ArrowRightLeft },
     { id: "fade", label: "Fundido", icon: Layers },
     { id: "none", label: "Sin efecto", icon: Ban },
   ] as const;
   const preferences = $state({ epub: pagePreferences("epub"), pdf: pagePreferences("pdf") });
-  let animation: Animation | undefined;
+  let animation: {cancel: () => void} | undefined;
   let pairMode = $state(localStorage.pdfPair === "true");
 
   let pairSlots: HTMLElement[] = [];
@@ -419,6 +420,7 @@
     book.pos = pos;
     setScroll(Number(localStorage.getItem(scrollKey(pos)) || 0));
 
+    scrollFraction();
     repaint();
     // The library is refreshed on return to the shelf.
     await invoke("update", { ...book });
@@ -448,6 +450,7 @@
     }
     book = { ...b, title: info[b.id]?.title || b.title };
     await display(target?.pos ?? b.pos);
+    if (text) measureChapters(text);
     if (target) reveal(target);
     void invoke("reading_time", { id: b.id, seconds: 0 }).catch(
       (e) => (error = String(e)),
@@ -511,6 +514,9 @@
     buffer.reset();
     void pdf?.destroy();
     pdf = undefined;
+    clearTimeout(countTimer);
+    lengths = [];
+    immersive = false;
     text = undefined;
     panel = "";
     focus = false;
@@ -591,21 +597,29 @@
     remember();
     void run(async () => {
       if (!book) return;
-      if (within) {
-        turn(spread + n);
-        localStorage.setItem(scrollKey(book.pos), String(spread));
-      } else {
-        await display(next);
-        if (pdf && source === "wheel") {
-          setScroll(n < 0 ? view.scrollHeight : 0);
-        } else if (paged && !direct && n) {
-          turn(n < 0 ? spreads - 1 : 0);
+      const animate = n && !direct && !flowOrScroll();
+      const sheet = animate && pageMotion.effect === "curl" ? captureLeaf(view, n) : undefined;
+      animation = sheet;
+      try {
+        if (within) {
+          turn(spread + n);
           localStorage.setItem(scrollKey(book.pos), String(spread));
-        } else if ((strip || pair) && n) setScroll(0);
+        } else {
+          await display(next);
+          if (pdf && source === "wheel") {
+            setScroll(n < 0 ? view.scrollHeight : 0);
+          } else if (paged && !direct && n) {
+            turn(n < 0 ? spreads - 1 : 0);
+            localStorage.setItem(scrollKey(book.pos), String(spread));
+          } else if ((strip || pair) && n) setScroll(0);
+        }
+        await tick();
+        if (sheet) sheet.play(pageMotion.duration);
+        else if (animate) animation = animatePage(view, n, pageMotion.effect, pageMotion.duration);
+      } catch (err) {
+        sheet?.cancel();
+        throw err;
       }
-      await tick();
-      if (n && !direct && !flowOrScroll())
-        animation = animatePage(view, n, pageMotion.effect, pageMotion.duration);
     });
   }
   function flowOrScroll() {
@@ -949,6 +963,7 @@
         }, 300);
       }
     }
+    scrollFraction();
     remember();
   }
   let readerWidth = $state(0),
@@ -970,20 +985,19 @@
       if (paged) turn(spread);
     }, 220);
   }
-  function mode(value: string) {
+  function mode(value: string, scale = 1) {
     animation?.cancel();
     wheelTime = -Infinity;
     remember();
     if (pdf) {
-      zoom = 1;
-      fitWidth = value === "fit" && !pair && !flow;
-      if (value !== "fit") {
-        flow = value === "flow";
-        pairMode = value === "pair";
-        localStorage.pdfPair = pairMode;
-        localStorage.flow = flow;
-      }
+      zoom = scale;
+      fitWidth = value === "fit";
+      flow = value === "flow";
+      pairMode = value === "pair";
+      localStorage.pdfPair = pairMode;
+      localStorage.flow = flow;
     } else {
+      zoom = Number(localStorage.scale) || 1;
       layout = value;
       localStorage.epubMode = value;
     }
@@ -998,6 +1012,110 @@
       (pair ? "pair:" : paged ? layout + ":" : "scroll:") + book!.id + ":" + pos
     );
   }
+  import ReadingSetup from "./ReadingSetup.svelte";
+  import { captureLeaf } from "./pageCurl";
+  import "./immersive.css";
+  let texture = $state(localStorage.stock || "plain");
+  let strength = $state(Number(localStorage.stockStrength) || 35);
+  let pace = $state(Number(localStorage.folioPace) || 220);
+  let line = $state(localStorage.focusLine !== "false");
+  let immersive = $state(false);
+  let enteredFull = false;
+  $effect(() => {
+    localStorage.stock = texture;
+    localStorage.stockStrength = strength;
+    localStorage.folioPace = pace;
+    localStorage.focusLine = line;
+  });
+  async function immerse() {
+    enteredFull = !full;
+    if (!full) await fullscreen();
+    if (!full) return;
+    hideControls();
+    panel = "";
+    immersive = focus = true;
+  }
+  function exitFocus() {
+    if (immersive && enteredFull && full) void fullscreen();
+    immersive = focus = false;
+    enteredFull = false;
+  }
+  function snapshot() {
+    return {
+      font, leading, width, margin, warmth, theme, zoom, texture, strength, pace, line,
+      effect: pageMotion.effect, duration: pageMotion.duration,
+      layout: pdf ? flow ? "flow" : pair ? "pair" : fitWidth ? "fit" : "page" : layout,
+    };
+  }
+  function applyStyle(p: ReturnType<typeof snapshot>) {
+    if (busy) return;
+    if (!pdf) {
+      font = p.font;
+      leading = p.leading;
+      width = p.width;
+      margin = p.margin;
+      localStorage.scale = p.zoom;
+    }
+    setTheme(p.theme);
+    warmth = p.warmth;
+    texture = p.texture;
+    strength = p.strength;
+    pace = p.pace;
+    line = p.line;
+    pageMotion.effect = p.effect;
+    pageMotion.duration = p.duration;
+    mode(p.layout, p.zoom);
+  }
+
+  // Accumulate EPUB chapter lengths in small batches off the navigation path.
+  let lengths = $state.raw<number[]>([]);
+  let fraction = $state(0);
+  let countTimer = 0;
+  function measureChapters(source: ReturnType<typeof epub>) {
+    const sums = [0];
+    function batch() {
+      if (text !== source) return;
+      const start = performance.now();
+      do {
+        let words = 0;
+        try { words = source.words(sums.length - 1); } catch { /* malformed chapter */ }
+        sums.push(sums[sums.length - 1] + Math.max(1, words));
+      } while (sums.length <= source.chapters.length && performance.now() - start < 6);
+      if (sums.length <= source.chapters.length) countTimer = window.setTimeout(batch, 24);
+      else lengths = sums;
+    }
+    countTimer = window.setTimeout(batch, 80);
+  }
+  function scrollFraction() {
+    if (!view || paged || !book) return;
+    const slot = strip?.slots[book.pos];
+    const height = slot?.offsetHeight ?? view.scrollHeight;
+    fraction = Math.max(0, Math.min(1, localScroll() / Math.max(1, height - view.clientHeight)));
+  }
+  function durationLabel(words: number) {
+    const mins = Math.ceil(words / pace);
+    if (mins === 0) return "0 min";
+    return mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" :
+      mins <= 1 ? "< 1 min" : mins + " min";
+  }
+  const reading = $derived.by(() => {
+    if (!book) return { progress: 0, time: "", detail: "" };
+    const i = book.pos;
+    const start = paged ? spread / spreads : fraction;
+    const end = paged ? (spread + 1) / spreads : pdf ? 1 : fraction;
+    const progress = Math.min(1, (i + (pdf ? pairSlotsVisible : end)) / book.total);
+    if (!pdf && lengths.length !== book.total + 1)
+      return { progress, time: "Calculando…", detail: "Calculando…" };
+    const chapter = pdf ? 250 : lengths[i + 1] - lengths[i];
+    const remaining = pdf ? (book.total - i - start) * chapter :
+      lengths[book.total] - lengths[i] - start * chapter;
+    const time = (remaining > pace ? "≈ " : "") + durationLabel(remaining);
+    return {
+      progress: pdf ? progress : (lengths[i] + chapter * end) / lengths[book.total], time,
+      detail: pdf ? time + " de libro" :
+        durationLabel((1 - start) * chapter) + " de capítulo · " + time + " de libro",
+    };
+  });
   let controlsIdle = $state(true);
   function edgeControls(event: PointerEvent) {
     if (!book || focus || (event.buttons && event.pointerType === "mouse")) return;
@@ -1067,6 +1185,11 @@
     )
       return;
     if (e.target instanceof HTMLSelectElement) return;
+    if (immersive && (e.key === "Escape" || combo(e) === keys.full)) {
+      e.preventDefault();
+      exitFocus();
+      return;
+    }
     if (e.key === "Escape" && full) {
       void fullscreen();
       return;
@@ -1088,7 +1211,7 @@
   }}
 />
 <main
-  class={{ dark, focus, controlsIdle: !!book && controlsIdle, rounded: !full && !squareFrame }}
+  class={{ dark, focus, immersive, controlsIdle: !!book && controlsIdle, rounded: !full && !squareFrame }}
   data-theme={theme}
   style:--bg={theme === "custom" ? $palette.bg : null}
   style:--ink={theme === "custom" ? $palette.ink : null}
@@ -1205,7 +1328,7 @@
     {#if focus}<button
         class="restore"
         aria-label="Mostrar controles"
-        onclick={() => (focus = false)}
+        onclick={exitFocus}
       >
         <Minimize2 />
       </button>{/if}
@@ -1213,7 +1336,7 @@
       <nav
         class={{
           settings:
-            panel === "style" || panel === "theme" || panel === "options",
+            panel === "style" || panel === "theme" || panel === "options" || panel === "studio",
         }}
       >
         {#if panel === "access"}<ReaderTools
@@ -1233,8 +1356,14 @@
               <span {@attach (el) => thumbnail(el, { doc: pdf!, pos }).destroy}
               ></span>{pos + 1}
             </button>{/each}
+        {:else if panel === "studio"}
+          <ReadingSetup pdf={!!pdf} bind:texture bind:strength bind:pace bind:line
+            {snapshot} apply={applyStyle} {immerse} back={() => toggle("options")} estimate={reading.detail} />
         {:else if panel === "options"}
           <h3 class="readingTitle">Lectura</h3>
+          <button class="studioLink" onclick={() => toggle("studio")}>
+            <BookOpen size={16} /> Papel, perfiles y modo inmersivo <ChevronRight size={15} />
+          </button>
           <div class="layoutPicker" role="group" aria-label="Distribución">
             <button
               aria-pressed={pdf ? !pair && !flow : layout === "single"}
@@ -1269,7 +1398,7 @@
               >
                 Ajustar a la página
               </button>{/if}
-            <button disabled={busy} onclick={() => mode("fit")}>
+            <button disabled={busy} onclick={() => mode(pair ? "pair" : flow ? "flow" : "fit")}>
               {pair ? "Ajustar ambas páginas" : "Ajustar al ancho"}
             </button>{/if}
           <div class="readerBlock">
@@ -1611,6 +1740,13 @@
       bind:clientHeight={readerHeight}
       style:font-size={20 * zoom + "px"}
     ></article>
+    {#if texture !== "plain"}
+      <div aria-hidden="true" class="paperLayer stockOverlay" data-stock={texture} style:opacity={strength / 100}></div>
+    {/if}
+    {#if focus && line}
+      <div class="focusLine" role="progressbar" aria-label="Avance del libro"
+        aria-valuenow={Math.round(reading.progress * 100)}><i style:width={reading.progress * 100 + "%"}></i></div>
+    {/if}
     {#if auto}<div class="autoPause">
         <button
           onclick={() => (auto = false)}
@@ -1630,13 +1766,13 @@
     <footer class="readerBottom">
       <progress
         aria-label="Progreso de lectura"
-        value={book.pos + pairSlotsVisible}
-        max={book.total}
+        value={reading.progress}
+        max={1}
       ></progress>
       <span class="chapter">{current || book.kind.toUpperCase()}</span><span
-        class="percent"
+        class="percent" title={reading.detail}
       >
-        {Math.round(((book.pos + pairSlotsVisible) * 100) / book.total)}%
+        {reading.time} · {Math.round(reading.progress * 100)}%
       </span>
       <div class="readerPager">
         <button

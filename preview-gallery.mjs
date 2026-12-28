@@ -86,7 +86,7 @@ try {
     };
   });
   await page.goto(server.resolvedUrls.local[0]);
-  mkdirSync("docs/v0.9.3", { recursive: true });
+  mkdirSync("docs/v0.9.4", { recursive: true });
   const views = page.getByRole("button", { name: "Cambiar vista" });
   async function selectView(name) {
     await views.click();
@@ -112,7 +112,7 @@ try {
     assert.equal(await shelf.evaluate((el) => el.scrollTop), scrollTop);
     if (name === "lista") {
       await page.waitForTimeout(200);
-      await page.screenshot({path: "docs/v0.9.3/cabecera-fija.png"});
+      await page.screenshot({path: "docs/v0.9.4/cabecera-fija.png"});
     }
     await page.keyboard.press("Escape");
     await page.getByRole("button", {name:"Importar", exact: true}).click();
@@ -167,9 +167,9 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.waitForTimeout(420);
     console.log("OK rueda, sentido, inercia y movimiento reducido", name);
-    await page.screenshot({ path: "docs/v0.9.3/" + name + ".png" });
+    await page.screenshot({ path: "docs/v0.9.4/" + name + ".png" });
     await page.setViewportSize({ width: 760, height: 540 });
-    await page.waitForTimeout(300);await page.screenshot({path:"docs/v0.9.3/"+name+"-compact.png"})
+    await page.waitForTimeout(300);await page.screenshot({path:"docs/v0.9.4/"+name+"-compact.png"})
     assert.ok(
       await page
         .locator(".shelf")
@@ -199,7 +199,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     const firstCover = await page.locator(".grid .cover").first().boundingBox();
     const banner = await card.boundingBox();
     assert.ok(firstCover.y - banner.y - banner.height >= 16);
-    await page.screenshot({ path: "docs/v0.9.3/continuar-" + width + ".png" });
+    await page.screenshot({ path: "docs/v0.9.4/continuar-" + width + ".png" });
   }
   await page.setViewportSize({ width: 1160, height: 780 });
   async function testWheel(view) {
@@ -252,16 +252,16 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await previous.click();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.waitForTimeout(420);
-  await page.screenshot({path:"docs/v0.9.3/carrusel-lista.png"});
+  await page.screenshot({path:"docs/v0.9.4/carrusel-lista.png"});
   await testScroll("lista");
-  await page.screenshot({path: "docs/v0.9.3/lista.png"});
+  await page.screenshot({path: "docs/v0.9.4/lista.png"});
   await views.click();
   await page.waitForTimeout(200);
-  await page.screenshot({path:"docs/v0.9.3/vistas.png",clip: {x:834,y:32,width:326,height:268}});
+  await page.screenshot({path:"docs/v0.9.4/vistas.png",clip: {x:834,y:32,width:326,height:268}});
   await page.keyboard.press("Escape");
   await page.getByRole("button",{name:"Tema oscuro"}).click();
   await page.mouse.move(600, 90);
-  await page.screenshot({path:"docs/v0.9.3/lista-oscura.png"});
+  await page.screenshot({path:"docs/v0.9.4/lista-oscura.png"});
   await page.getByRole("button", {name: "Expandir barra lateral"}).click();
   await page.waitForTimeout(300);
   await testScroll("lista oscura con barra expandida");

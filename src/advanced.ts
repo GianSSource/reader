@@ -74,13 +74,13 @@ export async function deleteFont(family: string) {
   registered.delete(family);
 }
 
-export type PageEffect = "turn" | "slide" | "fade" | "none";
+export type PageEffect = "curl" | "turn" | "slide" | "fade" | "none";
 
 export function pagePreferences(format: "pdf" | "epub") {
   const name = localStorage.getItem(format + "PageEffect");
   const duration = Number(localStorage.getItem(format + "PageDuration"));
   const effect: PageEffect =
-    name === "slide" || name === "fade" || name === "none" || name === "turn"
+    name === "curl" || name === "slide" || name === "fade" || name === "none" || name === "turn"
       ? name
       : localStorage.turnAnimation === "false" ? "none" : format === "pdf" ? "fade" : "turn";
   return {

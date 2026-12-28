@@ -1,6 +1,14 @@
-# Folio 0.9.3
+# Folio 0.9.4
 
 Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
+
+## Lectura en 0.9.4
+
+En Opciones de lectura, elige Hoja 3D para ver el pliegue con sombras al pasar de página. Se respeta la preferencia de movimiento reducido. Los efectos se configuran por formato.
+
+En Papel, perfiles y modo inmersivo puedes guardar los ajustes actuales con un nombre, elegir una textura y calibrar el ritmo. El tiempo es aproximado. EPUB cuenta palabras localmente y estima la posición según la vista o el desplazamiento del capítulo. PDF utiliza 250 palabras por página. El ritmo inicial es de 220 palabras por minuto. Los perfiles se guardan localmente por usuario y formato.
+
+El modo inmersivo utiliza pantalla completa con una línea de progreso opcional. Pulsa Esc para regresar.
 
 ## Preparar una copia del repositorio
 
@@ -67,7 +75,7 @@ Al importar un libro, Folio lee sus metadatos locales. Al actualizar, vuelve a r
 
 La galería y la estantería adaptan el fondo a los colores de la portada. La galería muestra un extracto de la sinopsis cuando hay espacio.
 
-Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\0.9.3. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
+Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\0.9.4. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
 
 En Configuración puedes crear perfiles o restaurar una copia SQLite con un nombre nuevo. Folio se reinicia al cambiar de perfil. La biblioteca anterior queda en Principal. Las copias no incluyen libros, preferencias ni permisos de carpetas. Restaura solo copias de confianza.
 
@@ -77,7 +85,7 @@ Para sincronizar el progreso importa los mismos archivos en ambos equipos y elig
 
 Personaliza los colores de fondo, texto y paneles en Configuración. La estantería y las páginas PDF conservan su diseño.
 
-Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v0.9.3.
+Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v0.9.4.
 
 ## Uso general
 

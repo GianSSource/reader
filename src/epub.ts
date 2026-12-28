@@ -125,6 +125,14 @@ export function epub(bytes: Uint8Array) {
     cover,
     contents,
     chapters,
+    words(index: number) {
+      const body = xml(chapters[index]).querySelector("body");
+      if (!body) return 0;
+      const nodes = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      let count = 0;
+      while (nodes.nextNode()) count += nodes.currentNode.textContent?.match(/\S+/gu)?.length ?? 0;
+      return count;
+    },
     render(index: number, el: HTMLElement, images = true) {
       const key = chapters[index],
         doc = xml(key);
