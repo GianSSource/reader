@@ -159,8 +159,38 @@
   const recentIndex = $derived(Math.max(0, recents.findIndex((b) => b.id === recentId)));
   const recent = $derived(recents[recentIndex]);
 
+  let recentDirection = $state(0);
+  function recentWheel(node: HTMLElement) {
+    let last = -Infinity;
+    let distance = 0;
+    let turned = false;
+    function wheel(event: WheelEvent) {
+      if (busy || recents.length < 2 || event.defaultPrevented ||
+          event.ctrlKey || event.metaKey || event.altKey) return;
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 32
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? node.clientWidth : 1;
+      const delta = (Math.abs(event.deltaX) > Math.abs(event.deltaY)
+        ? event.deltaX : event.deltaY) * unit;
+      if (!delta) return;
+      event.preventDefault();
+      // Treat momentum as one gesture, but allow an immediate reversal.
+      if (event.timeStamp - last > 150 || delta * distance < 0) {
+        distance = 0;
+        turned = false;
+      }
+      last = event.timeStamp;
+      if (turned) return;
+      distance += delta;
+      if (Math.abs(distance) < 28) return;
+      turned = true;
+      moveRecent(Math.sign(distance));
+    }
+    node.addEventListener("wheel", wheel, { passive: false });
+    return () => node.removeEventListener("wheel", wheel);
+  }
   function moveRecent(delta: number) {
     if (busy || recents.length < 2) return;
+    recentDirection = Math.sign(delta);
     recentId = recents[(recentIndex + delta + recents.length) % recents.length].id;
   }
   function recentKey(event: KeyboardEvent) {
@@ -770,7 +800,13 @@
       </button>{/if}
     {#if !editing && message}<p>{message}</p>{/if}
     {#if ["grid", "list"].includes(layout) && mode === "all" && !query && !format && !category && !progress && recent}
-      <div class="readingCard" role="group" aria-roledescription="carrusel" aria-label="Continuar leyendo">
+      <div
+        class="readingCard"
+        role="group"
+        aria-roledescription="carrusel"
+        aria-label="Continuar leyendo"
+        {@attach recentWheel}
+      >
         {#if recents.length > 1}
           <button class="recentArrow" disabled={busy} aria-label="Libro anterior"
             onkeydown={recentKey} onclick={() => moveRecent(-1)}>
@@ -779,6 +815,7 @@
         {/if}
         <button
           class="readingSlide"
+          style:--direction={recentDirection}
           disabled={busy}
           title={title(recent)}
           onkeydown={recentKey}
@@ -1252,10 +1289,27 @@
     .readingSlide:hover .jacket { transform: rotate(0); }
   }
   @keyframes recentEnter {
-    from { opacity: .4; translate: 0 4px; }
+    from {
+      opacity: 0;
+      translate: calc(var(--direction) * var(--travel)) 0;
+      scale: var(--start-scale, 1);
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .readingInfo, .jacket { animation: recentEnter 180ms ease-out; }
+    .jacket {
+      --travel: 24px;
+      --start-scale: .96;
+      animation: recentEnter 340ms cubic-bezier(.2,.75,.2,1) both;
+    }
+    .readingInfo {
+      --travel: 34px;
+      animation: recentEnter 360ms cubic-bezier(.2,.75,.2,1) 24ms both;
+    }
   }
   @container (max-width: 600px) {
     .resumeAction { display: none; }

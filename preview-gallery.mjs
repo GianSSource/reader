@@ -160,7 +160,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   assert.equal(await card.locator("progress").evaluate(el => el.value), 0.35);
   for (const width of [1160, 760]) {
     await page.setViewportSize({ width, height: 780 });
-    await page.waitForTimeout(280);
+    await page.waitForTimeout(420);
     assert.ok(await card.evaluate(el => el.scrollWidth <= el.clientWidth));
     const firstCover = await page.locator(".grid .cover").first().boundingBox();
     const banner = await card.boundingBox();
@@ -168,6 +168,33 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     await page.screenshot({ path: "docs/v0.9.3/continuar-" + width + ".png" });
   }
   await page.setViewportSize({ width: 1160, height: 780 });
+  async function testWheel(view) {
+    const count = card.locator(".recentCount");
+    await card.hover();
+    await page.mouse.wheel(0, 120);
+    await page.waitForFunction(() => document.querySelector(".recentCount")?.innerText === "2 / 10");
+    const motion = await card.locator(".readingInfo").evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.animationName !== "none", style.getPropertyValue("--direction").trim()];
+    });
+    assert.deepEqual(motion, [true, "1"]);
+    assert.equal(await count.innerText(), "2 / 10");
+    await page.mouse.wheel(0, -120);
+    await page.waitForFunction(() => document.querySelector(".recentCount")?.innerText === "1 / 10");
+    await card.evaluate(el => {
+      for (const deltaX of [10, 20, 40, 20, 15, 5]) {
+        el.dispatchEvent(new WheelEvent("wheel", {deltaX, cancelable: true}));
+      }
+    });
+    assert.equal(await count.innerText(), "2 / 10");
+    await card.dispatchEvent("wheel", {deltaY: -1, deltaMode: 1});
+    assert.equal(await count.innerText(), "1 / 10");
+    await card.dispatchEvent("wheel", { deltaY: 120, ctrlKey: true });
+    assert.equal(await count.innerText(), "1 / 10");
+    assert.equal(await page.locator(".shelf").evaluate(el => el.scrollTop), 0);
+    console.log("OK rueda del carrusel", view);
+  }
+  await testWheel("cuadrícula");
   const previous = card.getByRole("button", {name: "Libro anterior"});
   const next = card.getByRole("button", {name: "Libro siguiente"});
   await previous.click();
@@ -184,7 +211,13 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   assert.match(await card.innerText(), /La casa de las aves/);
   await previous.press("ArrowLeft");
   assert.match(await card.innerText(), /El atlas de las mareas/);
-  await page.waitForTimeout(350);
+  await testWheel("lista");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await next.click();
+  assert.equal(await card.locator(".readingInfo").evaluate(el => getComputedStyle(el).animationName), "none");
+  await previous.click();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.waitForTimeout(420);
   await page.screenshot({path:"docs/v0.9.3/carrusel-lista.png"});
   await testScroll("lista");
   await page.screenshot({path: "docs/v0.9.3/lista.png"});
