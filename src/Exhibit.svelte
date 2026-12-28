@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bookWheel } from "./bookWheel";
   import { picture, resolveCover } from "./cache";
   import {
     ArrowLeft,
@@ -66,12 +67,15 @@
     "#31507b",
     "#762e2e",
   ];
-  function choose(b: Book) {
+  let direction = $state(0);
+  const exhibitWheel = bookWheel(() => !busy && books.length > 1, turn);
+  function choose(b: Book, delta: number) {
+    direction = Math.sign(delta);
     selected = b.id;
     sessionStorage.folioSelection = String(b.id);
   }
   function turn(delta: number) {
-    choose(books[(index + delta + books.length) % books.length]);
+    choose(books[(index + delta + books.length) % books.length], delta);
   }
   function keys(e: KeyboardEvent) {
     if (
@@ -212,6 +216,8 @@
   aria-label={cinema ? "Estantería" : "Galería de libros"}
   class={{ exhibit: true, cinema }}
   style:--tone={tone}
+  style:--direction={direction}
+  {@attach exhibitWheel}
   bind:clientWidth={width}
   ontouchstart={(e) => (startX = e.touches[0].clientX)}
   ontouchend={(e) => {
@@ -235,7 +241,7 @@
             style:--offset={item.offset}
             style:--sign={Math.sign(item.offset)}
             style:--base={palette[item.book.id % palette.length]}
-            onclick={() => choose(item.book)}
+            onclick={() => choose(item.book, item.offset)}
           >
             {#if info[item.book.id]?.cover}<img
                 {@attach picture(info[item.book.id].cover)}
@@ -250,17 +256,19 @@
     </div>
     <div class="film-caption">
       <div class="arrows">{@render arrows()}</div>
-      <button
-        class="film-title"
-        disabled={busy}
-        title={title(current)}
-        onclick={() => read(current)}
-      >
-        {title(current)}
-      </button>
-      <div class="director">
-        {details?.author || details?.category || current.kind}
-      </div>
+      {#key current.id}
+        <button
+          class="film-title"
+          disabled={busy}
+          title={title(current)}
+          onclick={() => read(current)}
+        >
+          {title(current)}
+        </button>
+        <div class="director">
+          {details?.author || details?.category || current.kind}
+        </div>
+      {/key}
       <button class="play" disabled={busy} onclick={() => read(current)}>
         {current.total ? "Continuar · " + pct + " %" : "Empezar a leer"}
       </button>
@@ -274,23 +282,25 @@
         <span>{current.total ? "En lectura" : "Por descubrir"}</span>
         <div class="arrows">{@render arrows()}</div>
       </div>
-      <div class="legend">
-        <div class="kicker">
-          {details?.series
-            ? [details.series, details.volume].filter(Boolean).join(" · ")
-            : details?.category || current.kind.toUpperCase()}
+      {#key current.id}
+        <div class="legend">
+          <div class="kicker">
+            {details?.series
+              ? [details.series, details.volume].filter(Boolean).join(" · ")
+              : details?.category || current.kind.toUpperCase()}
+          </div>
+          <h2 title={title(current)} class={{ long: title(current).length > 25 }}>
+            {title(current)}
+          </h2>
+          {#if details?.author}<p>{details.author}</p>{/if}
+          {#if details?.summary}<div class="synopsis" title={details.summary}>
+              {details.summary}
+            </div>{/if}
+          <button class="read-link" disabled={busy} onclick={() => read(current)}>
+            {current.total ? "Continuar leyendo" : "Empezar a leer"}
+          </button>
         </div>
-        <h2 title={title(current)} class={{ long: title(current).length > 25 }}>
-          {title(current)}
-        </h2>
-        {#if details?.author}<p>{details.author}</p>{/if}
-        {#if details?.summary}<div class="synopsis" title={details.summary}>
-            {details.summary}
-          </div>{/if}
-        <button class="read-link" disabled={busy} onclick={() => read(current)}>
-          {current.total ? "Continuar leyendo" : "Empezar a leer"}
-        </button>
-      </div>
+      {/key}
       <div class="plinth">
         {#key current.id}{@render cover()}{/key}
       </div>
@@ -299,7 +309,7 @@
           <button
             aria-label={"Seleccionar " + title(b)}
             class={{ chosen: current.id === b.id }}
-            onclick={() => choose(b)}
+            onclick={() => choose(b, books.indexOf(b) - index)}
           ></button>
         {/each}
       </div>
@@ -483,13 +493,6 @@
     filter: drop-shadow(7px 18px 13px #151b254f);
     transition: transform 0.28s;
   }
-  .plinth .volume {
-    transform: rotateY(-12deg) rotateZ(2deg);
-    animation: reveal 0.36s ease-out;
-  }
-  .plinth .volume:hover {
-    transform: rotateY(-3deg) translateY(-5px);
-  }
   .volume img {
     display: block;
     width: auto;
@@ -637,7 +640,6 @@
   }
   .projector .volume {
     transform: rotate(-5deg);
-    animation: reveal 0.35s ease;
   }
   .projector .volume:hover {
     transform: rotate(0deg) scale(1.04);
@@ -736,12 +738,6 @@
   .exhibit .play {
     font-size: 10px;
     margin-top: 7px;
-  }
-  @keyframes reveal {
-    from {
-      opacity: 0.25;
-      translate: 0 9px;
-    }
   }
   @container (max-width:710px) {
     .facts {
@@ -907,16 +903,9 @@
   }
   .plinth .volume {
     transform: rotateY(-14deg) rotateZ(1deg);
-    animation: unveil 0.5s ease-out;
   }
   .plinth .volume:hover {
     transform: rotateY(-3deg) translateY(-6px);
-  }
-  @keyframes unveil {
-    from {
-      opacity: 0.3;
-      transform: translateX(15px) rotateY(-36deg);
-    }
   }
   .exhibit .volume img {
     filter: drop-shadow(2px 0 0 #f7eacd) drop-shadow(3px 1px 0 #c3b49c)
@@ -931,7 +920,7 @@
     box-shadow: 0 9px 14px #0008;
     transition:
       translate 0.3s,
-      transform 0.4s,
+      transform 340ms cubic-bezier(.2,.75,.2,1),
       filter 0.3s;
   }
   .rack .spine:hover {

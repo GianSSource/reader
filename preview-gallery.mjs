@@ -98,7 +98,7 @@ try {
     const positions = () => controls.evaluateAll((items) => items.map((el) => el.getBoundingClientRect().top));
     const before = await positions();
     assert.equal(before.length, 4);
-    await shelf.hover();
+    await shelf.locator(".libraryHeading h1").hover();
     await page.mouse.wheel(0, 160);
     await page.waitForFunction(() => document.querySelector(".shelf").scrollTop > 0);
     const scrollTop = await shelf.evaluate((el) => {
@@ -133,6 +133,40 @@ try {
     await page.waitForTimeout(580);
 await page.waitForFunction(()=>document.querySelector(".volume img")?.naturalWidth>0)
 if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1);
+    const viewer = page.locator(".exhibit");
+    const activeTitle = viewer.locator(".volume img");
+    const first = await activeTitle.getAttribute("alt");
+    await viewer.hover();
+    await page.mouse.wheel(0, 120);
+    await page.waitForFunction(title => document.querySelector(".volume img")?.alt !== title, first);
+    const second = await activeTitle.getAttribute("alt");
+    assert.equal(second, "La casa de las aves");
+    for (const selector of [".volume", ".legend, .film-title"]) {
+      const motion = await viewer.locator(selector).evaluate(el => {
+        const style = getComputedStyle(el);
+        return [style.animationName, style.getPropertyValue("--direction").trim()];
+      });
+      assert.deepEqual(motion, ["folioBookEnter", "1"]);
+    }
+    await page.mouse.wheel(0, -120);
+    await page.waitForFunction(title => document.querySelector(".volume img")?.alt === title, first);
+    assert.equal(await viewer.evaluate(el => el.style.getPropertyValue("--direction")), "-1");
+    await viewer.dispatchEvent("wheel", { deltaY: 120, ctrlKey: true });
+    assert.equal(await activeTitle.getAttribute("alt"), first);
+    await page.waitForTimeout(200);
+    await viewer.evaluate(el => {
+      for (const deltaX of [-10, -24, -65, -42, -12])
+        el.dispatchEvent(new WheelEvent("wheel", {deltaX, cancelable: true}));
+    });
+    assert.equal(await activeTitle.getAttribute("alt"), "La noche de los faros");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await viewer.dispatchEvent("wheel", {deltaY: 1, deltaMode: 1});
+    assert.equal(await activeTitle.getAttribute("alt"), first);
+    assert.equal(await viewer.locator(".volume").evaluate(el => getComputedStyle(el).animationName), "none");
+    assert.equal(await page.locator(".shelf").evaluate(el => el.scrollTop), 0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.waitForTimeout(420);
+    console.log("OK rueda, sentido, inercia y movimiento reducido", name);
     await page.screenshot({ path: "docs/v0.9.3/" + name + ".png" });
     await page.setViewportSize({ width: 760, height: 540 });
     await page.waitForTimeout(300);await page.screenshot({path:"docs/v0.9.3/"+name+"-compact.png"})
