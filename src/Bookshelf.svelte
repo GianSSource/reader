@@ -30,6 +30,8 @@
     }
   }
   import SmartLibrary from "./SmartLibrary.svelte";
+  import AudioShelf from "./AudioShelf.svelte";
+  import { Headphones } from "lucide-svelte";
   import Home from "./Home.svelte";
   import BookSheet from "./BookSheet.svelte";
   import "./folio96.css";
@@ -365,7 +367,7 @@
   }
   let searching = $state(false);
   function startSearch() {
-    if (["profile", "prefs", "history", "stats", "notebook", "smart", "home"].includes(mode))
+    if (["profile", "prefs", "history", "stats", "notebook", "smart", "home", "audio"].includes(mode))
       switchTo("all");
   }
   let compact = $state(localStorage.folioSidebar !== "expanded");
@@ -388,6 +390,7 @@
     { id: "home", label: "Inicio", icon: House },
     { id: "all", label: "Biblioteca", icon: Library },
     { id: "smart", label: "Biblioteca inteligente", icon: LibraryBig },
+    { id: "audio", label: "Audiolibros", icon: Headphones },
     { id: "fav", label: "Favoritos", icon: Heart },
     { id: "offline", label: "Sin conexión", icon: HardDrive },
     { id: "notebook", label: "Cuaderno", icon: NotebookPen },
@@ -642,11 +645,13 @@
     shelf: true,
     showroom:
       ["gallery", "cinema", "flow3d"].includes(layout) &&
-      !["notebook", "stats", "history", "prefs", "profile", "smart", "home"].includes(mode),
+      !["notebook", "stats", "history", "prefs", "profile", "smart", "home", "audio"].includes(mode),
     theater: layout === "cinema" || layout === "flow3d",
   }}
 >
-  {#if mode === "home"}
+  {#if mode === "audio"}
+    <AudioShelf/>
+  {:else if mode === "home"}
     <Home {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>
   {:else if mode === "history" || mode === "prefs" || mode === "profile"}
     {#key mode}<Dashboard

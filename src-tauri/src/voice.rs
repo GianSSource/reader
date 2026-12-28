@@ -17,6 +17,7 @@ pub fn speaker() -> Speaker {
         }
         let engine: windows::core::Result<ISpeechVoice> =
             CoCreateInstance(&SpVoice, None, CLSCTX_INPROC_SERVER);
+        let default_voice = engine.as_ref().ok().and_then(|v| v.Voice().ok());
         let mut paused = false;
         while let Ok((op, text, idx, rate, reply)) = rx.recv() {
             let answer = (|| -> Answer {
@@ -42,6 +43,8 @@ pub fn speaker() -> Speaker {
                             if idx >= 0 {
                                 let token = voices.Item(idx).map_err(err)?;
                                 v.putref_Voice(&token).map_err(err)?;
+                            } else if let Some(token) = &default_voice {
+                                v.putref_Voice(token).map_err(err)?;
                             }
                             v.SetRate(rate.clamp(-6, 6)).map_err(err)?;
                             v.Speak(&BSTR::from(text.as_str()), SpeechVoiceSpeakFlags(19))

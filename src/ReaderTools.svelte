@@ -31,6 +31,10 @@
     sourcePage = $state(-1),
     previous = $state(""),
     selection = $state("");
+  import { rangeFill } from "./slider";
+  let voices = $state<string[]>([]),
+    voice = $state(Number(localStorage.voiceIndex ?? -1)),
+    rate = $state(Number(localStorage.rate || 0));
   let defining = $state(false);
   async function define() {
     const value = word.trim();
@@ -50,6 +54,9 @@
     }
   }
   onMount(() => {
+    void speech("list")
+      .then((list) => (voices = list || []))
+      .catch((e) => (message = String(e)));
     if (initial) {
       word = initial.trim().split(/\s+/)[0];
       selection = initial;
@@ -113,6 +120,33 @@
     <Square />
   </button>
 </div>
+<details class="localVoice">
+  <summary>Voz y velocidad</summary>
+  <label>
+    Voz local<select
+      bind:value={voice}
+      onchange={(e) => (localStorage.voiceIndex = e.currentTarget.value)}
+    >
+      <option value={-1}>Predeterminada</option>
+      {#each voices as name, i}<option value={i}>{name}</option>{/each}
+    </select>
+  </label>
+  <label>
+    Velocidad · {rate}<input
+      type="range"
+      min="-6"
+      max="6"
+      bind:value={rate}
+      {@attach rangeFill(rate)}
+      oninput={(e) => (localStorage.rate = e.currentTarget.value)}
+    />
+  </label>
+  <button
+    onclick={() => say("speak", "Esta es la voz que escucharás en Folio.")}
+  >
+    Probar voz
+  </button>
+</details>
 {#if doc}
   <button disabled={working} onclick={extract}>
     <ScanText />{working
@@ -160,3 +194,20 @@
   </ol>
   <small>Wikcionario · Kaikki.org · CC BY-SA 4.0</small>
 {/if}
+
+<style>
+  .localVoice summary {
+    cursor: pointer;
+    padding: 8px 0;
+  }
+  .localVoice label {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .localVoice select,
+  .localVoice input {
+    min-width: 0;
+    width: 100%;
+  }
+</style>

@@ -1,6 +1,14 @@
-# Folio 0.9.6
+# Folio 0.9.7
 
 Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
+
+## Audiolibros y voz en 0.9.7
+
+En Audiolibros pulsa Añadir audio para elegir uno o varios archivos MP3, M4A, M4B, WAV, FLAC u OGG sin protección. La reproducción depende de los códecs de WebView2. Cada archivo es una entrada independiente. El reproductor lee fragmentos de hasta 2 MiB desde la ruta original y necesita acceso al NAS si el archivo está allí.
+
+El reproductor permite buscar, avanzar o retroceder 15 segundos, cambiar la velocidad entre 0,5× y 2× y programar una pausa. Al salir de la sección se detiene el audio. El progreso se guarda por perfil, separado de las estadísticas de lectura. Retirar un audiolibro borra su referencia y su progreso de escucha, conservando el archivo.
+
+En un EPUB o PDF abre Voz, diccionario y OCR y despliega Voz y velocidad. Puedes probar las voces de Windows antes de leer una selección, página o capítulo. Los cambios se aplican al iniciar otra lectura en voz alta.
 
 ## Inicio y fichas en 0.9.6
 
@@ -93,7 +101,7 @@ Al importar un libro, Folio lee sus metadatos locales. Al actualizar, vuelve a r
 
 La galería y la estantería adaptan el fondo a los colores de la portada. La galería muestra un extracto de la sinopsis cuando hay espacio.
 
-Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\0.9.6. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
+Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\0.9.7. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
 
 En Configuración puedes crear perfiles o restaurar una copia SQLite con un nombre nuevo. Folio se reinicia al cambiar de perfil. La biblioteca anterior queda en Principal. Las copias no incluyen libros, preferencias ni permisos de carpetas. Restaura solo copias de confianza.
 
@@ -103,7 +111,7 @@ Para sincronizar el progreso importa los mismos archivos en ambos equipos y elig
 
 Personaliza los colores de fondo, texto y paneles en Configuración. La estantería y las páginas PDF conservan su diseño.
 
-Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v0.9.6.
+Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v0.9.7.
 
 ## Uso general
 

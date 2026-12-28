@@ -1,6 +1,6 @@
 {
   "productName": "Folio",
-  "version": "0.9.6",
+  "version": "0.9.7",
   "identifier": "app.gian.folio",
   "build": {
     "frontendDist": "../dist"
@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "csp": "script-src 'self' 'wasm-unsafe-eval'; default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost blob: data:; font-src 'self' data: blob:"
+      "csp": "script-src 'self' 'wasm-unsafe-eval'; default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; media-src 'self' http://folioaudio.localhost https://folioaudio.localhost; img-src 'self' blob: data:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost blob: data:; font-src 'self' data: blob:"
     }
   },
   "bundle": {
