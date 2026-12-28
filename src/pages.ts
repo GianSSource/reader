@@ -8,9 +8,10 @@ export async function pageImage(
   {
     thumb = false,
     height = Infinity,
-  }: { thumb?: boolean; height?: number } = {},
+    silent = false,
+  }: { thumb?: boolean; height?: number; silent?: boolean } = {},
 ) {
-  const done = beginLoading(
+  const done = silent ? undefined : beginLoading(
     thumb ? "Cargando miniaturas…" : "Cargando página…",
   );
   try {
@@ -41,7 +42,7 @@ export async function pageImage(
     }
     return canvas;
   } finally {
-    done();
+    done?.();
   }
 }
 export function thumbnail(
@@ -131,4 +132,77 @@ export async function continuousPages(
       io.disconnect();
     },
   };
+}
+
+// Keep only the current spread and its neighbors, including in-flight renders.
+export class PageBuffer {
+  private pages = new Map<number, Promise<HTMLElement>>();
+  private timer = 0;
+  private revision = 0;
+  private geometry = "";
+
+  reset() {
+    clearTimeout(this.timer);
+    this.revision++;
+    this.pages.clear();
+  }
+
+  async render(
+    doc: PDFDocumentProxy,
+    pos: number,
+    width: number,
+    height: number,
+    spread: number,
+    backwards: boolean,
+  ) {
+    clearTimeout(this.timer);
+    const revision = ++this.revision;
+    // One buffer per open document. A zoom or resize invalidates every sheet.
+    const geometry = [width, height, devicePixelRatio, spread].join(":");
+    if (geometry !== this.geometry) this.pages.clear();
+    this.geometry = geometry;
+    for (const n of this.pages.keys()) {
+      if (n < pos - spread || n >= pos + 2 * spread) this.pages.delete(n);
+    }
+    const get = (n: number) => {
+      const existing = this.pages.get(n);
+      if (existing) return existing;
+      const task = pageImage(doc, n, width, { height, silent: true });
+      this.pages.set(n, task);
+      task.catch(() => {
+        if (this.pages.get(n) === task) this.pages.delete(n);
+      });
+      return task;
+    };
+    const count = Math.min(spread, doc.numPages - pos);
+    const visible = await Promise.all(
+      Array.from({ length: count }, (_, i) => get(pos + i)),
+    );
+    if (revision !== this.revision) return visible;
+
+    // Avoid speculative work on large zoomed canvases (~64 MiB for three spreads).
+    const pixels = visible.reduce((sum, node) => {
+      const canvas = node instanceof HTMLCanvasElement ? node : node.querySelector("canvas")!;
+      return sum + canvas.width * canvas.height;
+    }, 0);
+    if (pixels * 12 > 64 * 1024 * 1024) {
+      this.pages.clear();
+      return visible;
+    }
+    const next = backwards ? pos - spread : pos + spread;
+    if (next >= 0 && next < doc.numPages) {
+      this.timer = window.setTimeout(async () => {
+        for (let n = next; n < Math.min(next + spread, doc.numPages); n++) {
+          if (revision !== this.revision) return;
+          try {
+            await get(n);
+          } catch {
+            // A foreground request will retry and report any persistent error.
+            return;
+          }
+        }
+      }, 40);
+    }
+    return visible;
+  }
 }

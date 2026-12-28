@@ -167,26 +167,7 @@
     frame = requestAnimationFrame(advance);
     return () => cancelAnimationFrame(frame);
   });
-  async function renderPair(
-    doc: PDFDocumentProxy,
-    pos: number,
-    width: number,
-    height: number,
-  ) {
-    const pages = [pos];
-    if (pos + 1 < doc.numPages) pages.push(pos + 1);
-    const slots = await Promise.all(
-      pages.map(async (n) => {
-        const slot = document.createElement("div");
-        slot.className = "slot";
-        slot.dataset.index = String(n);
-        slot.append(await pageImage(doc, n, width, { height }));
-        return slot;
-      }),
-    );
-    pairSlots = slots;
-    view.append(...slots);
-  }
+  const buffer = new PageBuffer();
 
   import WindowBar from "./WindowBar.svelte";
   import ReaderTools from "./ReaderTools.svelte";
@@ -369,9 +350,7 @@
     pos = Math.max(0, Math.min(book.total - 1, pos));
     await tick();
     if (!book) return;
-    clear();
-    view.scrollLeft = 0;
-    view.scrollTop = 0;
+    if (!pdf || flow) clear();
     if (pdf) {
       renderedWidth = view.clientWidth;
       renderedHeight = view.clientHeight;
@@ -388,17 +367,28 @@
           parseFloat(style.paddingTop) -
           parseFloat(style.paddingBottom),
       );
-      if (pair) {
-        const column = (width - parseFloat(style.columnGap)) / 2;
-        await renderPair(pdf, pos, column * zoom, height * zoom);
-      } else if (flow) {
+      if (flow) {
+        buffer.reset();
         strip = await continuousPages(pdf, view, pos, width * zoom, repaint);
       } else {
-        view.append(
-          await pageImage(pdf, pos, width * zoom, {
-            height: fitWidth ? Infinity : height * zoom,
-          }),
+        const column = pair ? (width - parseFloat(style.columnGap)) / 2 : width;
+        const sheets = await buffer.render(
+          pdf, pos, column * zoom, fitWidth ? Infinity : height * zoom,
+          pair ? 2 : 1, pos < book.pos,
         );
+        clear();
+        if (pair) {
+          pairSlots = sheets.map((sheet, i) => {
+            const slot = document.createElement("div");
+            slot.className = "slot";
+            slot.dataset.index = String(pos + i);
+            slot.append(sheet);
+            return slot;
+          });
+          view.append(...pairSlots);
+        } else {
+          view.append(...sheets);
+        }
       }
     } else {
       const body = document.createElement("div");
@@ -412,11 +402,13 @@
           ),
         );
     }
+    view.scrollLeft = 0;
     book.pos = pos;
     setScroll(Number(localStorage.getItem(scrollKey(pos)) || 0));
 
     repaint();
-    await save(book);
+    // The library is refreshed on return to the shelf.
+    await invoke("update", { ...book });
   }
   let fromNotebook = $state(false);
   async function open(b: Book, target?: Mark | Hit, notebook = false) {
@@ -500,6 +492,7 @@
     status = "";
     searching = false;
     marks = [];
+    buffer.reset();
     void pdf?.destroy();
     pdf = undefined;
     text = undefined;
@@ -583,13 +576,17 @@
     remember();
     const effect = animated && !direct && !flowOrScroll();
     void run(() =>
-      flip(n, effect, async () => {
+      flip(n, effect && !pdf, async () => {
         if (!book) return;
         if (within) {
           turn(spread + n);
           localStorage.setItem(scrollKey(book.pos), String(spread));
         } else {
           await display(next);
+          // Animate the incoming page without blocking the next turn.
+          if (pdf && effect && n && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            view.animate([{ opacity: 0.86 }, { opacity: 1 }], { duration: 100 });
+          }
           if (source === "wheel") {
             setScroll(n < 0 ? view.scrollHeight : 0);
           } else if (paged && !direct && n) {
@@ -784,7 +781,7 @@
       if (token === generation) searching = false;
     }
   }
-  import { pageImage, continuousPages, thumbnail } from "./pages";
+  import { PageBuffer, continuousPages, thumbnail } from "./pages";
   let layout = $state(localStorage.epubMode || "scroll"),
     flow = $state(localStorage.flow === "true"),
     fitWidth = $state(false),
@@ -948,7 +945,7 @@
     readerHeight = $state(0);
   let renderedWidth = 0,
     renderedHeight = 0;
-  // The reader also changes size when the controls are hidden or restored.
+  // Redraw only when the reading area itself changes size.
   $effect(() => {
     if (!pdf || !book || busy || draft || !readerWidth || !readerHeight) return;
     if (readerWidth === renderedWidth && readerHeight === renderedHeight)

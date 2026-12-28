@@ -6,13 +6,15 @@ main:has(> .readerTop) {
 main:has(> .readerTop):has(> article.pdf) {
   background: linear-gradient(#78878224, #78878224), var(--bg);
 }
-/* Superponer las barras evita redibujar el PDF al ocultarlas. */
-main:has(> article.pdf) {
+/* Las barras flotan sin alterar la paginación de EPUB ni el tamaño del PDF. */
+main:has(> article) {
   position: relative;
 }
-main:has(> article.pdf) > article.pdf {
+main > article {
   position: absolute;
   inset: 0;
+}
+main:has(> article) > article.pdf {
   padding: 0;
   background: transparent;
 }
@@ -131,13 +133,13 @@ main > footer.readerBottom {
 .readerTotal {
   opacity: 0.7;
 }
-main:has(> article.pdf) > :is(.readerTop, .readerBottom) {
+main:has(> article) > :is(.readerTop, .readerBottom) {
   z-index: 1;
 }
-main:has(> article.pdf) > footer.readerBottom {
+main:has(> article) > footer.readerBottom {
   margin-top: auto;
 }
-main > .chrome-bar:has(~ article.pdf) {
+main > .chrome-bar:has(~ article) {
   z-index: 1;
   transition: opacity 220ms ease;
 }
@@ -152,7 +154,7 @@ main.controlsIdle:not(
       .readerBottom input:focus
     )
   )
-  > :is(.readerTop, .readerBottom, .chrome-bar:has(~ article.pdf)) {
+  > :is(.readerTop, .readerBottom, .chrome-bar:has(~ article)) {
   opacity: 0;
   pointer-events: none;
   translate: 0 var(--offset, -7px);
@@ -173,7 +175,7 @@ main.controlsIdle > footer.readerBottom {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  main > :is(.readerTop, .readerBottom, .chrome-bar:has(~ article.pdf)) {
+  main > :is(.readerTop, .readerBottom, .chrome-bar:has(~ article)) {
     transition: none;
   }
 }

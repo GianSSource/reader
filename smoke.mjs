@@ -803,16 +803,20 @@ try {
       await page.screenshot({ path: "docs/v0.9.3/barras-" + kind + ".png" });
     await waitBars("0");
     assert.deepEqual(await area.boundingBox(), bounds);
+    assert.equal(bounds.y, 0);
+    assert.equal(bounds.height, page.viewportSize().height);
     if (kind === "pdf") {
-      assert.equal(bounds.y, 0);
-      assert.equal(bounds.height, page.viewportSize().height);
       const paper = await area.locator("canvas").first().boundingBox();
       assert.ok(Math.abs(paper.y) < 1 && Math.abs(paper.height - bounds.height) < 1);
       if (process.env.BENTO)
         await page.screenshot({ path: "docs/v0.9.3/pdf-completo.png" });
       await page.keyboard.press("Shift");
+    } else {
+      assert.ok(await area.evaluate(el => parseFloat(getComputedStyle(el).paddingTop) <= 24));
+      if (process.env.BENTO)
+        await page.screenshot({ path: "docs/v0.9.3/epub-completo.png" });
+      await page.mouse.move(40, 80);
     }
-    else await page.mouse.move(40, 80);
     await waitBars("1");
     assert.deepEqual(await area.boundingBox(), bounds);
     console.log("OK barras automáticas sin salto", kind);
@@ -877,7 +881,14 @@ try {
   await page.locator("article").evaluate((el) => (el.scrollTop = 0));
   await click("Opciones de lectura");
   await page.getByLabel("Avanzar", { exact: true }).press("PageDown");
+  async function checkPagedHeight() {
+    await page.waitForFunction(() => {
+      const prose = document.querySelector("article.paged .prose");
+      return prose && prose.clientHeight === innerHeight;
+    });
+  }
   await click("Doble página");
+  await checkPagedHeight();
   await page.waitForFunction(
     () => document.querySelector("article.double .prose") !== null,
   );
@@ -889,6 +900,7 @@ try {
   await page.waitForFunction(() => !document.documentElement.dataset.leaf);
   await click("Restablecer atajos");
   await click("Una página");
+  await checkPagedHeight();
   await click("Opciones de lectura");
   await click("Desplazamiento vertical");
   await click("Pantalla completa");
@@ -1009,11 +1021,13 @@ try {
   const pdfView = page.locator("article.pdf");
   async function wheelTo(delta, number) {
     await pdfView.hover();
+    const started = performance.now();
     await page.mouse.wheel(0, delta);
     await page.waitForFunction((n) => {
       const input = document.querySelector("footer input");
       return !input.disabled && input.valueAsNumber === n;
     }, number);
+    console.log("RUEDA ms", number, Math.round(performance.now() - started));
   }
   await pdfView.hover();
   await page.mouse.wheel(0, -120);
@@ -1021,8 +1035,11 @@ try {
   await pdfView.dispatchEvent("wheel", { deltaY: 120, ctrlKey: true });
   await pdfView.dispatchEvent("wheel", { deltaY: 1 });
   assert.equal(await page.locator("footer input").inputValue(), "1");
+  const originalCanvas = await pdfView.locator("canvas").elementHandle();
   await wheelTo(120, 2);
   await wheelTo(-120, 1);
+  assert.ok(await originalCanvas.evaluate(el => el.isConnected));
+  await originalCanvas.dispose();
   await checkPdfFit();
   console.log("OK rueda PDF en ambos sentidos y límite inicial");
   if (process.env.BENTO)

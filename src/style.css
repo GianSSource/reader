@@ -322,8 +322,9 @@ article img {
 article pre {
   white-space: pre-wrap;
 }
-main > article:not(.pdf) {
-  padding-block: 7vh;
+main > article:not(.pdf, .paged),
+main > article.paged .prose {
+  padding-block: clamp(12px, 2vh, 24px);
 }
 main[data-theme="paper"] {
   --bg: #f6f2e6;
@@ -768,7 +769,6 @@ main > section.shelf {
 }
 
 main > article.pdf {
-  position: relative;
   overflow-anchor: none;
   min-height: 0;
   min-width: 0;
@@ -792,13 +792,11 @@ main > article.paged:not(.pdf) {
   padding: 0;
   overflow: hidden;
   min-height: 0;
-  position: relative;
 }
 .paged .prose {
   box-sizing: border-box;
   height: 100%;
   width: 100%;
-  padding-block: 32px;
   column-count: 1;
   column-gap: 0;
   column-fill: auto;
