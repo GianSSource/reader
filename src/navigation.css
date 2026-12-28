@@ -17,7 +17,8 @@ main:has(.shelf) aside.rail.compact {
 }
 main aside.rail ~ section.shelf {
   margin-left: 208px;
-  padding-inline: clamp(15px, 2vw, 36px);
+  --shelf-inset: clamp(15px, 2vw, 36px);
+  padding-inline: var(--shelf-inset);
 }
 main aside.rail.compact ~ section.shelf {
   margin-left: 66px;

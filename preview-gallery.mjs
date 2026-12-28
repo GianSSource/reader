@@ -92,12 +92,37 @@ try {
     await views.click();
     await page.getByRole("menuitemradio", { name, exact: true }).click();
   }
-  async function testScroll() {
+  async function testScroll(name) {
     const shelf = page.locator(".shelf");
+    const controls = shelf.locator(".libraryHeading h1, .filters, .viewTrigger, .plus");
+    const positions = () => controls.evaluateAll((items) => items.map((el) => el.getBoundingClientRect().top));
+    const before = await positions();
+    assert.equal(before.length, 4);
     await shelf.hover();
     await page.mouse.wheel(0, 160);
     await page.waitForFunction(() => document.querySelector(".shelf").scrollTop > 0);
+    const scrollTop = await shelf.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    });
+    assert.ok(scrollTop > 0);
+    assert.deepEqual(await positions(), before);
+    await views.click();
+    await page.getByRole("menuitemradio", {name: "Lista"}).waitFor();
+    assert.equal(await shelf.evaluate((el) => el.scrollTop), scrollTop);
+    if (name === "lista") {
+      await page.waitForTimeout(200);
+      await page.screenshot({path: "docs/v0.9.3/cabecera-fija.png"});
+    }
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", {name:"Importar", exact: true}).click();
+    await page.getByRole("button", {name:"Importar carpeta"}).click({trial:true});
+    await page.keyboard.press("Escape");
+    await page.getByLabel("Formato", {exact:true}).click({trial:true});
+    assert.deepEqual(await positions(), before);
+    assert.equal(await shelf.evaluate((el) => el.scrollTop), scrollTop);
     await shelf.evaluate((el) => (el.scrollTop = 0));
+    console.log("OK cabecera fija y menús", name);
   }
   for (const [label, name] of [
     ["Galería", "galeria"],
@@ -116,12 +141,14 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
         .locator(".shelf")
         .evaluate((x) => x.scrollWidth <= x.clientWidth),
     );
-    if (label === "Galería") await testScroll();
+    await testScroll(name);
     await page.setViewportSize({ width: 1160, height: 780 });
   }
+  await selectView("Cuadrícula");
+  await testScroll("cuadricula");
   await selectView("Lista");
   await page.locator(".rows .card").first().waitFor();
-  await testScroll();
+  await testScroll("lista");
   await page.screenshot({path: "docs/v0.9.3/lista.png"});
   await views.click();
   await page.waitForTimeout(200);
@@ -130,6 +157,9 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await page.getByRole("button",{name:"Tema oscuro"}).click();
   await page.mouse.move(600, 90);
   await page.screenshot({path:"docs/v0.9.3/lista-oscura.png"});
+  await page.getByRole("button", {name: "Expandir barra lateral"}).click();
+  await page.waitForTimeout(300);
+  await testScroll("lista oscura con barra expandida");
   await selectView("Estantería");
   await page.reload();
   await page.locator(".cinema").waitFor();

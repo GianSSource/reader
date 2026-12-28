@@ -1,8 +1,22 @@
 /* Biblioteca: el título y las acciones reservan el mismo ancho. */
+main > section.shelf:has(> .heading.libraryHeading) {
+  isolation: isolate;
+  padding-top: 0;
+}
+/* Evita que la cabecera tape los libros al navegar con el teclado. */
+.shelf > .libraryHeading ~ button,
+.shelf > .libraryHeading ~ * button {
+  scroll-margin-top: 74px;
+}
 main .shelf .libraryHeading {
   container: library / inline-size;
+  position: sticky;
+  top: 0;
+  z-index: 1;
   gap: 10px;
-  margin: 10px 0 18px;
+  margin-inline: calc(-1 * var(--shelf-inset));
+  padding: 18px var(--shelf-inset);
+  background: var(--library-surface, var(--bg)) fixed;
 }
 main .shelf .libraryHeading h1,
 .libraryHeading .viewActions {

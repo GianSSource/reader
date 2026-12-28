@@ -979,11 +979,12 @@
   }
 
   :global(main:has(.showroom)) {
-    background: linear-gradient(135deg, #99a8ba, #626e80 55%, #3f4959);
+    --library-surface: linear-gradient(135deg, #99a8ba, #626e80 55%, #3f4959);
+    background: var(--library-surface);
     color: #fff;
   }
   :global(main:has(.showroom.theater)) {
-    background: #1d1d1e;
+    --library-surface: #1d1d1e;
   }
   :global(main:has(.showroom) .rail) {
     background: #26303f47;
@@ -1004,7 +1005,7 @@
     background: #171d2944;
   }
   :global(main) > section.shelf.showroom {
-    padding-inline: clamp(16px, 2.5vw, 52px);
+    --shelf-inset: clamp(16px, 2.5vw, 52px);
     padding-bottom: 30px;
   }
   .showroom .heading h1 {
