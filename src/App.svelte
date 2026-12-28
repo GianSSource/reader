@@ -348,6 +348,7 @@
   async function display(pos: number) {
     if (!book) return;
     pos = Math.max(0, Math.min(book.total - 1, pos));
+    if (pos !== book.pos) hideControls();
     await tick();
     if (!book) return;
     if (!pdf || flow) clear();
@@ -412,6 +413,7 @@
   }
   let fromNotebook = $state(false);
   async function open(b: Book, target?: Mark | Hit, notebook = false) {
+    controlsIdle = true;
     fromNotebook = notebook || !!target;
     const data = new Uint8Array(
       await invoke<ArrayBuffer>("read_book", { id: b.id }),
@@ -573,6 +575,7 @@
     if (pair && !direct && n)
       next = n < 0 ? Math.max(0, book.pos - 2) : book.pos + 2;
     if (!within && (next < 0 || next >= book.total)) return;
+    if (n) hideControls();
     remember();
     const effect = animated && !direct && !flowOrScroll();
     void run(() =>
@@ -986,19 +989,21 @@
       (pair ? "pair:" : paged ? layout + ":" : "scroll:") + book!.id + ":" + pos
     );
   }
-  let controlsIdle = $state(false);
-  let hideTimer: number;
-  function revealControls() {
-    clearTimeout(hideTimer);
-    controlsIdle = false;
-    if (book && !focus && !panel && !draft && !busy) {
-      hideTimer = window.setTimeout(() => (controlsIdle = true), 2800);
-    }
+  let controlsIdle = $state(true);
+  function edgeControls(event: PointerEvent) {
+    if (!book || focus || (event.buttons && event.pointerType === "mouse")) return;
+    const y = event.clientY;
+    const bottom = window.innerHeight - y;
+    // Keep a path from the activation strip to the floating controls.
+    if (y <= 28 || bottom <= 28) controlsIdle = false;
+    else if (y > 100 && bottom > 84) controlsIdle = true;
   }
-  $effect(() => {
-    revealControls();
-    return () => clearTimeout(hideTimer);
-  });
+  function hideControls() {
+    controlsIdle = true;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest(".readerBottom, .readerTop"))
+      active.blur();
+  }
   watchLoading(() =>
     busy
       ? "Cargando…"
@@ -1014,20 +1019,17 @@
   );
 </script>
 
+<svelte:document onpointerleave={() => (controlsIdle = true)} />
 <svelte:window
   onresize={reflow}
-  onpointermove={() => {
-    if (book) revealControls();
-  }}
-  onpointerdown={() => {
-    if (book) revealControls();
-  }}
+  onpointermove={edgeControls}
+  onpointerdown={edgeControls}
+  onblur={() => (controlsIdle = true)}
   onpointerup={(e) => {
     if (view?.contains(e.target as Node)) capture();
   }}
   onkeydown={(e) => {
     if (!book || busy) return;
-    revealControls();
     if (
       auto &&
       !(
@@ -1077,7 +1079,7 @@
   }}
 />
 <main
-  class={{ dark, focus, controlsIdle, rounded: !full && !squareFrame }}
+  class={{ dark, focus, controlsIdle: !!book && controlsIdle, rounded: !full && !squareFrame }}
   data-theme={theme}
   style:--bg={theme === "custom" ? $palette.bg : null}
   style:--ink={theme === "custom" ? $palette.ink : null}

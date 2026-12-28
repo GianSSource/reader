@@ -154,6 +154,20 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     await page.setViewportSize({ width: 1160, height: 780 });
   }
   await selectView("Cuadrícula");
+  const card = page.locator(".readingCard");
+  await card.locator("img").waitFor();
+  assert.match(await card.innerText(), /Capítulo 7 de 20/);
+  assert.equal(await card.locator("progress").evaluate(el => el.value), 0.35);
+  for (const width of [1160, 760]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.waitForTimeout(280);
+    assert.ok(await card.evaluate(el => el.scrollWidth <= el.clientWidth));
+    const firstCover = await page.locator(".grid .cover").first().boundingBox();
+    const banner = await card.boundingBox();
+    assert.ok(firstCover.y - banner.y - banner.height >= 16);
+    await page.screenshot({ path: "docs/v0.9.3/continuar-" + width + ".png" });
+  }
+  await page.setViewportSize({ width: 1160, height: 780 });
   await testScroll("cuadricula");
   await selectView("Lista");
   await page.locator(".rows .card").first().waitFor();

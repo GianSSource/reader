@@ -756,22 +756,50 @@
       </button>{/if}
     {#if !editing && message}<p>{message}</p>{/if}
     {#if ["grid", "list"].includes(layout) && mode === "all" && !query && !format && !category && !progress && recent}
-      <button
-        class="continue"
-        disabled={busy}
-        onclick={() => run(() => open(recent!))}
-      >
-        {#if info[recent.id]?.cover}<img
-            {@attach picture(info[recent.id].cover)}
-            alt=""
-          />{:else}<BookOpen />{/if}
-        <span>
-          <small>Continuar leyendo</small><b>{title(recent)}</b>{author(
-            recent,
-          )}<progress max="1" value={ratio(recent)}></progress>
-        </span>
-        <span>{Math.round(ratio(recent) * 100)}%</span>
-      </button>
+      {#if layout === "grid"}
+        <button
+          class="readingCard"
+          disabled={busy}
+          title={title(recent)}
+          onclick={() => run(() => open(recent!))}
+        >
+          <span class="jacket">
+            {#if info[recent.id]?.cover}
+              <img {@attach picture(info[recent.id].cover)} alt="" />
+            {:else}
+              <BookOpen size={30} />
+            {/if}
+          </span>
+          <span class="readingInfo">
+            <small>Continuar leyendo <em>{recent.kind.toUpperCase()}</em></small>
+            <strong>{title(recent)}</strong>
+            {#if author(recent)}<span class="byline">{author(recent)}</span>{/if}
+            <span class="readingPosition">
+              {recent.kind === "pdf" ? "Página" : "Capítulo"} {recent.pos + 1} de {recent.total}
+              <b>{Math.round(ratio(recent) * 100)}%</b>
+            </span>
+            <progress aria-label="Progreso de lectura" max="1" value={ratio(recent)}></progress>
+          </span>
+          <span class="resumeAction"><BookOpen size={17} />Retomar</span>
+        </button>
+      {:else}
+        <button
+          class="continue"
+          disabled={busy}
+          onclick={() => run(() => open(recent!))}
+        >
+          {#if info[recent.id]?.cover}<img
+              {@attach picture(info[recent.id].cover)}
+              alt=""
+            />{:else}<BookOpen />{/if}
+          <span>
+            <small>Continuar leyendo</small><b>{title(recent)}</b>{author(
+              recent,
+            )}<progress max="1" value={ratio(recent)}></progress>
+          </span>
+          <span>{Math.round(ratio(recent) * 100)}%</span>
+        </button>
+      {/if}
     {/if}
     {#if shown.length && ["gallery", "cinema"].includes(layout)}<Exhibit
         books={shown}
@@ -1059,5 +1087,128 @@
   }
   .showroom .empty {
     color: white;
+  }
+  .readingCard {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: 100%;
+    margin-block: 8px 22px;
+    display: flex;
+    align-items: center;
+    gap: clamp(18px, 2.6vw, 42px);
+    padding: 18px clamp(20px, 3vw, 48px);
+    text-align: left;
+    color: #fffaf2;
+    background: radial-gradient(ellipse at 100% 0%, #43547a, transparent 64%),
+      linear-gradient(110deg, #151b2b, #273551);
+    border: 1px solid #879aba38;
+    border-radius: 17px;
+    box-shadow: 0 7px 18px -10px #11182e55;
+    container-type: inline-size;
+  }
+  .readingCard::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: repeating-radial-gradient(ellipse 32% 150% at 86% 139%,
+      transparent 0 12px, #eed9b523 12px 13px);
+    mask-image: linear-gradient(90deg, transparent 46%, black);
+  }
+  .jacket {
+    display: grid;
+    place-items: center;
+    background: #344461;
+    color: #eed7ae;
+    width: 84px;
+    aspect-ratio: 2/3;
+    flex: none;
+    overflow: hidden;
+    border-radius: 3px 7px 7px 3px;
+    box-shadow: 2px 1px #efdfc4, 5px 6px 15px #03091c88;
+    transform: rotate(-4deg);
+    transition: transform 180ms ease;
+  }
+  .jacket img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    min-height: 0;
+  }
+  .readingInfo {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    gap: 4px;
+  }
+  .readingInfo small {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 600 10px "Segoe UI";
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #f4d7ac;
+  }
+  .readingInfo em {
+    padding: 1px 5px;
+    font: 600 10px "Segoe UI";
+    letter-spacing: .06em;
+    border: 1px solid #ffffff4d;
+    border-radius: 4px;
+    color: #e1e7fa;
+  }
+  .readingInfo .byline, .readingInfo strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .readingInfo strong {
+    font: 500 clamp(22px, 3cqi, 32px)/1.2 Georgia;
+  }
+  .readingInfo .byline {
+    color: #d5def0;
+    font-size: 14px;
+  }
+  .readingPosition, .readingInfo progress {
+    width: min(100%, 460px);
+  }
+  .readingPosition {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    margin-top: 9px;
+  }
+  .readingPosition b { color: #f4d7ac; }
+  .readingInfo progress {
+    appearance: none;
+    height: 4px;
+    margin: 2px 0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .readingInfo progress::-webkit-progress-bar { background: #ffffff30; }
+  .readingInfo progress::-webkit-progress-value { background: #f4d7ac; }
+  .resumeAction {
+    margin-left: auto;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #1c2941;
+    background: #f7ebd9;
+    padding: 11px 18px;
+    font: 600 14px "Segoe UI";
+  }
+  .readingCard:hover .resumeAction { background: white; }
+  @media (prefers-reduced-motion: no-preference) {
+    .readingCard:hover .jacket { transform: rotate(0); }
+  }
+  @container (max-width: 520px) {
+    .resumeAction { display: none; }
+    .jacket { width: 70px; }
   }
 </style>

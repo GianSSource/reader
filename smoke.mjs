@@ -524,7 +524,12 @@ try {
   await page.getByLabel("Buscar título o autor", { exact: true }).fill("Luna");
   assert.equal(await cover.count(), 1);
   await page.getByLabel("Buscar título o autor", { exact: true }).fill("");
-  const btn = (name) => page.getByRole("button", { name, exact: true }).click();
+  const btn = async (name) => {
+    const button = page.getByRole("button", { name, exact: true });
+    if (await page.locator("main > .readerTop").getByRole("button", { name, exact: true }).count())
+      await page.mouse.move(200, 8);
+    await button.click();
+  };
   await chooseView("Lista");
   assert.equal(await page.locator(".rows .card").count(), 2);
   await page.getByLabel("Formato", { exact: true }).selectOption("pdf");
@@ -782,8 +787,7 @@ try {
   await cover.first().click();
   await page.getByText("Primero").waitFor();
   assert.equal(await page.locator("article script").count(), 0);
-  const click = async (name) =>
-    page.getByRole("button", { name, exact: true }).click();
+  const click = btn;
   async function checkReaderBars(kind) {
     const area = page.locator("main > article");
     await area.hover();
@@ -798,9 +802,12 @@ try {
           ),
         opacity,
       );
+    await waitBars("0");
+    await page.mouse.move(250, 10);
     await waitBars("1");
     if (process.env.BENTO)
       await page.screenshot({ path: "docs/v0.9.3/barras-" + kind + ".png" });
+    await area.hover();
     await waitBars("0");
     assert.deepEqual(await area.boundingBox(), bounds);
     assert.equal(bounds.y, 0);
@@ -815,9 +822,13 @@ try {
       assert.ok(await area.evaluate(el => parseFloat(getComputedStyle(el).paddingTop) <= 24));
       if (process.env.BENTO)
         await page.screenshot({ path: "docs/v0.9.3/epub-completo.png" });
-      await page.mouse.move(40, 80);
+      await page.mouse.move(40, 170);
     }
+    assert.ok(await page.locator("main.controlsIdle").count());
+    await page.mouse.move(250, page.viewportSize().height - 8);
     await waitBars("1");
+    await area.hover();
+    await waitBars("0");
     assert.deepEqual(await area.boundingBox(), bounds);
     console.log("OK barras automáticas sin salto", kind);
   }
@@ -893,6 +904,7 @@ try {
     () => document.querySelector("article.double .prose") !== null,
   );
   await page.keyboard.press("PageDown");
+  assert.equal(await page.locator("main.controlsIdle").count(), 1);
   await page.waitForFunction(
     () => document.querySelector("article").scrollLeft > 0,
   );
@@ -930,7 +942,7 @@ try {
   await click("Añadir marcador");
   await click("Guardar marcador");
   await click("Anotaciones");
-  await page.getByLabel("Tipografía").click();
+  await click("Tipografía");
   await page.getByLabel("Márgenes", { exact: true }).fill("52");
   await page
     .locator("nav input[type=file]")
@@ -943,9 +955,9 @@ try {
   await page.getByText("Fuente retirada.").waitFor();
   await page.locator("select").selectOption("Cambria");
   console.log("OK márgenes, fuente local, luz cálida y avance automático");
-  await page.getByLabel("Índice").click();
+  await click("Índice");
   await page.getByRole("button", { name: "Destino" }).click();
-  await page.getByLabel("Lectura sin distracciones").click();
+  await click("Lectura sin distracciones");
   assert.equal(await page.locator(".chrome-bar").isVisible(), false);
   await page.getByLabel("Mostrar controles").click();
   assert.equal(
@@ -1027,6 +1039,7 @@ try {
       const input = document.querySelector("footer input");
       return !input.disabled && input.valueAsNumber === n;
     }, number);
+    assert.equal(await page.locator("main.controlsIdle").count(), 1);
     console.log("RUEDA ms", number, Math.round(performance.now() - started));
   }
   await pdfView.hover();
