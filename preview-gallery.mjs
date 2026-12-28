@@ -141,7 +141,16 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
         .locator(".shelf")
         .evaluate((x) => x.scrollWidth <= x.clientWidth),
     );
+    const exhibit = page.locator(".exhibit");
+    const rect = await exhibit.boundingBox();
+    const cover = await exhibit.locator(".volume img").boundingBox();
+    assert.ok(cover && cover.width > 100 && cover.height > 150);
+    assert.ok(rect.y + rect.height <= page.viewportSize().height);
+    assert.ok(rect.y + rect.height >= page.viewportSize().height - 16);
+    // Simular contenido adicional para probar la cabecera fija.
+    await exhibit.evaluate(el => el.style.minHeight = "700px");
     await testScroll(name);
+    await exhibit.evaluate(el => el.style.removeProperty("min-height"));
     await page.setViewportSize({ width: 1160, height: 780 });
   }
   await selectView("Cuadrícula");

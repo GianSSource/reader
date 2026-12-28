@@ -803,7 +803,15 @@ try {
       await page.screenshot({ path: "docs/v0.9.3/barras-" + kind + ".png" });
     await waitBars("0");
     assert.deepEqual(await area.boundingBox(), bounds);
-    if (kind === "pdf") await page.keyboard.press("Shift");
+    if (kind === "pdf") {
+      assert.equal(bounds.y, 0);
+      assert.equal(bounds.height, page.viewportSize().height);
+      const paper = await area.locator("canvas").first().boundingBox();
+      assert.ok(Math.abs(paper.y) < 1 && Math.abs(paper.height - bounds.height) < 1);
+      if (process.env.BENTO)
+        await page.screenshot({ path: "docs/v0.9.3/pdf-completo.png" });
+      await page.keyboard.press("Shift");
+    }
     else await page.mouse.move(40, 80);
     await waitBars("1");
     assert.deepEqual(await area.boundingBox(), bounds);
@@ -959,9 +967,11 @@ try {
       const reader = document.querySelector("article.pdf");
       const pages = reader.querySelectorAll(".sheet");
       if (pages.length !== count) return false;
-      // The test pages are portrait and height-limited.
+      // The 300 × 400 test pages can also be width-limited in a spread.
+      const gap = count > 1 ? parseFloat(getComputedStyle(reader).columnGap) : 0;
+      const height = Math.min(reader.clientHeight, (reader.clientWidth - gap) / count * 4 / 3);
       return [...pages].every(
-        (sheet) => Math.abs(sheet.clientHeight + 40 - reader.clientHeight) <= 1,
+        (sheet) => Math.abs(sheet.clientHeight - height) <= 1,
       );
     }, count);
     const geometry = await page.locator("article.pdf").evaluate((reader) => {
@@ -1035,7 +1045,7 @@ try {
   await page.waitForFunction(() => {
     const el = document.querySelector("article.pdf");
     return (
-      el.scrollWidth === el.clientWidth && el.scrollHeight > el.clientHeight * 2
+      el.scrollWidth === el.clientWidth && el.scrollHeight > el.clientHeight * 1.5
     );
   });
   await page.locator("article.pdf").hover();

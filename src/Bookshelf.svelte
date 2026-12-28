@@ -1005,8 +1005,18 @@
     background: #171d2944;
   }
   :global(main) > section.shelf.showroom {
-    --shelf-inset: clamp(16px, 2.5vw, 52px);
-    padding-bottom: 30px;
+    --shelf-inset: clamp(10px, 1.2vw, 22px);
+    padding-bottom: 12px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .showroom > :global(*) {
+    flex-shrink: 0;
+  }
+  .showroom > .heading.libraryHeading {
+    padding-block: 10px;
   }
   .showroom .heading h1 {
     font: 500 clamp(18px, 2.5cqi, 20px) "Segoe UI";

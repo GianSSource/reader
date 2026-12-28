@@ -223,7 +223,7 @@
     <div class="film-top">
       <span>FOLIO &nbsp; / &nbsp; {current.kind.toUpperCase()}</span>
     </div>
-    <div class="rack">
+    <div class="rack" style:--count={count}>
       {#each neighbors as item (item.book.id)}
         {#if item.offset === 0}
           <div class="projector">{@render cover()}</div>
@@ -343,7 +343,8 @@
     isolation: isolate;
     color: #fff;
     display: flex;
-    min-height: clamp(455px, calc(100vh - 252px), 850px);
+    flex: 1 0 auto;
+    min-height: 400px;
     overflow: hidden;
     background: linear-gradient(142deg, #9aa9b9 0%, #738294 40%, #404c5e 85%);
     box-shadow: 0 18px 45px -20px #18212b7a;
@@ -367,19 +368,19 @@
     flex: 1;
     display: flex;
     align-items: center;
-    padding: 90px 0 80px 5%;
+    padding: clamp(60px, 9vh, 92px) 0 clamp(50px, 8vh, 80px) 4%;
     background: linear-gradient(90deg, #27334548, transparent 75%);
   }
   .folio-index,
   .steps {
     position: absolute;
-    left: 6.8%;
+    left: 5.3%;
     display: flex;
     align-items: center;
   }
   .folio-index {
     right: 5%;
-    top: 7%;
+    top: 4%;
     gap: 16px;
     font-size: 13px;
     font-weight: 600;
@@ -455,7 +456,7 @@
   }
   .plinth {
     position: absolute;
-    inset: 17% 1% 10% 55%;
+    inset: max(62px, 11%) 2% 7% 52%;
     display: grid;
     place-items: center;
     perspective: 1300px;
@@ -604,19 +605,22 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 3.1% 4.5%;
+    padding: 14px 3%;
     font-size: 10px;
     color: #e6e2de;
   }
   .film-bottom {
-    padding-block: 1% 2%;
+    padding-block: 6px 10px;
   }
   .rack {
     position: relative;
-    height: clamp(245px, 40vh, 510px);
+    flex: 1;
+    min-height: 185px;
+    margin-block: 14px 8px;
+    container-type: size;
     perspective: 1150px;
-    --stride: clamp(37px, 4.9cqi, 76px);
-    --book: clamp(165px, 23cqi, 345px);
+    --stride: calc((49cqi - var(--book) * 0.57) / (var(--count) + 0.4));
+    --book: clamp(135px, 67cqh, 30cqi);
   }
   .projector,
   .exhibit .spine {

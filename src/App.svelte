@@ -902,7 +902,7 @@
   }
   function localScroll() {
     return strip && book
-      ? view.scrollTop - strip.slots[book.pos].offsetTop + 20
+      ? view.scrollTop - strip.slots[book.pos].offsetTop
       : view.scrollTop;
   }
   function setScroll(n: number) {
@@ -911,7 +911,7 @@
       turn(n);
       return;
     }
-    view.scrollTop = strip ? strip.slots[book.pos].offsetTop - 20 + n : n;
+    view.scrollTop = strip ? strip.slots[book.pos].offsetTop + n : n;
   }
   function turn(n: number) {
     if (!view || !view.clientWidth) return;
