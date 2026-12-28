@@ -8,6 +8,7 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 mod corners;
+mod smart;
 mod fulltext;
 mod nas;
 mod online;
@@ -438,6 +439,8 @@ fn main() {
             nas::offline,
             nas::relink,
             nas::audit_library,
+            smart::compare_books,
+            smart::batch_catalog,
             load_cover,
             corners::square_frame,
             online::open_library,

@@ -28,6 +28,7 @@
     info,
     busy,
     cinema,
+    flow3d,
     read,
     edit,
     remove,
@@ -37,6 +38,7 @@
     info: Record<number, Details>;
     busy: boolean;
     cinema: boolean;
+    flow3d: boolean;
     read: (b: Book) => void;
     edit: (b: Book) => void;
     remove: (b: Book) => void;
@@ -213,8 +215,8 @@
 {/snippet}
 <div
   role="group"
-  aria-label={cinema ? "Estantería" : "Galería de libros"}
-  class={{ exhibit: true, cinema }}
+  aria-label={flow3d ? "Cover Flow 3D" : cinema ? "Estantería" : "Galería de libros"}
+  class={{ exhibit: true, cinema, flow3d }}
   style:--tone={tone}
   style:--direction={direction}
   {@attach exhibitWheel}
@@ -225,7 +227,40 @@
     if (Math.abs(dx) > 70) turn(dx > 0 ? 1 : -1);
   }}
 >
-  {#if cinema}
+  {#if flow3d}
+    <div class="flowHead">
+      <span>{current.kind.toUpperCase()} · {details?.category || "Biblioteca"}</span>
+      <span>{index + 1} / {books.length}</span>
+    </div>
+    <div class="flowTrack">
+      {#each neighbors.filter(item => Math.abs(item.offset) <= 5) as item (item.book.id)}
+        <button class={{ flowCover: true, front: item.offset === 0 }}
+          aria-label={(item.offset ? "Seleccionar " : "Abrir ") + title(item.book)}
+          title={title(item.book)} disabled={busy}
+          style:--step={item.offset} style:--side={Math.sign(item.offset)}
+          style:--depth={Math.abs(item.offset)}
+          style:--base={palette[item.book.id % palette.length]}
+          onclick={() => item.offset ? choose(item.book, item.offset) : read(item.book)}>
+          {#if info[item.book.id]?.cover}
+            <img {@attach picture(info[item.book.id].cover)} alt="" />
+          {:else}
+            <span><BookOpen size={28}/>{title(item.book)}</span>
+          {/if}
+        </button>
+      {/each}
+    </div>
+    <div class="film-caption">
+      <div class="arrows">{@render arrows()}</div>
+      {#key current.id}
+        <button class="film-title" disabled={busy} onclick={() => read(current)}>{title(current)}</button>
+        <div class="director">{details?.author || current.kind}</div>
+      {/key}
+      <button class="play" disabled={busy} onclick={() => read(current)}>
+        {current.total ? "Continuar · " + pct + " %" : "Empezar a leer"}
+      </button>
+    </div>
+    <div class="film-bottom"><span>{[details?.series,details?.volume].filter(Boolean).join(" · ")}</span>{@render actions()}</div>
+  {:else if cinema}
     <div class="film-top">
       <span>FOLIO &nbsp; / &nbsp; {current.kind.toUpperCase()}</span>
     </div>
@@ -936,4 +971,62 @@
       display: none;
     }
   }
+  .exhibit.flow3d {
+    flex-direction:column;
+    background:#14151a;
+    border-radius:18px;
+  }
+  .exhibit.flow3d::before {
+    background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tone) 65%,#384353),transparent 70%),
+      linear-gradient(155deg,#333947,#111319 78%);
+  }
+  .flowHead {
+    display:flex;
+    justify-content:space-between;
+    padding:20px 4% 10px;
+    font:600 11px "Segoe UI";
+    text-transform:uppercase;
+    letter-spacing:.14em;
+    color:#f2e6d6;
+  }
+  .flowTrack {
+    flex:1;
+    min-height:185px;
+    display:grid;
+    place-items:center;
+    container-type:size;
+    perspective:1100px;
+    position:relative;
+    isolation:isolate;
+  }
+  .flowTrack::before {
+    content:"";
+    position:absolute;
+    inset:70% 4% 0;
+    background:radial-gradient(ellipse,#05080d99,transparent 68%);
+  }
+  .exhibit .flowCover {
+    --w:min(32cqi,58cqh);
+    position:absolute;
+    width:var(--w);
+    aspect-ratio:2/3;
+    display:grid;
+    grid-template:minmax(0,1fr)/minmax(0,1fr);
+    overflow:hidden;
+    border-radius:4px 9px 9px 4px;
+    background:linear-gradient(125deg,#ffffff13,#0003),var(--base);
+    box-shadow:2px 0 #c4baaa, 4px 1px #514c44,0 18px 32px #0008;
+    z-index:calc(8 - var(--depth));
+    transform:translate3d(calc(var(--side)*var(--w)*.60 + var(--step)*9cqi),0,calc(var(--depth)*-62px))
+      rotateY(calc(var(--side)*-54deg)) scale(.86);
+    transition:transform 360ms cubic-bezier(.2,.75,.2,1),filter .3s;
+    filter:brightness(calc(1 - var(--depth)*.115));
+    -webkit-box-reflect:below 7px linear-gradient(transparent 85%,#0002);
+  }
+  .exhibit .flowCover.front {transform:translateZ(0);filter:none;}
+  .flowCover img {width:100%;height:100%;object-fit:cover;min-height:0}
+  .flowCover span {display:grid;gap:16px;justify-items:center;padding:9%;font:clamp(15px,2.5cqi,34px)/1.18 Georgia;overflow-wrap:anywhere}
+  .flowCover::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0003,transparent 1%,#ffffff29 2%,#0002 4%,transparent 6%,transparent 97%,#fff2)}
+  .flowCover:not(.front):hover {filter:brightness(1.07)}
+  .flow3d .film-bottom {padding:5px 4% 12px;}
 </style>

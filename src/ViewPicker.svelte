@@ -4,6 +4,7 @@
     Check,
     ChevronDown,
     GalleryHorizontalEnd,
+    Layers,
     LayoutGrid,
     List,
     PanelsTopLeft,
@@ -13,6 +14,7 @@
   const views = [
     { id: "gallery", name: "Galería", icon: PanelsTopLeft },
     { id: "cinema", name: "Estantería", icon: GalleryHorizontalEnd },
+    { id: "flow3d", name: "Cover Flow 3D", icon: Layers },
     { id: "grid", name: "Cuadrícula", icon: LayoutGrid },
     { id: "list", name: "Lista", icon: List },
   ];

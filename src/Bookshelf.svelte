@@ -29,6 +29,8 @@
       downloadStatus = String(e);
     }
   }
+  import SmartLibrary from "./SmartLibrary.svelte";
+  import { LibraryBig } from "lucide-svelte";
   import Stats from "./Stats.svelte";
   import Exhibit from "./Exhibit.svelte";
   import ViewPicker from "./ViewPicker.svelte";
@@ -292,6 +294,11 @@
     };
     editor.showModal();
   }
+  async function bulkUpdate(ids: number[], fields: Record<string,string>) {
+    if (indexing || busy) throw Error("Espera a que termine la operación actual.");
+    await invoke("batch_catalog", { ids, fields });
+    for (const id of ids) info[id] = { ...info[id], ...fields };
+  }
   async function commit() {
     if (!editing || !edit.title.trim()) return;
     const id = editing.id;
@@ -354,7 +361,7 @@
   }
   let searching = $state(false);
   function startSearch() {
-    if (["profile", "prefs", "history", "stats", "notebook"].includes(mode))
+    if (["profile", "prefs", "history", "stats", "notebook", "smart"].includes(mode))
       switchTo("all");
   }
   let compact = $state(localStorage.folioSidebar !== "expanded");
@@ -362,6 +369,7 @@
   let hint = $state<{ text: string; x: number; y: number } | null>(null);
   const sections = [
     { id: "all", label: "Biblioteca", icon: Library },
+    { id: "smart", label: "Biblioteca inteligente", icon: LibraryBig },
     { id: "fav", label: "Favoritos", icon: Heart },
     { id: "offline", label: "Sin conexión", icon: HardDrive },
     { id: "notebook", label: "Cuaderno", icon: NotebookPen },
@@ -611,9 +619,9 @@
   class={{
     shelf: true,
     showroom:
-      ["gallery", "cinema"].includes(layout) &&
-      !["notebook", "stats", "history", "prefs", "profile"].includes(mode),
-    theater: layout === "cinema",
+      ["gallery", "cinema", "flow3d"].includes(layout) &&
+      !["notebook", "stats", "history", "prefs", "profile", "smart"].includes(mode),
+    theater: layout === "cinema" || layout === "flow3d",
   }}
 >
   {#if mode === "history" || mode === "prefs" || mode === "profile"}
@@ -630,6 +638,8 @@
           return b ? title(b) : "Libro";
         }}
       />{/key}
+  {:else if mode === "smart"}
+    <SmartLibrary {books} {info} {busy} {indexing} edit={modify} read={(b) => run(() => open(b))} update={bulkUpdate}/>
   {:else if mode === "notebook"}
     <Notebook
       {books}
@@ -826,11 +836,12 @@
         {/if}
       </div>
     {/if}
-    {#if shown.length && ["gallery", "cinema"].includes(layout)}<Exhibit
+    {#if shown.length && ["gallery", "cinema", "flow3d"].includes(layout)}<Exhibit
         books={shown}
         {info}
         {busy}
         cinema={layout === "cinema"}
+        flow3d={layout === "flow3d"}
         read={(b) => run(() => open(b))}
         edit={modify}
         {remove}

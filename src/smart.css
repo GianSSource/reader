@@ -1,0 +1,323 @@
+.smart {
+  max-width: 1420px;
+  margin: auto;
+  padding: 12px 0 32px;
+  font-size: 14px;
+}
+.smart h1,
+.smart h2,
+.smartDialog h2,
+.smart h3 {
+  font: 500 30px/1.15 Georgia;
+  margin: 7px 0 20px;
+  letter-spacing: -0.03em;
+}
+.smart h2,
+.smartDialog h2 {
+  font-size: 25px;
+  margin-bottom: 7px;
+}
+.smart h3 {
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+.smart button,
+.smartDialog button {
+  font-size: 13px;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.smart button:hover,
+.smartDialog button:hover {
+  background: var(--panel);
+}
+.smart .eyebrow {
+  font: 600 10px "Segoe UI";
+  letter-spacing: 0.17em;
+  opacity: 0.78;
+}
+.smartTabs,
+.smartTools,
+.smartTools label,
+.smartRow,
+.smartRow button,
+.groupHero,
+.pickActions,
+.smartDialog div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.smartTabs {
+  flex-wrap: wrap;
+  gap: 3px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.smart .smartTabs button[aria-pressed="true"],
+.smart .solid,
+.smartDialog .solid {
+  background: #27574f;
+  color: white;
+}
+.smart .solid:hover,
+.smartDialog .solid:hover {
+  background: #336f65;
+}
+.smartTools {
+  justify-content: space-between;
+  margin: 18px 0;
+}
+.smartTools label {
+  padding: 8px 12px;
+  background: var(--panel);
+  border-radius: 12px;
+  width: min(44%, 310px);
+}
+.smartTools input {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  width: 100%;
+  min-width: 0;
+}
+.smart p,
+.smart small,
+.bulkFields small,
+.smartDialog small {
+  opacity: 0.78;
+  line-height: 1.5;
+}
+.smartGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(225px, 100%), 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.smart .smartCard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 5px;
+  padding: 12px 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.smartCard:hover {
+  box-shadow: 0 6px 16px #0f1f3020;
+}
+.smartCard .groupName {
+  font: 19px Georgia;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+}
+.smartCard b {
+  font-size: 12px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.smartCard small {
+  overflow-wrap: anywhere;
+}
+.smart .stack {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 116px;
+  border-radius: 10px;
+  color: white;
+  background: radial-gradient(ellipse at 50% 130%, #54788b, #192537);
+}
+.smartCard:nth-child(3n + 2) .stack {
+  background: radial-gradient(ellipse at 60% 115%, #bb876d, #412d38);
+}
+.smartCard:nth-child(3n) .stack {
+  background: radial-gradient(ellipse at 60% 120%, #7a9f8a, #183738);
+}
+.miniBook {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  aspect-ratio: 2/3;
+  background: #39455d;
+  color: white;
+  border-radius: 2px 5px 5px 2px;
+  box-shadow:
+    1px 1px #f4e5c7,
+    3px 4px 8px #09172650;
+  overflow: hidden;
+  flex: none;
+}
+.miniBook img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 0;
+}
+.stack .miniBook {
+  width: 54px;
+  transform: rotate(-5deg);
+}
+.stack .miniBook + .miniBook {
+  margin-left: -21px;
+  transform: rotate(5deg);
+}
+.stack .miniBook:nth-child(3) {
+  transform: rotate(12deg);
+}
+.stack .miniBook:first-child {
+  z-index: 1;
+}
+.monogram {
+  display: grid;
+  place-items: center;
+  width: 65px;
+  height: 65px;
+  border: 1px solid #ffffff60;
+  color: #fff2cf;
+  border-radius: 50%;
+  font: 25px Georgia;
+  text-transform: uppercase;
+  flex: none;
+}
+.groupHero {
+  padding: 22px;
+  gap: 18px;
+  color: #faf6ee;
+  border-radius: 15px;
+  background: linear-gradient(120deg, #192637, #3a5364);
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.groupHero div {
+  flex: 1;
+  min-width: 0;
+}
+.groupHero p {
+  margin: 7px 0 0;
+  font-size: 13px;
+}
+.smart .groupHero button {
+  color: white;
+  background: #ffffff15;
+}
+.smartRow,
+.pickRow {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.smartRow button:first-child {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.smartRow small,
+.pickRow small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.smartRow button span:last-child {
+  min-width: 0;
+}
+.smartDialog {
+  width: min(410px, 92vw);
+  max-height: 85vh;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  padding: 22px;
+}
+.smartDialog::backdrop {
+  background: #080c1d88;
+}
+.smartDialog label,
+.bulkFields label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  margin: 10px 0;
+}
+.smartDialog input,
+.smartDialog select,
+.bulkFields input {
+  padding: 8px 10px;
+  min-width: 0;
+  width: 100%;
+  font: 14px "Segoe UI";
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: inherit;
+}
+.smartDialog div {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.smartDialog ol {
+  max-height: 180px;
+  overflow: auto;
+}
+.bulk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 32%);
+  gap: 18px;
+  align-items: start;
+}
+.bulkFields {
+  position: sticky;
+  top: 10px;
+  padding: 14px;
+  background: var(--panel);
+  border-radius: 14px;
+  max-height: calc(100vh - 68px);
+  overflow: auto;
+}
+.bulkFields button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}
+.pickActions {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.pickRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  padding: 12px 4px;
+}
+.pickRow:has(input:checked) {
+  background: var(--panel);
+}
+.pickRow input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: var(--accent);
+}
+@media (max-width: 900px) {
+  .smart .smartTabs button {
+    font-size: 12px;
+    padding: 7px;
+    gap: 5px;
+  }
+  .smartTabs svg {
+    display: none;
+  }
+  .smart h1 {
+    font-size: 26px;
+  }
+}
