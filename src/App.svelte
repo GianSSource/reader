@@ -1,5 +1,7 @@
 <script lang="ts">
   import "./reader-bars.css";
+  import "./stability.css";
+  import {readObject} from "./recovery";
   import { rangeFill } from "./slider";
   import { watchLoading } from "./loading.svelte";
   import { cached, resolveCover, listCopies } from "./cache";
@@ -19,11 +21,7 @@
       if (ready && !busy && !book && !indexing && !document.querySelector("dialog[open], .audio97, .journal textarea")) void review();
     };
     const updateList = () => {
-      void refresh().then(async () => {
-        const cache = await invoke<Record<string,string>>("details");
-        for (const [id,json] of Object.entries(cache)) info[+id]=JSON.parse(json);
-        if (!book) void indexBooks();
-      });
+      void loadLibrary().catch(reportLibraryError);
     };
     const applySynced = () => {
       if (book) return;
@@ -336,9 +334,12 @@
     if (busy) return;
     busy = true;
     error = "";
+    const retrying = action === retry;
+    retry = undefined;
     try {
       await action();
     } catch (e) {
+      if (retrying && !retry) retry = action;
       error = String(e);
     } finally {
       busy = false;
@@ -347,17 +348,36 @@
   async function refresh() {
     books = await invoke<Book[]>("library");
   }
-  onMount(() => {
-    void run(async () => {
-      await refresh();
-      const cache = await invoke<Record<string, string>>("details");
-      for (const [id, json] of Object.entries(cache))
-        info[+id] = JSON.parse(json);
-      ready = true;
-      void review();
-      void indexBooks();
-    });
-  });
+  let retry = $state<(() => Promise<void>) | undefined>();
+  async function retryLibrary(){try{await loadLibrary()}catch(e){reportLibraryError(e)}}
+  function reportLibraryError(e:unknown){
+    error="No se pudo actualizar la biblioteca. "+String(e);
+    retry=retryLibrary;
+  }
+  async function loadLibrary(){
+    const [rows,cache]=await Promise.all([invoke<Book[]>("library"),invoke<Record<string,string>>("details")]);
+    const next:Record<number,Info>={};
+    let invalid=0;
+    for(const [id,json] of Object.entries(cache)){
+      try{
+        const entry=JSON.parse(json);
+        if(!entry||typeof entry!=="object"||Array.isArray(entry)||
+          ["title","cover","author","category","summary","series","volume","year","language","publisher","isbn"].some(k=>entry[k]!=null&&typeof entry[k]!=="string")||
+          (entry.collections!=null&&(!Array.isArray(entry.collections)||entry.collections.some((n:unknown)=>typeof n!=="string"))))throw Error();
+        next[+id]=entry;
+      }catch{
+        // Skip background indexing of damaged records to preserve the original metadata.
+        next[+id]={indexed8:true,title:"",author:"",cover:""};
+        invalid++;
+      }
+    }
+    info=next;
+    books=rows;
+    if(invalid)error="Fichas que no se pudieron cargar: "+invalid+". Se conservan los datos originales.";
+    if(!ready){ready=true;void review()}
+    if(!book)void indexBooks();
+  }
+  onMount(()=>{void run(retryLibrary)});
   async function save(b: Book) {
     await invoke("update", { ...b });
     await refresh();
@@ -380,7 +400,7 @@
     if (pos !== book.pos) hideControls();
     await tick();
     if (!book) return;
-    if (!pdf || flow) clear();
+    if (pdf && flow) clear();
     if (pdf) {
       renderedWidth = view.clientWidth;
       renderedHeight = view.clientHeight;
@@ -424,6 +444,7 @@
       const body = document.createElement("div");
       body.className = "prose";
       text?.render(pos, body);
+      clear();
       view.append(body);
       if (paged)
         await Promise.all(
@@ -443,20 +464,35 @@
   }
   let fromNotebook = $state(false);
   async function open(b: Book, target?: Mark | Hit, notebook = false) {
+    try{
+      await openDocument({...b},target,notebook);
+    }catch(e){
+      disposeReader();
+      retry=()=>open(b,target,notebook);
+      throw new Error("No se pudo abrir «"+(info[b.id]?.title||b.title)+"». "+String(e));
+    }
+  }
+  async function openDocument(b:Book,target?:Mark|Hit,notebook=false){
     wheelTime = -Infinity;
     controlsIdle = true;
     fromNotebook = notebook || !!target;
     const data = new Uint8Array(
       await invoke<ArrayBuffer>("read_book", { id: b.id }),
     );
-    marks = (await invoke<string[]>("marks", { id: b.id })).map((s) =>
-      JSON.parse(s),
-    );
+    marks=[];
+    for(const raw of await invoke<string[]>("marks",{id:b.id})){
+      try{
+        const m=JSON.parse(raw);
+        if(typeof m?.uid!=="string"||typeof m.note!=="string"||typeof m.quote!=="string"||!Number.isInteger(m.pos))throw Error();
+        marks.push(m);
+      }catch{error="Hay anotaciones que no se pudieron leer. Se conservan en la biblioteca."}
+    }
     zoom = b.kind === "pdf" ? 1 : Number(localStorage.scale) || 1;
     entries = [];
     if (b.kind === "pdf") {
       fitWidth = false;
-      pdf = await getDocument({ data }).promise;
+      const task=getDocument({data});
+      try{pdf=await task.promise}catch(e){await task.destroy().catch(()=>{});throw e}
       b.total = pdf.numPages;
       entries = await outline(pdf).catch(() => []);
     } else {
@@ -496,9 +532,6 @@
       if (seconds > 0) {
         const id = book.id;
         void invoke("reading_time", { id, seconds })
-          .then(() => {
-            void refresh();
-          })
           .catch((e) => (error = String(e)));
       }
     }
@@ -522,7 +555,7 @@
     void speech("stop").catch(() => {});
     if (full) void fullscreen();
     exported = "";
-    if (strip && book) void save(book);
+    if (strip && book) void save(book).catch(reportLibraryError);
     if ($expanded && book && text && view) {
       scrollFraction();
       void invoke("epub_spot",{id:book.id,pos:book.pos,fraction:paged?spread/Math.max(1,spreads-1):fraction})
@@ -530,8 +563,17 @@
     }
     countTime();
     clockStart = 0;
-    void refresh();
+    if(!strip)void refresh().catch(reportLibraryError);
     remember();
+    disposeReader();
+    void indexBooks();
+    setTimeout(() => {
+      if (ready && !book) void review();
+    }, 500);
+    error = "";
+    retry=undefined;
+  }
+  function disposeReader(){
     clear();
     generation++;
     results = [];
@@ -540,7 +582,7 @@
     searching = false;
     marks = [];
     buffer.reset();
-    void pdf?.destroy();
+    void pdf?.destroy().catch(()=>{});
     pdf = undefined;
     clearTimeout(countTimer);
     lengths = [];
@@ -549,11 +591,7 @@
     panel = "";
     focus = false;
     book = null;
-    void indexBooks();
-    setTimeout(() => {
-      if (ready && !book) void review();
-    }, 500);
-    error = "";
+    entries=[];
   }
   let wheelDelta = 0,
     wheelTime = -Infinity,
@@ -646,6 +684,7 @@
         else if (animate) animation = animatePage(view, n, pageMotion.effect, pageMotion.duration);
       } catch (err) {
         sheet?.cancel();
+        retry=()=>display(next);
         throw err;
       }
     });
@@ -861,7 +900,7 @@
   };
   type Action = keyof typeof defaults;
   let keys = $state<typeof defaults>(
-    JSON.parse(localStorage.readerKeys || JSON.stringify(defaults)),
+    readObject(localStorage.readerKeys,defaults,v=>!!v&&v.length<50&&!["Tab","F6","Escape"].includes(v)),
   );
   const actions: Record<Action, string> = {
     next: "Avanzar",
@@ -879,7 +918,7 @@
     );
   }
   function assign(action: Action, e: KeyboardEvent) {
-    if (["Tab", "Shift", "Alt", "Control", "Meta", "Escape"].includes(e.key))
+    if (["Tab", "F6", "Shift", "Alt", "Control", "Meta", "Escape"].includes(e.key))
       return;
     e.preventDefault();
     e.stopPropagation();
@@ -1184,7 +1223,14 @@
     if (view?.contains(e.target as Node)) capture();
   }}
   onkeydown={(e) => {
-    if (!book || busy) return;
+    if (!book || busy || e.defaultPrevented || e.isComposing) return;
+    if(e.key==="F6"){
+      e.preventDefault();
+      const controls=document.querySelector<HTMLElement>(".readerTop button:not(:disabled)");
+      if(view.contains(document.activeElement)&&controls&&!focus)controls.focus();
+      else view.focus({preventScroll:true});
+      return;
+    }
     if (
       auto &&
       !(
@@ -1250,7 +1296,7 @@
         remember();
         countTime();
         clockStart = 0;
-        if (strip && book) void save(book);
+        if (strip && book) void save(book).catch(reportLibraryError);
       }}
       failed={(message) => (error = message)}
     />{/if}
@@ -1376,6 +1422,7 @@
           <h3>Páginas</h3>
           {#each Array(book.total) as _, pos}<button
               class={{ mini: true, active: pos === book.pos }}
+              aria-label={"Ir a página "+(pos+1)} aria-current={pos===book.pos?"page":undefined}
               onclick={() => {
                 panel = "";
                 step(pos - book!.pos, "direct");
@@ -1492,7 +1539,7 @@
               : "Usa la rueda para avanzar o retroceder."}</small>
           </section>
           <h3>Atajos</h3>
-          <small>Selecciona un campo y pulsa las teclas.</small>
+          <small>F6 alterna entre el texto y los controles. Selecciona un campo para cambiar su atajo.</small>
           {#each Object.keys(actions) as action}
             <label class="shortcut">
               {actions[action as Action]}<input
@@ -1744,7 +1791,11 @@
         </button>
       </div>
     {/if}
+    <div class="sr99" role="status" aria-atomic="true">{book.title} · {pdf?"Página":"Capítulo"} {book.pos+1} de {book.total}</div>
     <article
+      tabindex="-1"
+      aria-label={"Lectura de "+book.title}
+      aria-keyshortcuts="F6"
       style:background-color={warmth && !pdf ? "var(--bg)" : undefined}
       style:--margin={margin + "px"}
       style:filter={warmth
@@ -1890,7 +1941,13 @@
       </button>{snippet}
     </div>{/if}
   <LoadingStatus />
-  {#if error}<output>{error}</output>{/if}
+  {#if error}
+    <div class="error99">
+      <span role="alert">{error}</span>
+      {#if retry}<button disabled={busy} onclick={()=>retry&&run(retry)}>Reintentar</button>{/if}
+      <button aria-label="Cerrar aviso" onclick={()=>{error="";retry=undefined}}>×</button>
+    </div>
+  {/if}
 </main>
 
 <style>

@@ -9,64 +9,129 @@ export async function pageImage(
     thumb = false,
     height = Infinity,
     silent = false,
-  }: { thumb?: boolean; height?: number; silent?: boolean } = {},
+    signal,
+  }: {
+    thumb?: boolean;
+    height?: number;
+    silent?: boolean;
+    signal?: AbortSignal;
+  } = {},
 ) {
-  const done = silent ? undefined : beginLoading(
-    thumb ? "Cargando miniaturas…" : "Cargando página…",
-  );
+  const done = silent
+    ? undefined
+    : beginLoading(thumb ? "Cargando miniaturas…" : "Cargando página…");
   try {
     const page = await doc.getPage(pos + 1);
-    const ratio = thumb ? 1 : Math.min(2, devicePixelRatio);
-    const size = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({
-      scale: Math.min(
+    try {
+      signal?.throwIfAborted();
+      const size = page.getViewport({ scale: 1 });
+      const scale = Math.min(
+        width / size.width,
+        height / size.height,
         4500 / Math.max(size.width, size.height),
-        (ratio * width) / size.width,
-        (ratio * height) / size.height,
-      ),
-    });
-    const canvas = document.createElement("canvas");
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    canvas.style.width = viewport.width / ratio + "px";
-    canvas.style.height = viewport.height / ratio + "px";
-    await page.render({ canvas, viewport }).promise;
-    if (!thumb) {
+      );
+      // Keep layout and text coordinates independent of the bitmap budget.
+      const ratio = Math.min(
+        thumb ? 1 : Math.min(2, devicePixelRatio),
+        4500 / (Math.max(size.width, size.height) * scale),
+        Math.sqrt((6 * 1024 * 1024) / (size.width * size.height)) / scale,
+      );
+      const viewport = page.getViewport({ scale: scale * ratio });
+      const canvas = document.createElement("canvas");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      canvas.style.width = viewport.width / ratio + "px";
+      canvas.style.height = viewport.height / ratio + "px";
+      const task = page.render({ canvas, viewport });
+      const cancel = () => task.cancel();
+      signal?.addEventListener("abort", cancel, { once: true });
       try {
-        return await selectable(page, canvas, viewport.scale / ratio);
-      } catch {
-        return canvas;
+        await task.promise;
       } finally {
-        page.cleanup();
+        signal?.removeEventListener("abort", cancel);
       }
+      signal?.throwIfAborted();
+      if (!thumb) {
+        try {
+          return await selectable(page, canvas, viewport.scale / ratio);
+        } catch {
+          return canvas;
+        }
+      }
+      return canvas;
+    } finally {
+      page.cleanup();
     }
-    return canvas;
   } finally {
     done?.();
   }
 }
+type Thumb = {
+  el: HTMLElement;
+  doc: PDFDocumentProxy;
+  pos: number;
+  controller?: AbortController;
+};
+const thumbs = new WeakMap<Element, Thumb>();
+const pendingThumbs = new Set<Thumb>();
+let rendering = 0;
+function drain() {
+  while (rendering < 2 && pendingThumbs.size) {
+    const t = pendingThumbs.values().next().value!;
+    pendingThumbs.delete(t);
+    const controller = new AbortController();
+    t.controller = controller;
+    rendering++;
+    void pageImage(t.doc, t.pos, 130, {
+      thumb: true,
+      silent: true,
+      signal: controller.signal,
+    })
+      .then((node) => {
+        if (!controller.signal.aborted) {
+          t.el.replaceChildren(node);
+          t.el.style.minHeight = Math.max(130, node.offsetHeight) + "px";
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          t.el.textContent = "Vista no disponible";
+      })
+      .finally(() => {
+        rendering--;
+        drain();
+      });
+  }
+}
+function release(t: Thumb) {
+  pendingThumbs.delete(t);
+  t.controller?.abort();
+  t.el.replaceChildren();
+}
+const thumbObserver = new IntersectionObserver(
+  (entries) => {
+    for (const entry of entries) {
+      const t = thumbs.get(entry.target);
+      if (!t) continue;
+      if (!entry.isIntersecting) release(t);
+      else if (!t.el.firstChild) pendingThumbs.add(t);
+    }
+    drain();
+  },
+  { rootMargin: "120px" },
+);
 export function thumbnail(
   el: HTMLElement,
   args: { doc: PDFDocumentProxy; pos: number },
 ) {
-  let alive = true;
-  const io = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry.isIntersecting) return;
-      io.disconnect();
-      void pageImage(args.doc, args.pos, 130, { thumb: true })
-        .then((canvas) => {
-          if (alive) el.replaceChildren(canvas);
-        })
-        .catch(() => {});
-    },
-    { rootMargin: "120px" },
-  );
-  io.observe(el);
+  const t = { el, ...args };
+  thumbs.set(el, t);
+  thumbObserver.observe(el);
   return {
     destroy() {
-      alive = false;
-      io.disconnect();
+      release(t);
+      thumbObserver.unobserve(el);
+      thumbs.delete(el);
     },
   };
 }
@@ -89,7 +154,7 @@ export async function continuousPages(
   slots[pos].append(initial);
   const height = initial.offsetHeight;
   for (const s of slots) s.style.height = height + "px";
-  const pending = new Set<HTMLElement>(),
+  const pending = new Map<HTMLElement, AbortController>(),
     visible = new Set<HTMLElement>();
   let alive = true;
   const io = new IntersectionObserver(
@@ -98,15 +163,20 @@ export async function continuousPages(
         const s = entry.target as HTMLElement;
         if (!entry.isIntersecting) {
           visible.delete(s);
+          pending.get(s)?.abort();
+          pending.delete(s);
           s.replaceChildren();
           continue;
         }
         visible.add(s);
         if (s.firstChild || pending.has(s)) continue;
-        pending.add(s);
-        void pageImage(doc, Number(s.dataset.index), width)
+        const controller = new AbortController();
+        pending.set(s, controller);
+        void pageImage(doc, Number(s.dataset.index), width, {
+          signal: controller.signal,
+        })
           .then((node) => {
-            if (!alive || !visible.has(s)) return;
+            if (!alive || !visible.has(s) || controller.signal.aborted) return;
             const above =
               s.getBoundingClientRect().bottom <
               root.getBoundingClientRect().top;
@@ -117,9 +187,20 @@ export async function continuousPages(
             paint();
           })
           .catch(() => {
-            if (alive) s.textContent = "No se pudo mostrar la página";
+            if (!alive || controller.signal.aborted) return;
+            const retry = document.createElement("button");
+            retry.textContent =
+              "Reintentar página " + (Number(s.dataset.index) + 1);
+            retry.onclick = () => {
+              s.replaceChildren();
+              io.unobserve(s);
+              io.observe(s);
+            };
+            s.replaceChildren(retry);
           })
-          .finally(() => pending.delete(s));
+          .finally(() => {
+            if (pending.get(s) === controller) pending.delete(s);
+          });
       }
     },
     { root, rootMargin: "550px 0px" },
@@ -129,6 +210,9 @@ export async function continuousPages(
     slots,
     stop() {
       alive = false;
+      for (const controller of pending.values()) controller.abort();
+      pending.clear();
+      visible.clear();
       io.disconnect();
     },
   };
@@ -136,7 +220,17 @@ export async function continuousPages(
 
 // Keep only the current spread and its neighbors, including in-flight renders.
 export class PageBuffer {
-  private pages = new Map<number, Promise<HTMLElement>>();
+  private pages = new Map<
+    number,
+    { task: Promise<HTMLElement>; controller: AbortController }
+  >();
+  private discard(n: number) {
+    this.pages.get(n)?.controller.abort();
+    this.pages.delete(n);
+  }
+  private empty() {
+    for (const n of this.pages.keys()) this.discard(n);
+  }
   private timer = 0;
   private revision = 0;
   private geometry = "";
@@ -144,7 +238,7 @@ export class PageBuffer {
   reset() {
     clearTimeout(this.timer);
     this.revision++;
-    this.pages.clear();
+    this.empty();
   }
 
   async render(
@@ -159,18 +253,23 @@ export class PageBuffer {
     const revision = ++this.revision;
     // One buffer per open document. A zoom or resize invalidates every sheet.
     const geometry = [width, height, devicePixelRatio, spread].join(":");
-    if (geometry !== this.geometry) this.pages.clear();
+    if (geometry !== this.geometry) this.empty();
     this.geometry = geometry;
     for (const n of this.pages.keys()) {
-      if (n < pos - spread || n >= pos + 2 * spread) this.pages.delete(n);
+      if (n < pos - spread || n >= pos + 2 * spread) this.discard(n);
     }
     const get = (n: number) => {
       const existing = this.pages.get(n);
-      if (existing) return existing;
-      const task = pageImage(doc, n, width, { height, silent: true });
-      this.pages.set(n, task);
+      if (existing) return existing.task;
+      const controller = new AbortController();
+      const task = pageImage(doc, n, width, {
+        height,
+        silent: true,
+        signal: controller.signal,
+      });
+      this.pages.set(n, { task, controller });
       task.catch(() => {
-        if (this.pages.get(n) === task) this.pages.delete(n);
+        if (this.pages.get(n)?.task === task) this.pages.delete(n);
       });
       return task;
     };
@@ -182,11 +281,14 @@ export class PageBuffer {
 
     // Avoid speculative work on large zoomed canvases (~64 MiB for three spreads).
     const pixels = visible.reduce((sum, node) => {
-      const canvas = node instanceof HTMLCanvasElement ? node : node.querySelector("canvas")!;
+      const canvas =
+        node instanceof HTMLCanvasElement
+          ? node
+          : node.querySelector("canvas")!;
       return sum + canvas.width * canvas.height;
     }, 0);
     if (pixels * 12 > 64 * 1024 * 1024) {
-      this.pages.clear();
+      this.empty();
       return visible;
     }
     const next = backwards ? pos - spread : pos + spread;

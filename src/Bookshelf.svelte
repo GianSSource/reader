@@ -179,9 +179,17 @@
     event.preventDefault();
     moveRecent(event.key === "ArrowLeft" ? -1 : 1);
   }
+  const needle = $derived(normalize(query.trim()));
+  const compareNumeric = new Intl.Collator("es", { numeric: true }).compare;
+  // Derived lazily, reused across keystrokes and invalidated by metadata edits.
+  const searchTerms = $derived(books.map((b) => {
+    const data = info[b.id];
+    return normalize([title(b), b.title, author(b), data?.isbn, data?.publisher,
+      data?.series, data?.year, data?.category].join(" "));
+  }));
   let shown = $derived(
     books
-      .filter((b) => {
+      .filter((b, index) => {
         const data = info[b.id];
         return (
           (mode !== "fav" || b.fav) &&
@@ -190,18 +198,7 @@
           (!format || b.kind === format) &&
           (!category || data?.category === category) &&
           (!progress || progress === readingState(b)) &&
-          normalize(
-            [
-              title(b),
-              b.title,
-              author(b),
-              data?.isbn,
-              data?.publisher,
-              data?.series,
-              data?.year,
-              data?.category,
-            ].join(" "),
-          ).includes(normalize(query.trim()))
+          (!needle || searchTerms[index].includes(needle))
         );
       })
       .sort((a, b) =>
@@ -210,13 +207,9 @@
               info[b.id]?.series || "\uffff",
               "es",
             ) ||
-            (info[a.id]?.volume || "").localeCompare(
-              info[b.id]?.volume || "",
-              "es",
-              { numeric: true },
-            )
+            compareNumeric(info[a.id]?.volume || "", info[b.id]?.volume || "")
           : sort === "title"
-            ? title(a).localeCompare(title(b), "es", { numeric: true })
+            ? compareNumeric(title(a), title(b))
             : sort === "author"
               ? author(a).localeCompare(author(b), "es")
               : sort === "progress"
@@ -362,6 +355,12 @@
     searchField?.select();
   }
   function railKey(event: KeyboardEvent) {
+    if(event.key==="F6"&&!document.querySelector("dialog[open]")){
+      event.preventDefault();
+      const target=rail.contains(document.activeElement)?document.querySelector<HTMLElement>(".shelf"):rail.querySelector<HTMLElement>('[aria-current="page"],.rail-brand');
+      target?.focus({preventScroll:true});
+      return;
+    }
     if (
       event.ctrlKey &&
       event.key.toLowerCase() === "k" &&
@@ -389,8 +388,15 @@
       e.preventDefault();
       void sheet.show(b, e);
     }
+    function keyboard(e:KeyboardEvent){
+      if(!(e.key==="ContextMenu"||e.shiftKey&&e.key==="F10")||!(e.target instanceof HTMLElement)||!e.target.closest("[data-book]"))return;
+      e.preventDefault();
+      const r=e.target.getBoundingClientRect();
+      e.target.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:r.left+16,clientY:r.top+16}));
+    }
     node.addEventListener("contextmenu",handle);
-    return () => node.removeEventListener("contextmenu",handle);
+    node.addEventListener("keydown",keyboard);
+    return () => {node.removeEventListener("contextmenu",handle);node.removeEventListener("keydown",keyboard)};
   }
   const sections = [
     { id: "home", label: "Inicio", icon: House },
@@ -646,6 +652,9 @@
   read={b=>run(()=>open(b))} edit={modify} favorite={b=>run(()=>save({...b,fav:!b.fav}))}
   rate={(id,n)=>bulkUpdate([id],{rating:String(n)})}/>
 <section
+  tabindex="-1"
+  aria-keyshortcuts="F6"
+  aria-label={"Sección · "+(sections.find(s=>s.id===mode)?.label||shelf||(mode==="prefs"?"Configuración":"Perfil"))}
   {@attach context}
   class={{
     shelf: true,
@@ -915,7 +924,7 @@
             <div class="row">
               {b.total ? Math.round(ratio(b) * 100) + "%" : "Sin abrir"}
               <button
-                aria-label="Favorito"
+                aria-label="Favorito" aria-pressed={b.fav}
                 disabled={busy}
                 onclick={() => run(() => save({ ...b, fav: !b.fav }))}
               >

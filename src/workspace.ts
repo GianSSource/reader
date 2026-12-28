@@ -1,3 +1,4 @@
+import {readObject} from "./recovery";
 import { scope, synchronize } from "./sync";
 import { writable, get } from "svelte/store";
 import { invoke } from "@tauri-apps/api/core";
@@ -59,10 +60,10 @@ export async function review() {
   }
 }
 export const colors = writable<{ bg: string; ink: string; panel: string }>(
-  JSON.parse(localStorage.folioColors || "null") || {
+  readObject(localStorage.folioColors,{
     bg: "#192331",
     ink: "#faf3de",
     panel: "#293749",
-  },
+  },v=>/^#[0-9a-f]{6}$/i.test(v)),
 );
 colors.subscribe((c) => (localStorage.folioColors = JSON.stringify(c)));

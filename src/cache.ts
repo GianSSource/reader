@@ -1,54 +1,116 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writable } from "svelte/store";
-const covers = new Map<string, Promise<string>>();
-let revision = 0;
-function remember(key: string, value: Promise<string>) {
-  covers.delete(key);
-  covers.set(key, value);
-  if (covers.size > 64) covers.delete(covers.keys().next().value!);
-  return value;
+// Count UTF-16 storage conservatively. A pending request occupies one slot.
+const covers = new Map<string, { request: Promise<string>; bytes: number }>();
+const limit = 12 * 1024 * 1024;
+let total = 0,
+  revision = 0;
+function drop(key: string) {
+  const entry = covers.get(key);
+  if (entry) {
+    total -= entry.bytes;
+    covers.delete(key);
+  }
+}
+function trim() {
+  while (covers.size > 64 || total > limit) drop(covers.keys().next().value!);
+}
+function remember(key: string, request: Promise<string>) {
+  drop(key);
+  const entry = { request, bytes: 0 };
+  covers.set(key, entry);
+  trim();
+  request.then(
+    (src) => {
+      if (covers.get(key) !== entry) return;
+      if (!src) {
+        drop(key);
+        return;
+      }
+      entry.bytes = src.length * 2;
+      total += entry.bytes;
+      trim();
+    },
+    () => {
+      if (covers.get(key) === entry) drop(key);
+    },
+  );
+  return request;
 }
 export function cached<T extends { cover: string }>(id: number, item: T): T {
-  const key = "local:" + id + ":" + ++revision;
   if (!item.cover) return item;
+  const key = "local:" + id + ":" + ++revision;
+  drop("local:" + id);
   remember(key, Promise.resolve(item.cover));
   return { ...item, cover: key };
 }
 export function resolveCover(src: string): Promise<string> {
   if (!src.startsWith("local:")) return Promise.resolve(src);
-  let result = covers.get(src);
-  if (!result) {
-    const id = Number(src.split(":")[1]);
-    result = invoke<string>("load_cover", { id }).catch((e) => {
-      covers.delete(src);
-      throw e;
-    });
+  const hit = covers.get(src);
+  if (hit) {
+    covers.delete(src);
+    covers.set(src, hit);
+    return hit.request;
   }
-  return remember(src, result);
+  return remember(
+    src,
+    invoke<string>("load_cover", { id: Number(src.split(":")[1]) }),
+  );
 }
+type Job = {
+  node: HTMLImageElement;
+  source: string;
+  visible: boolean;
+  running: boolean;
+};
+const observed = new WeakMap<Element, Job>();
+const queue = new Set<Job>();
+let active = 0;
+function drain() {
+  while (queue.size && active < 4) {
+    const job = queue.values().next().value!;
+    queue.delete(job);
+    active++;
+    job.running = true;
+    resolveCover(job.source)
+      .then((data) => {
+        if (job.visible && data) job.node.src = data;
+      })
+      .catch(() => {})
+      .finally(() => {
+        active--;
+        job.running = false;
+        drain();
+      });
+  }
+}
+const observer = new IntersectionObserver(
+  (entries) => {
+    for (const entry of entries) {
+      const job = observed.get(entry.target);
+      if (!job) continue;
+      job.visible = entry.isIntersecting;
+      if (!job.visible) {
+        queue.delete(job);
+        job.node.removeAttribute("src");
+      } else if (!job.running) queue.add(job);
+    }
+    drain();
+  },
+  { rootMargin: "320px" },
+);
 export function picture(source: string) {
   return (node: HTMLImageElement) => {
-    let active = false;
+    const job = { node, source, visible: false, running: false };
     node.decoding = "async";
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        active = entry.isIntersecting;
-        if (!active) {
-          node.removeAttribute("src");
-          return;
-        }
-        resolveCover(source)
-          .then((data) => {
-            if (active && data) node.src = data;
-          })
-          .catch(() => {});
-      },
-      { rootMargin: "320px" },
-    );
+    observed.set(node, job);
     observer.observe(node);
     return () => {
-      active = false;
-      observer.disconnect();
+      job.visible = false;
+      queue.delete(job);
+      observer.unobserve(node);
+      observed.delete(node);
+      node.removeAttribute("src");
     };
   };
 }
