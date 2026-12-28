@@ -13,6 +13,7 @@
     Layers,
     Copy,
     ListChecks,
+    X,
   } from "lucide-svelte";
   import { picture } from "./cache";
   import { config } from "./workspace";
@@ -155,6 +156,12 @@
     tab === "rules" ? custom.find((r) => r.name === key) : undefined,
   );
   const count = (n: number) => n + " " + (n === 1 ? "libro" : "libros");
+  const previewCount = $derived.by(() => {
+    const term = draft.term.trim();
+    if (!draft.kind && !draft.state && !term) return null;
+    const rule = {kind: draft.kind, state: draft.state, field: draft.field, term, name: ""};
+    return books.reduce((n, book) => n + Number(matches(book, info, rule)), 0);
+  });
   function navigate(next: string, selection = "") {
     tab = next;
     key = selection;
@@ -166,6 +173,7 @@
     draft = r ? { ...r } : blank();
     error = "";
     dialog.showModal();
+    dialog.querySelector(".formBody")?.scrollTo(0, 0);
   }
   function persist(next: Rule[]) {
     try {
@@ -388,62 +396,74 @@
     </div>
   {/if}
 </div>
-<dialog class="smartDialog" bind:this={dialog} onclose={() => (error = "")}>
+<dialog class="smartDialog folioForm" aria-labelledby="ruleHeading" bind:this={dialog} onclose={() => (error = "")}>
   <form
     onsubmit={(e) => {
       e.preventDefault();
       submit();
     }}
   >
-    <h2>{previous ? "Editar regla" : "Colección automática"}</h2>
-    <label>
-      Nombre de la colección<input
-        required
-        maxlength="60"
-        bind:value={draft.name}
-        placeholder="Ej. Novelas pendientes"
-      />
-    </label>
-    <label>
-      Formato<select bind:value={draft.kind}>
-        <option value="">Todos</option><option value="epub">EPUB</option><option
-          value="pdf"
-        >
-          PDF
-        </option>
-      </select>
-    </label>
-    <label>
-      Estado o actividad<select bind:value={draft.state}>
-        <option value="">
-          Cualquiera
-        </option>{#each Object.entries(states) as [id, name]}<option value={id}>
-            {name}
-          </option>{/each}
-      </select>
-    </label>
-    <label>
-      Campo<select bind:value={draft.field}>
-        <option value="title">Título</option>{#each fieldKeys as k}<option
-            value={k}
+    <header class="formHead">
+      <ListChecks size={21} />
+      <h2 id="ruleHeading">{previous ? "Editar regla" : "Crear regla"}</h2>
+      <button type="button" aria-label="Cerrar regla" onclick={() => dialog.close()}><X size={18}/></button>
+    </header>
+    <section class="formBody">
+      <p class="ruleHelp">La colección se actualiza con los libros que cumplen todas las condiciones.</p>
+      <label>
+        Nombre de la colección<input
+          required
+          maxlength="60"
+          bind:value={draft.name}
+          placeholder="Ej. Novelas pendientes"
+        />
+      </label>
+      <section class="ruleGrid">
+      <label>
+        Formato<select bind:value={draft.kind}>
+          <option value="">Todos</option><option value="epub">EPUB</option><option
+            value="pdf"
           >
-            {fields[k]}
-          </option>{/each}<option value="collection">Colección manual</option>
-      </select>
-    </label>
-    <label>
-      Contiene<input
-        maxlength="120"
-        bind:value={draft.term}
-        placeholder="Texto opcional"
-      />
-    </label>
-    <small>Se deben cumplir todas las condiciones seleccionadas.</small>
-    {#if error}<p role="alert">{error}</p>{/if}
-    <div>
+            PDF
+          </option>
+        </select>
+      </label>
+      <label>
+        Estado o actividad<select bind:value={draft.state}>
+          <option value="">
+            Cualquiera
+          </option>{#each Object.entries(states) as [id, name]}<option value={id}>
+              {name}
+            </option>{/each}
+        </select>
+      </label>
+      <label>
+        Campo<select bind:value={draft.field}>
+          <option value="title">Título</option>{#each fieldKeys as k}<option
+              value={k}
+            >
+              {fields[k]}
+            </option>{/each}<option value="collection">Colección manual</option>
+        </select>
+      </label>
+      <label>
+        Contiene<input
+          maxlength="120"
+          bind:value={draft.term}
+          placeholder="Texto opcional"
+        />
+      </label>
+      </section>
+      <span class="ruleCount" role="status">
+        <Library size={17}/>
+        {previewCount === null ? "Elige al menos una condición" : count(previewCount) + " en esta colección"}
+      </span>
+      {#if error}<p role="alert">{error}</p>{/if}
+    </section>
+    <section class="formActions">
       <button type="button" onclick={() => dialog.close()}>
         Cancelar
       </button><button type="submit" class="solid">Guardar regla</button>
-    </div>
+    </section>
   </form>
 </dialog>

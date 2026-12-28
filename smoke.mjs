@@ -555,6 +555,7 @@ try {
   await btn("Limpiar");
   await chooseView("Cuadrícula");
   await page.getByLabel("Editar ficha").first().click();
+  await page.screenshot({path:"docs/v1.0.0/editor.png"});
   await btn("Guardar sin conexión");
   await page.getByText("Copia local lista.").waitFor();
   await btn("Actualizar copia");
@@ -1315,6 +1316,15 @@ try {
   await btn("Cuaderno");
   const cards = page.locator(".journal article");
   await cards.first().waitFor();
+  const originalNotebookSize = page.viewportSize();
+  await page.setViewportSize({width:760,height:540});
+  const bar = page.locator(".journalBar");
+  const before = await bar.boundingBox();
+  const moved = await page.locator(".shelf").evaluate(el=>{ el.scrollTop=300; return el.scrollTop; });
+  assert(moved>0 && Math.abs((await bar.boundingBox()).y-before.y)<1);
+  await page.screenshot({path:"docs/v1.0.0/cuaderno-compacto.png"});
+  await page.locator(".shelf").evaluate(el=>el.scrollTop=0);
+  await page.setViewportSize(originalNotebookSize);
   await cards.first().getByText("Editar").click();
   await page
     .getByLabel("Nota del cuaderno")

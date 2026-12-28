@@ -36,6 +36,7 @@
 </script>
 
 <section class="metadata">
+  <h3>Datos de edición</h3>
   <div class="pairs">
     <label>ISBN<input bind:value={edit.isbn} maxlength="24" /></label>
     <label>
@@ -51,13 +52,15 @@
     ></textarea>
   </label>
 
-  <button disabled={busy} onclick={() => restore(false)}>
-    Recuperar datos del archivo
-  </button>
-  <button disabled={busy} onclick={() => restore(true)}>
-    Recuperar portada
-  </button>
-  <p role="status">{status}</p>
+  <div class="restoreActions">
+    <button disabled={busy} onclick={() => restore(false)}>
+      Recuperar datos del archivo
+    </button>
+    <button disabled={busy} onclick={() => restore(true)}>
+      Recuperar portada
+    </button>
+  </div>
+  {#if status}<p role="status">{status}</p>{/if}
   <OpenLibrary bind:edit disabled={busy} />
 </section>
 

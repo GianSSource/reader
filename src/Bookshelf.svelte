@@ -306,6 +306,7 @@
       cover,
     };
     editor.showModal();
+    editor.querySelector(".formBody")?.scrollTo(0, 0);
   }
   async function bulkUpdate(ids: number[], fields: Record<string,string>) {
     if (indexing || busy) throw Error("Espera a que termine la operación actual.");
@@ -978,7 +979,7 @@
   {/if}
 </section>
 <dialog
-  class="editorial"
+  class="editorial folioForm" aria-labelledby="editHeading"
   bind:this={editor}
   onclose={() => {
     editing = null;
@@ -986,88 +987,96 @@
     message = "";
   }}
 >
-  <h2>Editar ficha</h2>
-  {#if editing}
-    <div class="offlineActions">
-      <HardDrive size={17} />
-      {#if $copies[currentCopy]}
-        <span>Sin conexión · {size($copies[currentCopy])}</span>
-        <button
-          disabled={$copying !== null}
-          onclick={() => download(currentCopy, "save")}
-        >
-          Actualizar copia
-        </button>
-        <button
-          disabled={$copying !== null}
-          onclick={() => download(currentCopy, "remove")}
-        >
-          Quitar copia local
-        </button>
-      {:else}
-        <button
-          disabled={$copying !== null}
-          onclick={() => download(currentCopy, "save")}
-        >
-          Guardar sin conexión
-        </button>
-      {/if}
+  <header class="formHead">
+    <Pencil size={19} />
+    <h2 id="editHeading">Editar ficha</h2>
+    <button aria-label="Cerrar editor" onclick={() => editor.close()}><X size={18}/></button>
+  </header>
+  <div class="formBody">
+    <div class="fields">
+      <div class="coverEdit">
+        <div class="coverFrame">{#if edit.cover}<img src={edit.cover} alt="Portada" />{:else}<BookOpen
+            size={60}
+          />{/if}
+        </div>
+        <label class="coverUpload">
+          Cambiar portada<input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onchange={(e) => choose(e.currentTarget.files?.[0])}
+          />
+        </label>
+        {#if edit.cover}<button onclick={() => (edit.cover = "")}>
+            Quitar portada
+          </button>{/if}
+      </div>
+      <div class="bookBasics">
+        <label>Título<input maxlength="500" bind:value={edit.title} /></label>
+        <label>Autor<input maxlength="500" bind:value={edit.author} /></label>
+        <label>
+          Categoría<input
+            maxlength="80"
+            list="categories"
+            bind:value={edit.category}
+          />
+        </label>
+        <datalist id="categories">
+          {#each categories as c}<option value={c}></option>{/each}
+        </datalist>
+      </div>
     </div>
-    <small role="status">
-      {$copying === currentCopy
-        ? "Preparando copia…"
-        : downloadStatus ||
-          "Los cambios de almacenamiento se aplican al instante."}
-    </small>
-  {/if}
-  <div class="fields">
-    <div>
-      {#if edit.cover}<img src={edit.cover} alt="Portada" />{:else}<BookOpen
-          size={60}
-        />{/if}
-      <label>
-        Cambiar portada<input
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          onchange={(e) => choose(e.currentTarget.files?.[0])}
-        />
-      </label>
-      {#if edit.cover}<button onclick={() => (edit.cover = "")}>
-          Quitar portada
-        </button>{/if}
+    {#if editing}<Metadata bind:edit book={editing} />{/if}
+    <h3>Colecciones</h3>
+    <div class="checks">
+      {#each shelves as name}<label>
+          <input
+            type="checkbox"
+            checked={edit.collections?.includes(name)}
+            onchange={(e) =>
+              (edit.collections = e.currentTarget.checked
+                ? [...(edit.collections || []), name]
+                : edit.collections?.filter((n) => n !== name))}
+          />{name}
+        </label>{/each}
+      {@render creator()}
     </div>
-    <div>
-      <label>Título<input maxlength="500" bind:value={edit.title} /></label>
-      <label>Autor<input maxlength="500" bind:value={edit.author} /></label>
-      <label>
-        Categoría<input
-          maxlength="80"
-          list="categories"
-          bind:value={edit.category}
-        />
-      </label>
-      <datalist id="categories">
-        {#each categories as c}<option value={c}></option>{/each}
-      </datalist>
-    </div>
+    <h3>Disponibilidad</h3>
+    {#if editing}
+      <div class="offlineActions">
+        <HardDrive size={17} />
+        {#if $copies[currentCopy]}
+          <span>Sin conexión · {size($copies[currentCopy])}</span>
+          <button
+            disabled={$copying !== null}
+            onclick={() => download(currentCopy, "save")}
+          >
+            Actualizar copia
+          </button>
+          <button
+            disabled={$copying !== null}
+            onclick={() => download(currentCopy, "remove")}
+          >
+            Quitar copia local
+          </button>
+        {:else}
+          <button
+            disabled={$copying !== null}
+            onclick={() => download(currentCopy, "save")}
+          >
+            Guardar sin conexión
+          </button>
+        {/if}
+      </div>
+      <small role="status">
+        {$copying === currentCopy
+          ? "Preparando copia…"
+          : downloadStatus ||
+            "Los cambios de almacenamiento se aplican al instante."}
+      </small>
+    {/if}
   </div>
-  {#if editing}<Metadata bind:edit book={editing} />{/if}
-  <h3>Colecciones</h3>
-  <div class="checks">
-    {#each shelves as name}<label>
-        <input
-          type="checkbox"
-          checked={edit.collections?.includes(name)}
-          onchange={(e) =>
-            (edit.collections = e.currentTarget.checked
-              ? [...(edit.collections || []), name]
-              : edit.collections?.filter((n) => n !== name))}
-        />{name}
-      </label>{/each}
-    {@render creator()}
-  </div>
-  {#if message}<p>{message}</p>{/if}
-  <div class="tools">
+  <div class="formActions">
+    {#if message}<small role="status">{message}</small>{/if}
     <button onclick={() => editor.close()}>Cancelar</button><button
       class="primary"
       disabled={busy || uploading || !edit.title.trim()}

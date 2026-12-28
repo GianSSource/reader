@@ -402,52 +402,94 @@
 </script>
 
 <div class="journal">
-  <header>
-    <div>
-      <small>
-        LECTURA · {catalog.size}
-        {catalog.size === 1 ? "LIBRO" : "LIBROS"}
-      </small>
-      <h1>Cuaderno</h1>
-    </div>
-    <div class="switches">
-      <button
-        aria-pressed={view === "notes"}
-        disabled={working || !!edit}
-        onclick={() => (view = "notes")}
-      >
-        <NotebookPen size={15} /> Anotaciones
-      </button>
-      <button
-        aria-pressed={view === "graph"}
-        disabled={working || !!edit || loading}
-        onclick={() => (view = "graph")}
-      >
-        <Network size={15} /> Gráfico de libros
-      </button>
-      <button
-        aria-pressed={view === "suggest"}
-        disabled={working || !!edit || loading}
-        onclick={() => (view = "suggest")}
-      >
-        <Sparkles size={15} /> Sugerencias
-      </button>
-      <button
-        aria-pressed={view === "explore"}
-        disabled={working || !!edit || loading}
-        onclick={() => explore()}
-      >
-        <Compass size={15} /> Explorar
-      </button>
-    </div>
-    {#if view === "notes"}<button
-        class="export"
-        disabled={!filtered.length || working || !!edit}
-        onclick={download}
-      >
-        <Download size={16} /> Exportar a Obsidian
-      </button>{/if}
-  </header>
+  <div class="journalBar">
+    <header>
+      <div>
+        <small>
+          LECTURA · {catalog.size}
+          {catalog.size === 1 ? "LIBRO" : "LIBROS"}
+        </small>
+        <h1>Cuaderno</h1>
+      </div>
+      <div class="switches">
+        <button
+          aria-pressed={view === "notes"}
+          disabled={working || !!edit}
+          onclick={() => (view = "notes")}
+        >
+          <NotebookPen size={15} /> Anotaciones
+        </button>
+        <button
+          aria-pressed={view === "graph"}
+          disabled={working || !!edit || loading}
+          onclick={() => (view = "graph")}
+        >
+          <Network size={15} /> Gráfico de libros
+        </button>
+        <button
+          aria-pressed={view === "suggest"}
+          disabled={working || !!edit || loading}
+          onclick={() => (view = "suggest")}
+        >
+          <Sparkles size={15} /> Sugerencias
+        </button>
+        <button
+          aria-pressed={view === "explore"}
+          disabled={working || !!edit || loading}
+          onclick={() => explore()}
+        >
+          <Compass size={15} /> Explorar
+        </button>
+      </div>
+      {#if view === "notes"}<button
+          class="export"
+          disabled={!filtered.length || working || !!edit}
+          onclick={download}
+        >
+          <Download size={16} /> Exportar a Obsidian
+        </button>{/if}
+    </header>
+    {#if view === "notes"}
+      <fieldset class="tools" disabled={!!edit}>
+        <label>
+          <Search size={16} /><input
+            type="search"
+            aria-label="Buscar en el cuaderno"
+            placeholder="Buscar por texto, título o autor…"
+            bind:value={q}
+          />
+        </label>
+        <select aria-label="Libro del cuaderno" bind:value={book}>
+          <option value={null}>
+            Todos los libros
+          </option>{#each catalog as [id, b]}<option value={id}>
+              {b.title}
+            </option>{/each}
+        </select>
+        <select aria-label="Tipo de entrada" bind:value={kind}>
+          <option value="">Todos los tipos</option><option value="nota">
+            Con nota
+          </option><option value="cita">Subrayados</option><option value="marca">
+            Marcadores
+          </option>
+        </select>
+        <select aria-label="Color del subrayado" bind:value={color}>
+          <option value={-1}>Colores</option>{#each colors as c, i}<option
+              value={i}
+            >
+              {c}
+            </option>{/each}
+        </select>
+        <select aria-label="Etiqueta del cuaderno" bind:value={tag}>
+          <option value="">Etiquetas</option>{#each allTags as t}<option
+              value={t}
+            >
+              #{t}
+            </option>{/each}
+        </select>
+      </fieldset>
+    {/if}
+  </div>
   {#if view === "explore"}
     <Explore
       {library}
@@ -545,44 +587,7 @@
     </section>
   {:else}
     {#if scope}<h3>{scopeName}</h3>{/if}
-    <fieldset class="tools" disabled={!!edit}>
-      <label>
-        <Search size={16} /><input
-          type="search"
-          aria-label="Buscar en el cuaderno"
-          placeholder="Buscar por texto, título o autor…"
-          bind:value={q}
-        />
-      </label>
-      <select aria-label="Libro del cuaderno" bind:value={book}>
-        <option value={null}>
-          Todos los libros
-        </option>{#each catalog as [id, b]}<option value={id}>
-            {b.title}
-          </option>{/each}
-      </select>
-      <select aria-label="Tipo de entrada" bind:value={kind}>
-        <option value="">Todos los tipos</option><option value="nota">
-          Con nota
-        </option><option value="cita">Subrayados</option><option value="marca">
-          Marcadores
-        </option>
-      </select>
-      <select aria-label="Color del subrayado" bind:value={color}>
-        <option value={-1}>Colores</option>{#each colors as c, i}<option
-            value={i}
-          >
-            {c}
-          </option>{/each}
-      </select>
-      <select aria-label="Etiqueta del cuaderno" bind:value={tag}>
-        <option value="">Etiquetas</option>{#each allTags as t}<option
-            value={t}
-          >
-            #{t}
-          </option>{/each}
-      </select>
-    </fieldset>
+
     <p role="status">{error} {message}</p>
     <div class="summary">
       {loading
@@ -778,7 +783,7 @@
     text-align: left;
     flex: 0 1 auto;
   }
-  .journal > header h1 {
+  .journalBar > header h1 {
     line-height: 1.15;
   }
   .suggestions h2 {
@@ -855,7 +860,7 @@
     border: 0;
     padding: 0;
     min-width: 0;
-    margin: 22px 0 12px;
+    margin: 12px 0 0;
     grid-template-columns: 2fr 1.3fr repeat(3, 1fr);
     gap: 6px;
   }
@@ -911,12 +916,37 @@
   .summary {
     margin-bottom: 14px;
   }
-  @media (max-width: 1050px) {
-    .tools {
-      grid-template-columns: 1fr 1fr;
-    }
-    label {
-      grid-column: 1/-1;
-    }
+  :global(main > section.shelf:has(> .journal)) {
+    padding-top: 0;
+    scroll-padding-top: 150px;
+  }
+  .journalBar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+  }
+  .journalBar h1 {
+    margin: 3px 0 0;
+  }
+  .journalBar button { flex-wrap: nowrap; }
+  @media (max-width: 1110px) {
+    .journalBar header > div:first-child { flex: 1; }
+    .switches { order: 3; width: 100%; }
+    .switches button { flex: 1; justify-content: center; padding: 7px 3px; gap: 4px; white-space: nowrap; }
+    .journalBar header small { display: none; }
+    .journalBar .export { padding: 8px 12px; font-size: 13px; }
+    .journalBar { padding: 8px 0; }
+    .tools { margin-top: 7px; grid-template-columns: 1.5fr repeat(4, 1fr); }
+    :global(main > section.shelf:has(> .journal)) { scroll-padding-top: 164px; }
+  }
+  @media (max-width: 855px) {
+    .switches button :global(svg) { display: none; }
+    .tools { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .tools > * { grid-column: span 2; }
+    .tools > :nth-child(-n+2) { grid-column: span 3; }
+    :global(main > section.shelf:has(> .journal)) { scroll-padding-top: 205px; }
   }
 </style>

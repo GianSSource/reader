@@ -6,6 +6,7 @@ import "./library.css";
 import "./navigation.css";
 import "./identity.css";
 import "./fields.css";
+import "./forms.css";
 import {startUpdates} from "./updates";
 startUpdates();
 mount(App, { target: document.getElementById("app")! });

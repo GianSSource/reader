@@ -318,7 +318,14 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await page.locator(".smartDialog").getByLabel("Formato").selectOption("epub");
   await page.locator(".smartDialog").getByLabel("Campo").selectOption("category");
   await page.getByLabel("Contiene").fill("Novela");
+  await page.locator(".ruleCount").getByText(/9 libros/).waitFor();
+  await page.setViewportSize({width:760,height:540});
+  const resultBox = await page.locator(".ruleCount").boundingBox();
+  const saveBox = await page.locator(".smartDialog[open] .formActions").boundingBox();
+  assert(resultBox.y + resultBox.height <= saveBox.y);
+  await page.screenshot({path:"docs/v1.0.0/regla.png"});
   await press("Guardar regla");
+  await page.setViewportSize({width:1160,height:780});
   await page.locator(".groupHero").waitFor();
   assert.equal(await page.locator(".smartRow").count(),9);
   await press("Volver");
@@ -394,6 +401,20 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     assert.equal(await page.locator(".shelf").evaluate(el => el.scrollTop), 0);
     console.log("OK rueda del carrusel", view);
   }
+  await page.locator('[aria-label="Editar ficha"]').first().click();
+  await page.locator(".editorial[open] .pairs").waitFor();
+  await page.waitForTimeout(200);
+  const image = page.locator(".editorial .coverFrame img");
+  await image.evaluate(el=>el.decode());
+  assert((await image.boundingBox()).width>90);
+  await page.screenshot({path:"docs/v1.0.0/editar-ficha.png"});
+  const body = page.locator(".editorial .formBody");
+  const actions = page.locator(".editorial .formActions");
+  const initialY = (await actions.boundingBox()).y;
+  assert(await body.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop>0;}));
+  assert.equal((await actions.boundingBox()).y,initialY);
+  await press("Cerrar editor");
+  await page.locator(".shelf").evaluate(el=>el.scrollTop=0);
   await testWheel("cuadrícula");
   const previous = card.getByRole("button", {name: "Libro anterior"});
   const next = card.getByRole("button", {name: "Libro siguiente"});
