@@ -153,7 +153,21 @@
           ? "Favoritos"
           : "Mi biblioteca"),
   );
-  let recent = $derived(books.find((b) => b.total));
+  // The library is already sorted by last reading time, independently of grid sorting.
+  const recents = $derived(books.filter((b) => b.total > 0).slice(0, 10));
+  let recentId = $state<number>();
+  const recentIndex = $derived(Math.max(0, recents.findIndex((b) => b.id === recentId)));
+  const recent = $derived(recents[recentIndex]);
+
+  function moveRecent(delta: number) {
+    if (busy || recents.length < 2) return;
+    recentId = recents[(recentIndex + delta + recents.length) % recents.length].id;
+  }
+  function recentKey(event: KeyboardEvent) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    moveRecent(event.key === "ArrowLeft" ? -1 : 1);
+  }
   let shown = $derived(
     books
       .filter((b) => {
@@ -756,50 +770,50 @@
       </button>{/if}
     {#if !editing && message}<p>{message}</p>{/if}
     {#if ["grid", "list"].includes(layout) && mode === "all" && !query && !format && !category && !progress && recent}
-      {#if layout === "grid"}
+      <div class="readingCard" role="group" aria-roledescription="carrusel" aria-label="Continuar leyendo">
+        {#if recents.length > 1}
+          <button class="recentArrow" disabled={busy} aria-label="Libro anterior"
+            onkeydown={recentKey} onclick={() => moveRecent(-1)}>
+            <ChevronLeft size={18} />
+          </button>
+        {/if}
         <button
-          class="readingCard"
+          class="readingSlide"
           disabled={busy}
           title={title(recent)}
-          onclick={() => run(() => open(recent!))}
+          onkeydown={recentKey}
+          onclick={() => run(() => open(recent))}
         >
-          <span class="jacket">
-            {#if info[recent.id]?.cover}
-              <img {@attach picture(info[recent.id].cover)} alt="" />
-            {:else}
-              <BookOpen size={30} />
-            {/if}
-          </span>
-          <span class="readingInfo">
-            <small>Continuar leyendo <em>{recent.kind.toUpperCase()}</em></small>
-            <strong>{title(recent)}</strong>
-            {#if author(recent)}<span class="byline">{author(recent)}</span>{/if}
-            <span class="readingPosition">
-              {recent.kind === "pdf" ? "Página" : "Capítulo"} {recent.pos + 1} de {recent.total}
-              <b>{Math.round(ratio(recent) * 100)}%</b>
+          {#key recent.id}
+            <span class="jacket">
+              {#if info[recent.id]?.cover}
+                <img {@attach picture(info[recent.id].cover)} alt="" />
+              {:else}
+                <BookOpen size={30} />
+              {/if}
             </span>
-            <progress aria-label="Progreso de lectura" max="1" value={ratio(recent)}></progress>
-          </span>
+            <span class="readingInfo" aria-live="polite" aria-atomic="true">
+              <small>Continuar leyendo <em>{recent.kind.toUpperCase()}</em>
+                {#if recents.length > 1}<span class="recentCount">{recentIndex + 1} / {recents.length}</span>{/if}
+              </small>
+              <strong>{title(recent)}</strong>
+              {#if author(recent)}<span class="byline">{author(recent)}</span>{/if}
+              <span class="readingPosition">
+                {recent.kind === "pdf" ? "Página" : "Capítulo"} {recent.pos + 1} de {recent.total}
+                <b>{Math.round(ratio(recent) * 100)}%</b>
+              </span>
+              <progress aria-label="Progreso de lectura" max="1" value={ratio(recent)}></progress>
+            </span>
+          {/key}
           <span class="resumeAction"><BookOpen size={17} />Retomar</span>
         </button>
-      {:else}
-        <button
-          class="continue"
-          disabled={busy}
-          onclick={() => run(() => open(recent!))}
-        >
-          {#if info[recent.id]?.cover}<img
-              {@attach picture(info[recent.id].cover)}
-              alt=""
-            />{:else}<BookOpen />{/if}
-          <span>
-            <small>Continuar leyendo</small><b>{title(recent)}</b>{author(
-              recent,
-            )}<progress max="1" value={ratio(recent)}></progress>
-          </span>
-          <span>{Math.round(ratio(recent) * 100)}%</span>
-        </button>
-      {/if}
+        {#if recents.length > 1}
+          <button class="recentArrow" disabled={busy} aria-label="Libro siguiente"
+            onkeydown={recentKey} onclick={() => moveRecent(1)}>
+            <ChevronRight size={18} />
+          </button>
+        {/if}
+      </div>
     {/if}
     {#if shown.length && ["gallery", "cinema"].includes(layout)}<Exhibit
         books={shown}
@@ -1096,8 +1110,8 @@
     margin-block: 8px 22px;
     display: flex;
     align-items: center;
-    gap: clamp(18px, 2.6vw, 42px);
-    padding: 18px clamp(20px, 3vw, 48px);
+    gap: clamp(8px, 1.5vw, 22px);
+    padding: 0 clamp(10px, 1.5vw, 24px);
     text-align: left;
     color: #fffaf2;
     background: radial-gradient(ellipse at 100% 0%, #43547a, transparent 64%),
@@ -1106,6 +1120,36 @@
     border-radius: 17px;
     box-shadow: 0 7px 18px -10px #11182e55;
     container-type: inline-size;
+  }
+  .readingCard .readingSlide {
+    flex: 1;
+    min-width: 0;
+    gap: clamp(16px, 2.5cqi, 38px);
+    padding: 18px 6px;
+    text-align: left;
+    color: inherit;
+    background: transparent;
+  }
+  .readingCard .recentArrow {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid #ffffff36;
+    background: #ffffff0d;
+    color: inherit;
+    transition: background 150ms;
+  }
+  .readingCard .recentArrow:hover { background: #ffffff26; }
+  .readingCard button:focus-visible { outline: 2px solid #f4d7ac; outline-offset: -3px; }
+  .recentCount {
+    font-size: 11px;
+    letter-spacing: .03em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: #d5def0;
   }
   .readingCard::before {
     content: "";
@@ -1203,12 +1247,22 @@
     padding: 11px 18px;
     font: 600 14px "Segoe UI";
   }
-  .readingCard:hover .resumeAction { background: white; }
+  .readingSlide:hover .resumeAction { background: white; }
   @media (prefers-reduced-motion: no-preference) {
-    .readingCard:hover .jacket { transform: rotate(0); }
+    .readingSlide:hover .jacket { transform: rotate(0); }
   }
-  @container (max-width: 520px) {
+  @keyframes recentEnter {
+    from { opacity: .4; translate: 0 4px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .readingInfo, .jacket { animation: recentEnter 180ms ease-out; }
+  }
+  @container (max-width: 600px) {
     .resumeAction { display: none; }
     .jacket { width: 70px; }
+    .readingInfo small { gap: 6px; letter-spacing: .06em; }
+  }
+  @container (max-width: 455px) {
+    .readingInfo em { display: none; }
   }
 </style>

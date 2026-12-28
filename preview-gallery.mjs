@@ -168,9 +168,24 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     await page.screenshot({ path: "docs/v0.9.3/continuar-" + width + ".png" });
   }
   await page.setViewportSize({ width: 1160, height: 780 });
+  const previous = card.getByRole("button", {name: "Libro anterior"});
+  const next = card.getByRole("button", {name: "Libro siguiente"});
+  await previous.click();
+  assert.equal(await card.locator(".recentCount").innerText(), "10 / 10");
+  await next.click();
+  assert.match(await card.innerText(), /El atlas de las mareas/);
+  await next.press("ArrowRight");
+  assert.match(await card.innerText(), /La casa de las aves/);
+  assert.match(await card.innerText(), /Página 1 de 20/);
+  assert.equal(await card.locator("progress").evaluate(el => el.value), 0.05);
   await testScroll("cuadricula");
   await selectView("Lista");
   await page.locator(".rows .card").first().waitFor();
+  assert.match(await card.innerText(), /La casa de las aves/);
+  await previous.press("ArrowLeft");
+  assert.match(await card.innerText(), /El atlas de las mareas/);
+  await page.waitForTimeout(350);
+  await page.screenshot({path:"docs/v0.9.3/carrusel-lista.png"});
   await testScroll("lista");
   await page.screenshot({path: "docs/v0.9.3/lista.png"});
   await views.click();

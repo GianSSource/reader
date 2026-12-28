@@ -968,7 +968,9 @@ try {
   );
   await page.getByText("Segundo").waitFor();
   await click("Biblioteca");
-  await cover.first().click();
+  await page.locator(".readingSlide").waitFor();
+  assert.equal(await page.locator(".recentArrow").count(), 0);
+  await page.locator(".readingSlide").click();
   await page.getByText("Segundo").waitFor();
   await click("Biblioteca");
   await cover.first().click();
@@ -1166,6 +1168,13 @@ try {
     "OK portadas, autor, índice, tipografía, enfoque, progreso y PDF",
   );
   await btn("Biblioteca");
+  await chooseView("Lista");
+  await btn("Libro siguiente");
+  await page.locator(".readingSlide").click();
+  await page.locator("article.pdf canvas").first().waitFor();
+  await btn("Biblioteca");
+  await chooseView("Cuadrícula");
+  console.log("OK retomar EPUB y PDF desde el carrusel");
   await btn("Cuaderno");
   const cards = page.locator(".journal article");
   await cards.first().waitFor();
