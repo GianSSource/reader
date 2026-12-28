@@ -143,6 +143,8 @@ try {
   await page.locator(".hero96 .jacket96").waitFor();
   assert.equal(await welcome.count(),0);
   console.log("OK bienvenida adaptable y primera ejecución");
+  assert.equal(await page.locator(".shelf").evaluate(el=>getComputedStyle(el).scrollbarWidth),"none");
+  assert.equal(await page.getByLabel("Minutos diarios").evaluate(el=>getComputedStyle(el.selectedOptions[0],"::checkmark").display),"none");
   await page.getByLabel("Minutos diarios").selectOption("30");
   await page.getByText("33%",{exact:true}).waitFor();
   await page.screenshot({path:"docs/v1.0.0/inicio.png"});
@@ -421,13 +423,26 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await page.screenshot({path: "docs/v1.0.0/lista.png"});
   await views.click();
   await page.waitForTimeout(200);
+  assert.equal(await page.locator('.viewMenu [aria-checked=true] svg').count(),1);
   await page.screenshot({path:"docs/v1.0.0/vistas.png",clip: {x:834,y:32,width:326,height:268}});
   await page.keyboard.press("Escape");
   await page.getByRole("button",{name:"Tema oscuro"}).click();
   await page.mouse.move(600, 90);
   await page.screenshot({path:"docs/v1.0.0/lista-oscura.png"});
+  await page.keyboard.press("Control+k");
+  await page.locator(".sideSearch.floating input").waitFor();
+  await page.waitForTimeout(240);
+  const searchBox=await page.locator(".sideSearch.floating").boundingBox();
+  const filtersBox=await page.locator(".searchDock").boundingBox();
+  assert(searchBox.x+searchBox.width < filtersBox.x && Math.abs(searchBox.y+searchBox.height/2-filtersBox.y-filtersBox.height/2)<1);
+  await page.screenshot({path:"docs/v1.0.0/busqueda.png",clip:{x:0,y:0,width:400,height:170}});
+  await page.keyboard.press("Escape");
   await page.getByRole("button", {name: "Expandir barra lateral"}).click();
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(350);
+  assert(await page.locator(".sideSearch").evaluate(el=>{
+    const centers = [...el.children].map(child=>{const r=child.getBoundingClientRect();return r.y+r.height/2;});
+    return Math.max(...centers)-Math.min(...centers)<1 && el.scrollWidth<=el.clientWidth;
+  }));
   await testScroll("lista oscura con barra expandida");
   await selectView("Estantería");
   await page.reload();

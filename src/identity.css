@@ -176,3 +176,11 @@ main :is(.sheet96, .shelf, .smartDialog) {
       border-color 0.18s ease;
   }
 }
+
+main .shelf:has(> .home96) {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+}
+main .shelf:has(> .home96)::-webkit-scrollbar {
+  display: none;
+}

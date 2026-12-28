@@ -1,0 +1,103 @@
+/* Campos de edición y búsquedas independientes */
+main :is(
+  input:not([type], [readonly]),
+  input[type="text"],
+  input[type="search"]:not(:where(label > input)),
+  textarea,
+  label:has(> input[type="search"])
+) {
+  --field-edge: color-mix(in srgb, var(--ink) 19%, transparent);
+  --field-focus: var(--accent);
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--field-edge);
+  border-radius: 11px;
+  padding: 9px 12px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 85%, var(--panel));
+  box-shadow: inset 0 1px 2px #061c2110, 0 1px 2px #061c2108;
+  caret-color: var(--field-focus);
+  font: 14px/1.4 "Segoe UI", sans-serif;
+  &:hover {
+    border-color: color-mix(in srgb, var(--field-focus) 48%, var(--field-edge));
+  }
+  &:focus-within {
+    outline: 2px solid var(--field-focus);
+    outline-offset: 1px;
+    border-color: transparent;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--field-focus) 10%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+}
+main :is(input:not([type], [readonly]), input[type="text"], input[type="search"], textarea)::placeholder {
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  opacity: 1;
+}
+main label:has(> input[type="search"]) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 11px;
+  min-height: 39px;
+}
+main label:has(> input[type="search"]) > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--field-focus);
+}
+main label > input[type="search"] {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 0;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  caret-color: inherit;
+}
+main label > input[type="search"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+main :is(.rail, .librarySearch) label.sideSearch {
+  --field-edge: #ffffff23;
+  --field-focus: #f5c486;
+  background: #ffffff0d;
+  color: #f4faf7;
+  font-size: 13px;
+  padding: 0 9px;
+  min-height: 36px;
+  flex-shrink: 0;
+  gap: 8px;
+  border-radius: 9px;
+  margin-bottom: 10px;
+  color-scheme: dark;
+}
+main .librarySearch {
+  flex: 1 1 0;
+  min-width: 0;
+}
+main .librarySearch label.sideSearch.floating {
+  margin: 0;
+  background: #143638;
+  width: min(100%, 300px);
+}
+.sideSearch kbd {
+  flex: none;
+  white-space: nowrap;
+  font: 500 10px/16px "Segoe UI", sans-serif;
+  padding: 0 5px;
+  color: #c7dcd7;
+  background: #ffffff0a;
+  border: 1px solid #ffffff21;
+  border-radius: 5px;
+}
+.sideSearch:focus-within kbd {
+  display: none;
+}

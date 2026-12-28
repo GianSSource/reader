@@ -483,6 +483,29 @@
 {/snippet}
 <svelte:window onkeydown={railKey} />
 <Welcome {busy} choose={welcomeChoice}/>
+{#snippet librarySearch()}
+    <label class={{ sideSearch: true, floating: compact }}>
+      <Search size={16} /><input
+        type="search"
+        aria-label="Buscar título o autor"
+        placeholder="Buscar…"
+        aria-keyshortcuts="Control+k"
+        bind:value={query}
+        bind:this={searchField}
+        onfocus={startSearch}
+        onblur={() => (searching = false)}
+        onkeydown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            query = "";
+            searchField?.blur();
+          }
+        }}
+      />
+      {#if !query}<kbd>Ctrl K</kbd>{/if}
+    </label>
+{/snippet}
+
 <aside
   class={{ rail: true, compact }}
   aria-label="Navegación principal"
@@ -512,28 +535,7 @@
       <Search />
     </button>
   {/if}
-  {#if !compact || searching}
-    <label class={{ sideSearch: true, floating: compact }}>
-      <Search size={16} /><input
-        type="search"
-        aria-label="Buscar título o autor"
-        placeholder="Buscar…"
-        aria-keyshortcuts="Control+k"
-        bind:value={query}
-        bind:this={searchField}
-        onfocus={startSearch}
-        onblur={() => (searching = false)}
-        onkeydown={(e) => {
-          if (e.key === "Escape") {
-            e.preventDefault();
-            query = "";
-            searchField?.blur();
-          }
-        }}
-      />
-      {#if !query}<kbd>Ctrl K</kbd>{/if}
-    </label>
-  {/if}
+  {#if !compact}{@render librarySearch()}{/if}
   <div class="rail-heading">General</div>
   <div class="rail-links">
     {#each sections as item}
@@ -725,9 +727,11 @@
     />{/key}
   {:else}
     <div class="heading libraryHeading">
-      <h1>
-        <span title={sectionTitle}>{sectionTitle}</span>
-      </h1>
+      {#if compact && searching}
+        <div class="librarySearch">{@render librarySearch()}</div>
+      {:else}
+        <h1><span title={sectionTitle}>{sectionTitle}</span></h1>
+      {/if}
       <div class="searchDock">
         <header class="filters segmented" aria-label="Filtros de biblioteca">
           <button

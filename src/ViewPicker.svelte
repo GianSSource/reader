@@ -1,7 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
   import {
-    Check,
     ChevronDown,
     GalleryHorizontalEnd,
     Layers,
@@ -107,7 +106,6 @@
         >
           <view.icon aria-hidden="true" />
           {view.name}
-          {#if layout === view.id}<Check aria-hidden="true" />{/if}
         </button>
       {/each}
     </div>
@@ -167,9 +165,6 @@
   .viewMenu :global(svg) {
     width: 17px;
     height: 17px;
-  }
-  .viewMenu :global(svg:nth-of-type(2)) {
-    margin-left: auto;
   }
   .viewMenu button:is(:hover, :focus-visible) {
     background: color-mix(in srgb, currentColor 9%, transparent);

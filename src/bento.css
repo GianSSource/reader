@@ -109,8 +109,8 @@ main .shelf .filters select:is(:hover, :focus-visible) {
     gap: 10px;
   }
   main select option::checkmark {
-    order: 1;
-    margin-left: auto;
+    content: none;
+    display: none;
   }
   main select option:is(:checked, :focus-visible, :hover),
   main
