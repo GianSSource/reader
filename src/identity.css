@@ -1,0 +1,178 @@
+/* Folio — tinta, papel y cobre */
+main[data-theme="light"] {
+  --bg: #faf8f2;
+  --panel: #efeee6;
+  --ink: #153b38;
+  --accent: #176457;
+  --line: #254e4425;
+}
+main[data-theme="dark"] {
+  --bg: #101e20;
+  --panel: #1a2c2d;
+  --ink: #f3f1e6;
+  --accent: #96dac5;
+  --line: #cce7dc24;
+}
+main:has(.shelf) aside.rail {
+  background: linear-gradient(163deg, #102e30, #091b20 80%);
+  --copper: #f2bc80;
+  color: #e1ebe7;
+  border-color: #204043;
+}
+main .rail .rail-brand {
+  font: 500 24px Georgia;
+  letter-spacing: -0.04em;
+}
+main .rail .rail-logo,
+main .rail .rail-fold {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.rail-logo img {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+main .rail button.selected,
+main .rail button.selected:hover {
+  background: #2a5050;
+  color: #fff4df;
+  box-shadow: inset 0 0 0 1px #efbf8328;
+}
+main .rail button:not(.selected):hover {
+  background: #ffffff0f;
+}
+main .rail button.selected svg,
+main .rail .rail-add,
+main .rail button:hover svg {
+  color: #ffd098 !important;
+}
+main .rail :is(.rail-find, .rail-user, .rail-create),
+.rail-find kbd {
+  background: #ffffff0d;
+  color: #d5e1dd;
+}
+main .rail :is(.rail-heading, .rail-user small) {
+  color: #a3bfba;
+}
+main .rail .avatar {
+  background: linear-gradient(135deg, #f7d9a5, #de9b61);
+  color: #193230;
+}
+main .rail button:focus-visible {
+  outline-color: #ffcf97;
+}
+.rail-bottom.updateReady {
+  position: relative;
+}
+.rail-bottom.updateReady:after {
+  position: absolute;
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  right: 5px;
+  top: 5px;
+  background: #ffc788;
+  box-shadow: 0 0 0 2px #123535;
+}
+.shelf :is(h1, h2, h3) {
+  text-wrap: pretty;
+}
+main .shelf > h1,
+.shelf .home96 > h1,
+.shelf .smart > h1,
+.shelf .audio97 h1,
+.shelf .journal h1 {
+  font: 400 clamp(29px, 3.1vw, 42px)/1.15 Georgia;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+main .shelf .libraryHeading h1 {
+  font-family: Georgia;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+main .shelf .libraryHeading .plus {
+  color: #fff7e2;
+  background: #195f55;
+  box-shadow: 0 3px 9px #082f361c;
+}
+main .shelf .viewTrigger {
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink);
+}
+main .shelf .libraryHeading .plus:hover {
+  background: #287967;
+}
+main .shelf .grid.rows .card {
+  border-bottom: 1px solid var(--line);
+}
+main .shelf .grid.rows .card:hover {
+  background: color-mix(in srgb, var(--panel) 76%, transparent);
+}
+main .shelf :is(.grid .cover, .strip96 img) {
+  box-shadow:
+    1px 2px 2px #0a272812,
+    0 9px 19px #081f251a;
+}
+main .shelf :is(.audio97 .deck, .tiles96 .hero96) {
+  background:
+    radial-gradient(ellipse at 14% 118%, #b47849, transparent 52%),
+    linear-gradient(125deg, #225b55, #0b3033 85%);
+  border: 1px solid #c69b6438;
+}
+main
+  .shelf
+  :is(
+    .goal96,
+    .heat96,
+    .rank96,
+    .picks96,
+    .latest96,
+    .smartCard,
+    .box6,
+    .insights article:not(.featured)
+  ) {
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 70%, var(--bg));
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 15px #11292705;
+}
+main .shelf :is(.tag96, .smart .eyebrow) {
+  font: 600 11px "Segoe UI";
+  letter-spacing: 0.13em;
+}
+main .shelf .smartCard:hover {
+  border-color: var(--accent);
+}
+main .shelf :is(.primary, .smartTabs button[aria-pressed="true"]) {
+  background: #195f55;
+  color: #fffaf0;
+}
+main .shelf .primary:hover {
+  background: #21776a;
+}
+main :is(.readerTop, .readerBottom) {
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+main :is(.readerTop, .readerBottom) button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--ink);
+}
+main :is(.sheet96, .smartDialog, .menu96, .choices) {
+  box-shadow: 0 20px 65px #041a2036;
+}
+main :is(.sheet96, .shelf, .smartDialog) {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main .shelf :is(.primary, .smartCard, .viewTrigger, .plus) {
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease;
+  }
+}

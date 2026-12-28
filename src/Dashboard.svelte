@@ -2,6 +2,7 @@
   import { rangeFill } from "./slider";
   import { watchLoading } from "./loading.svelte";
   import { invoke } from "@tauri-apps/api/core";
+  import Updates from "./Updates.svelte";
   import Workspace from "./Workspace.svelte";
   import { onMount } from "svelte";
   import { speech } from "./access";
@@ -157,6 +158,7 @@
   </div>
 {:else}
   <h1>{profile ? "Mi perfil" : "Configuración"}</h1>
+  {#if !profile}<Updates/>{/if}
   <div class={{ prefs6: true, account: profile, settings: !profile }}>
     <Workspace
       {profile}

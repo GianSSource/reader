@@ -40,7 +40,7 @@ fn query(isbn: &str, title: &str, author: &str) -> Result<String> {
     }
     Ok(url)
 }
-fn get(url: String, cover: bool) -> Result<Vec<u8>> {
+pub(super) fn get(url: String, cover: bool) -> Result<Vec<u8>> {
     let root = std::env::var_os("SystemRoot").ok_or("Windows no disponible")?;
     let mut cmd = Command::new(PathBuf::from(root).join("System32").join("curl.exe"));
     cmd.creation_flags(0x08000000).args([
@@ -57,7 +57,7 @@ fn get(url: String, cover: bool) -> Result<Vec<u8>> {
         "--max-filesize",
         "5242880",
         "--user-agent",
-        "Folio/0.9.9 (Windows)",
+        "Folio/1.0.0 (Windows)",
     ]);
     if cover {
         cmd.args(["--location", "--max-redirs", "5", "--proto-redir", "=https"]);

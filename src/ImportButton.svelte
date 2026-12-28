@@ -24,7 +24,7 @@
     total: 0,
     file: "",
   });
-  async function start(folder: boolean) {
+  export async function start(folder: boolean) {
     menu = false;
     trigger.focus();
     await run(async () => {

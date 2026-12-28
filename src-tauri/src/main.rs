@@ -14,6 +14,7 @@ mod sync;
 mod fulltext;
 mod nas;
 mod online;
+mod updates;
 mod organize;
 use nas::read_book;
 mod profiles;
@@ -469,6 +470,8 @@ fn main() {
             smart::batch_catalog,
             load_cover,
             corners::square_frame,
+            updates::check_updates,
+            updates::open_version,
             online::open_library,
             online::open_cover,
             preferences,

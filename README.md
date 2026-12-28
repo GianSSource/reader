@@ -1,6 +1,26 @@
-# Folio 0.9.9
+# Folio 1.0.0
 
 Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
+
+## Identidad y bienvenida
+
+El libro abierto y el sol de Folio identifican la aplicación en Windows, la barra lateral y la bienvenida. La ilustración y el icono están en `public/horizonte.svg` y `public/folio.svg`. Ejecuta `node icon.mjs` para regenerar el ICO en Windows con Edge.
+
+Al abrir Folio por primera vez puedes ir a Inicio o importar libros o carpetas. Pulsa Escape para cerrar la bienvenida y vuelve a abrirla desde **Configuración → Ver bienvenida**.
+
+## Actualizaciones desde GitHub
+
+En **Configuración → Buscar actualizaciones**, Folio compara su versión con las etiquetas estables `vX.Y.Z` de las primeras 100 etiquetas de [GianSSource/reader](https://github.com/GianSSource/reader). La consulta automática al iniciar es opcional. Los resultados válidos se guardan durante 24 horas. Se consulta la API pública de GitHub sin enviar libros, rutas ni datos del perfil. Puedes revisar una versión en GitHub o descargar su código fuente en ZIP.
+
+Para actualizar una copia Git en Windows, cierra Folio y abre PowerShell en el directorio del proyecto.
+
+```powershell
+.\Actualizar.ps1 -SoloConsultar
+.\Actualizar.ps1
+.\Compilar.ps1
+```
+
+El script busca la última etiqueta estable o la indicada con `-Version v1.0.0`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Folio no instala ejecutables automáticamente.
 
 ## Estabilidad y accesibilidad en 0.9.9
 
@@ -10,9 +30,9 @@ Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
 - Folio procesa hasta cuatro portadas visibles o próximas a la pantalla a la vez. La caché de cadenas reserva hasta 64 entradas y utiliza un presupuesto de 12 MiB. Los mapas de bits PDF se limitan a 6 megapíxeles por página, con un máximo de dos miniaturas en proceso. Estos límites no representan el consumo total de la aplicación.
 - La búsqueda reutiliza el texto normalizado de las fichas. Los índices locales de SQLite ayudan a ordenar la biblioteca y el historial. El registro periódico del tiempo de lectura ya no vuelve a consultar la lista completa.
 
-### Comprobación previa a 1.0
+### Pruebas de estabilidad
 
-Con las dependencias instaladas, ejecuta en orden `npm run check`, `npm run build`, `node preview-gallery.mjs`, `node smoke.mjs` y `cargo test --locked --manifest-path src-tauri/Cargo.toml`. Las pruebas de interfaz usan datos simulados en Edge. Antes de 1.0 conviene comprobar con dos equipos la desconexión física del NAS y medir el consumo de WebView2 en sesiones prolongadas con documentos reales.
+Con las dependencias instaladas, ejecuta en orden `npm run check`, `npm run build`, `node preview-gallery.mjs`, `node smoke.mjs` y `cargo test --locked --manifest-path src-tauri/Cargo.toml`. Las pruebas de interfaz usan datos simulados en Edge. Para validar una instalación real conviene comprobar con dos equipos la desconexión física del NAS y medir el consumo de WebView2 en sesiones prolongadas con documentos reales.
 
 ## Sincronización por NAS en 0.9.8
 
@@ -124,7 +144,7 @@ Al importar un libro, Folio lee sus metadatos locales. Al actualizar, vuelve a r
 
 La galería y la estantería adaptan el fondo a los colores de la portada. La galería muestra un extracto de la sinopsis cuando hay espacio.
 
-Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\0.9.9. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
+Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\1.0.0. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
 
 En Configuración puedes crear perfiles o restaurar una copia SQLite con un nombre nuevo. Folio se reinicia al cambiar de perfil. La biblioteca anterior queda en Principal. Las copias no incluyen libros, preferencias ni permisos de carpetas. Restaura solo copias de confianza.
 
@@ -134,7 +154,7 @@ Consulta la sección de sincronización por NAS al principio de este documento.
 
 Personaliza los colores de fondo, texto y paneles en Configuración. La estantería y las páginas PDF conservan su diseño.
 
-Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v0.9.9.
+Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v1.0.0.
 
 ## Uso general
 

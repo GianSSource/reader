@@ -32,6 +32,14 @@
   import SmartLibrary from "./SmartLibrary.svelte";
   import AudioShelf from "./AudioShelf.svelte";
   import { Headphones } from "lucide-svelte";
+  import Welcome from "./Welcome.svelte";
+  import {release} from "./updates";
+  let importer= $state<ImportButton>();
+  async function welcomeChoice(next:"home"|"files"|"folder"){
+    switchTo(next==="home"?"home":"all");
+    await tick();
+    if(next!=="home")await importer?.start(next==="folder");
+  }
   import Home from "./Home.svelte";
   import BookSheet from "./BookSheet.svelte";
   import "./folio96.css";
@@ -474,6 +482,7 @@
     </button>{/if}
 {/snippet}
 <svelte:window onkeydown={railKey} />
+<Welcome {busy} choose={welcomeChoice}/>
 <aside
   class={{ rail: true, compact }}
   aria-label="Navegación principal"
@@ -487,7 +496,7 @@
     {@attach hintFor}
     onclick={() => collapse(!compact)}
   >
-    <span class="rail-logo"><BookOpen /></span><span class="rail-text">
+    <span class="rail-logo"><img src="/folio.svg" alt=""/></span><span class="rail-text">
       Folio
     </span><span class="rail-fold"><ChevronLeft /></span>
   </button>
@@ -618,7 +627,7 @@
     </div>
   {/if}
   <button
-    class={{ "rail-bottom": true, selected: mode === "prefs" }}
+    class={{ "rail-bottom": true, updateReady: $release?.available, selected: mode === "prefs" }}
     aria-label="Configuración"
     aria-current={mode === "prefs" ? "page" : undefined}
     {@attach hintFor}
@@ -803,7 +812,7 @@
       </div>
       <div class="viewActions">
         <ViewPicker bind:layout />
-        <ImportButton {busy} {run} complete={imported} />
+        <ImportButton bind:this={importer} {busy} {run} complete={imported} />
       </div>
     </div>
     {#if report}<div class="notice" role="status">
