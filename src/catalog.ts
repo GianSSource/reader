@@ -16,6 +16,7 @@ export function isbn(value: string) {
   return "";
 }
 export type Info = {
+  rating?: string;
   indexed8?: boolean;
   category?: string;
   isbn?: string;

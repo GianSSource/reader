@@ -2,6 +2,7 @@
   import { bookWheel } from "./bookWheel";
   import { picture, resolveCover } from "./cache";
   import {
+    Info as InfoIcon,
     ArrowLeft,
     ArrowRight,
     Heart,
@@ -28,6 +29,7 @@
     info,
     busy,
     cinema,
+    show,
     flow3d,
     read,
     edit,
@@ -38,6 +40,7 @@
     info: Record<number, Details>;
     busy: boolean;
     cinema: boolean;
+    show: (b: Book) => void;
     flow3d: boolean;
     read: (b: Book) => void;
     edit: (b: Book) => void;
@@ -153,6 +156,7 @@
 <svelte:window onkeydown={keys} />
 {#snippet actions()}
   <div class="operations">
+    <button disabled={busy} title="Ver ficha" aria-label="Ver ficha" onclick={()=>show(current)}><InfoIcon/></button>
     <button
       disabled={busy}
       title="Favorito"
@@ -214,6 +218,7 @@
   </button>
 {/snippet}
 <div
+  data-book={current.id}
   role="group"
   aria-label={flow3d ? "Cover Flow 3D" : cinema ? "Estantería" : "Galería de libros"}
   class={{ exhibit: true, cinema, flow3d }}
@@ -234,7 +239,7 @@
     </div>
     <div class="flowTrack">
       {#each neighbors.filter(item => Math.abs(item.offset) <= 5) as item (item.book.id)}
-        <button class={{ flowCover: true, front: item.offset === 0 }}
+        <button data-book={item.book.id} class={{ flowCover: true, front: item.offset === 0 }}
           aria-label={(item.offset ? "Seleccionar " : "Abrir ") + title(item.book)}
           title={title(item.book)} disabled={busy}
           style:--step={item.offset} style:--side={Math.sign(item.offset)}
@@ -270,7 +275,7 @@
           <div class="projector">{@render cover()}</div>
         {:else}
           <button
-            class="spine"
+            class="spine" data-book={item.book.id}
             title={title(item.book)}
             aria-label={"Seleccionar " + title(item.book)}
             style:--offset={item.offset}
@@ -342,7 +347,7 @@
       <div class="steps">
         {#each books.slice(Math.floor(index / 5) * 5, Math.floor(index / 5) * 5 + 5) as b}
           <button
-            aria-label={"Seleccionar " + title(b)}
+            data-book={b.id} aria-label={"Seleccionar " + title(b)}
             class={{ chosen: current.id === b.id }}
             onclick={() => choose(b, books.indexOf(b) - index)}
           ></button>

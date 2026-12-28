@@ -63,6 +63,7 @@
     new: "Sin abrir",
     end: "Última página o capítulo",
     notes: "Con anotaciones",
+    rated: "Mejor valorados",
   };
   const descriptions: Record<string, string> = {
     fav: "Marcados con un corazón",
@@ -70,6 +71,7 @@
     new: "Pendientes de empezar",
     end: "Al final del libro",
     notes: "Libros de tu cuaderno",
+    rated: "Cuatro o cinco estrellas",
   };
   const blank = (): Rule => ({
     name: "",
@@ -303,13 +305,14 @@
       {/if}
     </div>
     {#each rows as b (b.id)}
-      <div class="smartRow">
+      <div class="smartRow" data-book={b.id}>
         <button disabled={busy} onclick={() => read(b)}>
           {@render jacket(b)}
           <span>
             <strong>{title(b)}</strong><small>
               {[
                 info[b.id]?.author,
+                Number(info[b.id]?.rating) > 0 ? info[b.id].rating + " ★" : "",
                 info[b.id]?.year,
                 info[b.id]?.series,
                 info[b.id]?.volume && "Vol. " + info[b.id].volume,

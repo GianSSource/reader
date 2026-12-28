@@ -10,6 +10,7 @@ fn patch_books(c: &mut Connection, ids: &[i64], fields: &BTreeMap<String, String
         "year",
         "series",
         "language",
+        "rating",
     ];
     if ids.is_empty()
         || fields.is_empty()
@@ -18,6 +19,11 @@ fn patch_books(c: &mut Connection, ids: &[i64], fields: &BTreeMap<String, String
             .any(|(k, v)| !allowed.contains(&k.as_str()) || v.trim().is_empty() || v.len() > 512)
     {
         return Err("Revisa los campos y la selección.".into());
+    }
+    if let Some(value) = fields.get("rating") {
+        if !matches!(value.as_str(), "0" | "1" | "2" | "3" | "4" | "5") {
+            return Err("Valoración inválida".into());
+        }
     }
     let patch = serde_json::to_string(fields).map_err(err)?;
     let tx = c.transaction().map_err(err)?;
@@ -114,6 +120,10 @@ mod tests {
           INSERT INTO details VALUES(1,'{"cover":"abc","title":"Original","collections":["Uno"]}');"#).unwrap();
         let fields = BTreeMap::from([("author".into(), "Autora".into())]);
         assert!(patch_books(&mut c, &[1, 99], &fields).is_err());
+        for score in ["5", "6", "0"] {
+            let vote = BTreeMap::from([("rating".into(), score.into())]);
+            assert_eq!(patch_books(&mut c, &[1], &vote).is_ok(), score != "6");
+        }
         let fetch = |c: &Connection, table: &str| -> Value {
             let raw: String = c
                 .query_row(

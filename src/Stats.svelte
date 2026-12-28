@@ -11,16 +11,18 @@
     Library,
     ChevronRight,
   } from "lucide-svelte";
+  import Pulse from "./Pulse.svelte";
+  import type {Item,Details} from "./smart";
   type Row = { id: number; title: string; seconds: number; cover?: string };
   let {
-    items,
+    books,info,items,
     count,
     notes,
     seconds,
     open,
     duration,
   }: {
-    items: Row[];
+    books:Item[];info:Details;items: Row[];
     count: number;
     notes: number;
     seconds: number;
@@ -60,6 +62,7 @@
 </script>
 
 <h1>Estadísticas de lectura</h1>
+{#if !fetching && !error}<Pulse full rows={activity} {books} {info} {duration}/>{/if}
 <div class="insights">
   <article class="hours featured">
     <h3><Clock3 />Tiempo de lectura</h3>

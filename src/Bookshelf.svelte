@@ -30,7 +30,10 @@
     }
   }
   import SmartLibrary from "./SmartLibrary.svelte";
-  import { LibraryBig } from "lucide-svelte";
+  import Home from "./Home.svelte";
+  import BookSheet from "./BookSheet.svelte";
+  import "./folio96.css";
+  import { LibraryBig, House } from "lucide-svelte";
   import Stats from "./Stats.svelte";
   import Exhibit from "./Exhibit.svelte";
   import ViewPicker from "./ViewPicker.svelte";
@@ -106,7 +109,7 @@
     open: (b: Book, target?: Mark | Hit, notebook?: boolean) => Promise<void>;
     remove: (b: Book) => void;
   } = $props();
-  let mode = $state<string>(untrack(() => (fromNotebook ? "notebook" : "all"))),
+  let mode = $state<string>(untrack(() => (fromNotebook ? "notebook" : sessionStorage.folioStart === "library" ? "all" : "home"))),
     shelf = $state(""),
     shelves = $state<string[]>([]),
     query = $state(""),
@@ -237,6 +240,7 @@
   }
   let currentCopy = $derived(editing?.id ?? -1);
   function switchTo(next: string, collection = "") {
+    sessionStorage.folioStart = next === "home" ? "home" : "library";
     mode = next;
     shelf = collection;
     reset();
@@ -361,13 +365,27 @@
   }
   let searching = $state(false);
   function startSearch() {
-    if (["profile", "prefs", "history", "stats", "notebook", "smart"].includes(mode))
+    if (["profile", "prefs", "history", "stats", "notebook", "smart", "home"].includes(mode))
       switchTo("all");
   }
   let compact = $state(localStorage.folioSidebar !== "expanded");
   let rail: HTMLElement;
   let hint = $state<{ text: string; x: number; y: number } | null>(null);
+  let sheet: BookSheet;
+  function context(node: HTMLElement) {
+    function handle(e: MouseEvent) {
+      const el = e.target instanceof Element && e.target.closest<HTMLElement>("[data-book]");
+      if (!el) return;
+      const b = books.find(b => b.id === Number(el.dataset.book));
+      if (!b) return;
+      e.preventDefault();
+      void sheet.show(b, e);
+    }
+    node.addEventListener("contextmenu",handle);
+    return () => node.removeEventListener("contextmenu",handle);
+  }
   const sections = [
+    { id: "home", label: "Inicio", icon: House },
     { id: "all", label: "Biblioteca", icon: Library },
     { id: "smart", label: "Biblioteca inteligente", icon: LibraryBig },
     { id: "fav", label: "Favoritos", icon: Heart },
@@ -615,16 +633,22 @@
   >
     {hint.text}
   </div>{/if}
+<BookSheet bind:this={sheet} {info} {books} {busy} {duration} {remove}
+  read={b=>run(()=>open(b))} edit={modify} favorite={b=>run(()=>save({...b,fav:!b.fav}))}
+  rate={(id,n)=>bulkUpdate([id],{rating:String(n)})}/>
 <section
+  {@attach context}
   class={{
     shelf: true,
     showroom:
       ["gallery", "cinema", "flow3d"].includes(layout) &&
-      !["notebook", "stats", "history", "prefs", "profile", "smart"].includes(mode),
+      !["notebook", "stats", "history", "prefs", "profile", "smart", "home"].includes(mode),
     theater: layout === "cinema" || layout === "flow3d",
   }}
 >
-  {#if mode === "history" || mode === "prefs" || mode === "profile"}
+  {#if mode === "home"}
+    <Home {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>
+  {:else if mode === "history" || mode === "prefs" || mode === "profile"}
     {#key mode}<Dashboard
         history={mode === "history"}
         profile={mode === "profile"}
@@ -651,7 +675,7 @@
       }}
     />
   {:else if mode === "stats"}
-    <Stats
+    <Stats {books} {info}
       items={books
         .filter((b) => b.total)
         .sort((a, b) => (b.seconds || 0) - (a.seconds || 0))
@@ -798,7 +822,7 @@
           </button>
         {/if}
         <button
-          class="readingSlide"
+          class="readingSlide" data-book={recent.id}
           style:--direction={recentDirection}
           disabled={busy}
           title={title(recent)}
@@ -840,6 +864,7 @@
         books={shown}
         {info}
         {busy}
+        show={b=>sheet.show(b)}
         cinema={layout === "cinema"}
         flow3d={layout === "flow3d"}
         read={(b) => run(() => open(b))}
@@ -848,7 +873,7 @@
         favorite={(b) => run(() => save({ ...b, fav: !b.fav }))}
       />{:else}<div class={{ grid: true, rows: layout === "list" }}>
         {#each shown as b (b.id)}
-          <div class="card">
+          <div class="card" data-book={b.id}>
             <button
               class="cover"
               aria-label={"Abrir " + title(b)}
@@ -867,7 +892,7 @@
                 </span><BookOpen />{/if}
             </button>
             <div class="metadata">
-              <div class="caption" title={title(b)}>{title(b)}</div>
+              <button class="caption detail96" title={"Ver ficha de "+title(b)} onclick={()=>sheet.show(b)}>{title(b)}</button>
               <small class="byline">
                 {author(b) || b.kind.toUpperCase()}{info[b.id]?.category
                   ? " · " + info[b.id].category

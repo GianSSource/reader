@@ -141,6 +141,20 @@ fn mark(db: State<Db>, id: i64, uid: String, body: Option<String>) -> Result<()>
     change(&conn, id, &uid, body.as_deref())
 }
 #[tauri::command]
+fn highlight(db: State<Db>) -> Result<Option<(i64, String)>> {
+    use rusqlite::OptionalExtension;
+    let conn = db.lock().map_err(err)?;
+    conn.query_row(
+        "SELECT book_id,substr(json_extract(body,'$.quote'),1,260) FROM marks
+         WHERE CASE WHEN json_valid(body) THEN length(trim(json_extract(body,'$.quote'))) > 0 END
+         ORDER BY rowid DESC LIMIT 1",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )
+    .optional()
+    .map_err(err)
+}
+#[tauri::command]
 fn notebook(db: State<Db>) -> Result<Vec<(i64, String)>> {
     let conn = db.lock().map_err(err)?;
     let mut stmt = conn
@@ -456,6 +470,7 @@ fn main() {
             fullscreen,
             window_action,
             export_notes,
+            highlight,
             notebook,
             export_obsidian,
             model_file,

@@ -1,6 +1,14 @@
-# Folio 0.9.5
+# Folio 0.9.6
 
 Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
+
+## Inicio y fichas en 0.9.6
+
+Inicio reúne lecturas en curso, libros recientes, una cita del cuaderno y sugerencias locales por saga, autor y categoría. Las lecturas, favoritos y valoraciones de cuatro o cinco estrellas influyen en las sugerencias.
+
+Haz clic derecho sobre un libro para consultar su ficha, leer, marcar como favorito, editar o retirar de la biblioteca. En las vistas de galería usa también el botón de información. En lista y cuadrícula pulsa el título. La ficha guarda tu valoración en el catálogo del perfil y permite quitarla. Biblioteca inteligente agrupa los libros con cuatro o cinco estrellas en Mejor valorados. El tiempo restante de la ficha es orientativo y se estima a partir del tiempo acumulado y la posición actual tras al menos dos páginas o capítulos y un minuto de lectura.
+
+El objetivo diario empieza en 20 minutos y se ajusta desde Inicio o Estadísticas por perfil y equipo. La racha cuenta días consecutivos con actividad y se mantiene si ayer leíste y hoy aún no. El calendario muestra 26 semanas y compara los días con la meta actual.
 
 ## Biblioteca inteligente en 0.9.5
 
@@ -85,7 +93,7 @@ Al importar un libro, Folio lee sus metadatos locales. Al actualizar, vuelve a r
 
 La galería y la estantería adaptan el fondo a los colores de la portada. La galería muestra un extracto de la sinopsis cuando hay espacio.
 
-Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\0.9.5. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
+Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\0.9.6. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
 
 En Configuración puedes crear perfiles o restaurar una copia SQLite con un nombre nuevo. Folio se reinicia al cambiar de perfil. La biblioteca anterior queda en Principal. Las copias no incluyen libros, preferencias ni permisos de carpetas. Restaura solo copias de confianza.
 
@@ -95,7 +103,7 @@ Para sincronizar el progreso importa los mismos archivos en ambos equipos y elig
 
 Personaliza los colores de fondo, texto y paneles en Configuración. La estantería y las páginas PDF conservan su diseño.
 
-Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v0.9.5.
+Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7. Los paquetes se guardan en entregas\v0.9.6.
 
 ## Uso general
 

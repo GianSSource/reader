@@ -39,6 +39,7 @@ export const titleOf = (b: Item, d: Details) => d[b.id]?.title || b.title;
 export function matches(b: Item, d: Details, r: Rule) {
   if (r.kind && r.kind !== b.kind) return false;
   if (
+    (r.state === "rated" && !(Number(d[b.id]?.rating) >= 4)) ||
     (r.state === "fav" && !b.fav) ||
     (r.state === "new" && b.total) ||
     (r.state === "reading" && (!b.total || b.pos + 1 >= b.total)) ||
