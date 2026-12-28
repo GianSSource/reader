@@ -423,7 +423,7 @@ try {
       const aligned = await heading.evaluate((el) => {
         const rect = el.getBoundingClientRect();
         const controls = el.querySelectorAll(
-          "h1, .filters, .viewActions > button, .plus",
+          "h1, .filters, .viewTrigger, .plus",
         );
         let right = rect.left;
         return [...controls].every((control) => {
@@ -473,24 +473,62 @@ try {
   await page.keyboard.press("Escape");
   await menu.blur();
   await page.getByLabel("Libro siguiente").click();
-  await page.getByLabel("Estantería", { exact: true }).click();
+  const switcher = page.getByRole("button", { name: "Cambiar vista" });
+  const viewMenu = page.getByRole("menu", { name: "Vistas de biblioteca" });
+  async function chooseView(name) {
+    await switcher.click();
+    await viewMenu.getByRole("menuitemradio", { name, exact: true }).click();
+    await viewMenu.waitFor({ state: "hidden" });
+    assert.equal(
+      await switcher.getAttribute("title"),
+      "Cambiar vista · " + name,
+    );
+  }
+  assert.equal(
+    await page.locator(".libraryHeading h1").innerText(),
+    "Mi biblioteca",
+  );
+  assert.equal(await page.locator(".rail-count, .rail-badge").count(), 0);
+  await switcher.focus();
+  await page.keyboard.press("ArrowDown");
+  await viewMenu.waitFor();
+  assert.equal(await viewMenu.getByRole("menuitemradio").count(), 4);
+  assert.equal(
+    await viewMenu.locator('[aria-checked="true"]').innerText(),
+    "Galería",
+  );
+  await page.keyboard.press("Escape");
+  await viewMenu.waitFor({ state: "hidden" });
+  assert.ok(await switcher.evaluate((el) => el === document.activeElement));
+  await switcher.click();
+  await page.locator(".libraryHeading h1").click();
+  await viewMenu.waitFor({ state: "hidden" });
+  await switcher.click();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await viewMenu.waitFor({ state: "hidden" });
+  assert.equal(
+    await switcher.getAttribute("title"),
+    "Cambiar vista · Estantería",
+  );
+  console.log("OK selector de vistas con teclado, Escape y clic exterior");
   await checkLibraryHeading("estanteria");
   await page.locator(".spine").first().click();
   await page.keyboard.press("ArrowRight");
-  await page.getByLabel("Galería", { exact: true }).click();
-  await page.getByLabel("Cuadrícula", { exact: true }).click();
+  await chooseView("Galería");
+  await chooseView("Cuadrícula");
   console.log("OK galería y estantería");
   await page.locator(".cover img").nth(1).waitFor();
   await page.getByLabel("Buscar título o autor", { exact: true }).fill("Luna");
   assert.equal(await cover.count(), 1);
   await page.getByLabel("Buscar título o autor", { exact: true }).fill("");
   const btn = (name) => page.getByRole("button", { name, exact: true }).click();
-  await btn("Lista");
+  await chooseView("Lista");
   assert.equal(await page.locator(".rows .card").count(), 2);
   await page.getByLabel("Formato", { exact: true }).selectOption("pdf");
   assert.equal(await cover.count(), 1);
   await btn("Limpiar");
-  await btn("Cuadrícula");
+  await chooseView("Cuadrícula");
   await page.getByLabel("Editar ficha").first().click();
   await btn("Guardar sin conexión");
   await page.getByText("Copia local lista.").waitFor();

@@ -30,7 +30,7 @@ main .shelf .libraryHeading h1 {
 }
 .searchDock {
   flex: none;
-  width: clamp(430px, 100cqi - 452px, 516px);
+  width: clamp(430px, 100cqi - 310px, 516px);
 }
 .searchDock .filterField {
   min-width: 0;
@@ -123,11 +123,8 @@ main
   .libraryHeading .viewActions {
     gap: 2px;
   }
-  .libraryHeading .viewActions > button {
-    padding: 8px;
-  }
 }
-@container library (width < 844px) {
+@container library (width < 740px) {
   .searchDock {
     width: 254px;
   }
@@ -156,7 +153,7 @@ main
     font-size: 14px;
   }
 }
-@container library (width < 686px) {
+@container library (width < 568px) {
   .searchDock {
     width: 176px;
   }
@@ -175,19 +172,31 @@ main
   main .shelf .libraryHeading h1 {
     font-size: 18px;
   }
-  .libraryHeading h1 small {
-    padding: 3px 6px;
-    font-size: 12px;
-  }
-  .libraryHeading .viewActions > button {
-    padding: 7px 5px;
-  }
   .libraryHeading .import-wrap {
     margin-left: 2px;
   }
-  main .shelf .libraryHeading .import-wrap .plus {
-    width: 31px;
-    height: 31px;
+}
+/* El pulgar conserva una zona de arrastre mayor que su trazo visible. */
+@media (forced-colors: none) {
+  .shelf:has(> .libraryHeading)::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  .shelf:has(> .libraryHeading)::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 8px;
+  }
+  .shelf:has(> .libraryHeading)::-webkit-scrollbar-thumb {
+    min-height: 40px;
+    border: 3px solid transparent;
+    border-radius: 99px;
+    background: color-mix(in srgb, currentColor 35%, transparent) padding-box;
+  }
+  .shelf:has(> .libraryHeading)::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, currentColor 56%, transparent);
+  }
+  .shelf:has(> .libraryHeading)::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in srgb, currentColor 74%, transparent);
   }
 }
 .sideSearch {

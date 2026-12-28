@@ -3,7 +3,7 @@ import { preview } from "vite";
 import { mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
 const server = await preview({ preview: { host: "127.0.0.1" } });
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await chromium.launch({ channel: "msedge", headless: true, ignoreDefaultArgs: ["--hide-scrollbars"] });
 try {
   const page = await browser.newPage({
     viewport: { width: 1160, height: 780 },
@@ -87,11 +87,23 @@ try {
   });
   await page.goto(server.resolvedUrls.local[0]);
   mkdirSync("docs/v0.9.3", { recursive: true });
+  const views = page.getByRole("button", { name: "Cambiar vista" });
+  async function selectView(name) {
+    await views.click();
+    await page.getByRole("menuitemradio", { name, exact: true }).click();
+  }
+  async function testScroll() {
+    const shelf = page.locator(".shelf");
+    await shelf.hover();
+    await page.mouse.wheel(0, 160);
+    await page.waitForFunction(() => document.querySelector(".shelf").scrollTop > 0);
+    await shelf.evaluate((el) => (el.scrollTop = 0));
+  }
   for (const [label, name] of [
     ["Galería", "galeria"],
     ["Estantería", "estanteria"],
   ]) {
-    await page.getByRole("button", { name: label, exact: true }).click();
+    await selectView(label);
     await page.locator(".volume img").waitFor();
     await page.waitForTimeout(580);
 await page.waitForFunction(()=>document.querySelector(".volume img")?.naturalWidth>0)
@@ -104,8 +116,21 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
         .locator(".shelf")
         .evaluate((x) => x.scrollWidth <= x.clientWidth),
     );
+    if (label === "Galería") await testScroll();
     await page.setViewportSize({ width: 1160, height: 780 });
   }
+  await selectView("Lista");
+  await page.locator(".rows .card").first().waitFor();
+  await testScroll();
+  await page.screenshot({path: "docs/v0.9.3/lista.png"});
+  await views.click();
+  await page.waitForTimeout(200);
+  await page.screenshot({path:"docs/v0.9.3/vistas.png",clip: {x:834,y:32,width:326,height:268}});
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"Tema oscuro"}).click();
+  await page.mouse.move(600, 90);
+  await page.screenshot({path:"docs/v0.9.3/lista-oscura.png"});
+  await selectView("Estantería");
   await page.reload();
   await page.locator(".cinema").waitFor();
   console.log("OK vistas y persistencia");

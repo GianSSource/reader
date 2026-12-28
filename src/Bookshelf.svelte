@@ -30,7 +30,7 @@
   }
   import Stats from "./Stats.svelte";
   import Exhibit from "./Exhibit.svelte";
-  import { GalleryHorizontalEnd, PanelsTopLeft } from "lucide-svelte";
+  import ViewPicker from "./ViewPicker.svelte";
   import ImportButton from "./ImportButton.svelte";
   import Dashboard from "./Dashboard.svelte";
   import { Clock3, Settings, Bookmark } from "lucide-svelte";
@@ -49,8 +49,6 @@
     FileText,
     ArrowUpDown,
     ListRestart,
-    LayoutGrid,
-    List,
     Pencil,
     Trash2,
     ChevronRight,
@@ -479,11 +477,6 @@
         onclick={() => switchTo(item.id)}
       >
         <item.icon /><span class="rail-text">{item.label}</span>
-        {#if item.id === "fav" && books.some((b) => b.fav)}<span
-            class="rail-badge"
-          >
-            {books.filter((b) => b.fav).length}
-          </span>{/if}
       </button>
     {/each}
     <button
@@ -504,11 +497,7 @@
     {@attach hintFor}
     onclick={() => (collectionsOpen = !collectionsOpen)}
   >
-    <FolderOpen /><span class="rail-text">Colecciones</span><span
-      class="rail-count"
-    >
-      {shelves.length}
-    </span><ChevronRight />
+    <FolderOpen /><span class="rail-text">Colecciones</span><ChevronRight />
   </button>
   {#if collectionsOpen}
     <div class="rail-box">
@@ -529,10 +518,6 @@
               {initials(name)}
             </span>
             <span class="rail-text">{name}</span>
-            <span class="rail-count">
-              {books.filter((b) => info[b.id]?.collections?.includes(name))
-                .length}
-            </span>
           </button>
         {:else}
           <div class="rail-empty">
@@ -661,7 +646,6 @@
     <div class="heading libraryHeading">
       <h1>
         <span title={sectionTitle}>{sectionTitle}</span>
-        <small>{shown.length}</small>
       </h1>
       <div class="searchDock">
         <header class="filters segmented" aria-label="Filtros de biblioteca">
@@ -746,39 +730,7 @@
         </header>
       </div>
       <div class="viewActions">
-        <button
-          title="Galería"
-          aria-label="Galería"
-          aria-pressed={layout === "gallery"}
-          class={{ active: layout === "gallery" }}
-          onclick={() => (layout = "gallery")}
-        >
-          <PanelsTopLeft />
-        </button>
-        <button
-          title="Estantería"
-          aria-label="Estantería"
-          aria-pressed={layout === "cinema"}
-          class={{ active: layout === "cinema" }}
-          onclick={() => (layout = "cinema")}
-        >
-          <GalleryHorizontalEnd />
-        </button>
-        <button
-          title="Cuadrícula"
-          aria-label="Cuadrícula"
-          class={{ active: layout === "grid" }}
-          onclick={() => (layout = "grid")}
-        >
-          <LayoutGrid />
-        </button>
-        <button
-          aria-label="Lista"
-          class={{ active: layout === "list" }}
-          onclick={() => (layout = "list")}
-        >
-          <List />
-        </button>
+        <ViewPicker bind:layout />
         <ImportButton {busy} {run} complete={imported} />
       </div>
     </div>
@@ -1059,18 +1011,8 @@
     font: 500 clamp(18px, 2.5cqi, 20px) "Segoe UI";
     letter-spacing: -0.4px;
   }
-  .showroom .heading small,
   .showroom .notice {
     background: #ffffff16;
-  }
-  .showroom .viewActions > button {
-    border-radius: 4px;
-    opacity: 0.7;
-  }
-  .showroom .viewActions > button.active {
-    background: #ffffffed;
-    color: #2e3542;
-    opacity: 1;
   }
   .showroom .filters {
     gap: 0;

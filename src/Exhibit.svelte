@@ -52,7 +52,6 @@
   );
   let current = $derived(books[index]),
     details = $derived(info[current.id]);
-  const pad = (n: number) => String(n).padStart(2, "0");
   const pct = $derived(
     current.total ? Math.round((100 * (current.pos + 1)) / current.total) : 0,
   );
@@ -222,10 +221,7 @@
 >
   {#if cinema}
     <div class="film-top">
-      <span>FOLIO &nbsp; / &nbsp; {current.kind.toUpperCase()}</span><b>
-        {pad(index + 1)} <i>/</i>
-        {pad(books.length)}
-      </b>
+      <span>FOLIO &nbsp; / &nbsp; {current.kind.toUpperCase()}</span>
     </div>
     <div class="rack">
       {#each neighbors as item (item.book.id)}
@@ -276,8 +272,7 @@
   {:else}
     <div class="stage">
       <div class="folio-index">
-        <span>{current.total ? "En lectura" : "Por descubrir"}</span><i
-        ></i>{pad(index + 1)} <small>/ {pad(books.length)}</small>
+        <span>{current.total ? "En lectura" : "Por descubrir"}</span>
         <div class="arrows">{@render arrows()}</div>
       </div>
       <div class="legend">
@@ -389,14 +384,6 @@
     gap: 16px;
     font-size: 13px;
     font-weight: 600;
-  }
-  .folio-index i {
-    height: 1px;
-    width: 24px;
-    background: #ffffffbf;
-  }
-  .folio-index small {
-    font-weight: 400;
   }
   .arrows,
   .operations {
@@ -622,11 +609,6 @@
     font-size: 10px;
     color: #e6e2de;
   }
-  .film-top i {
-    font-style: normal;
-    margin: 0 7px;
-    color: #bf7156;
-  }
   .film-bottom {
     padding-block: 1% 2%;
   }
@@ -784,9 +766,6 @@
     }
     .folio-index {
       gap: 8px;
-    }
-    .folio-index i {
-      display: none;
     }
     .film-caption {
       padding-inline: 15%;

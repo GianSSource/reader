@@ -81,8 +81,7 @@
 .rail-logo,
 .rail-gear,
 .rail-fold,
-.rail-monogram,
-.rail-badge {
+.rail-monogram {
   display: grid;
   place-items: center;
   flex: none;
@@ -148,17 +147,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.rail-badge {
-  position: absolute;
-  right: 24px;
-  background: var(--copper);
-  color: #422c20;
-  border-radius: 20px;
-  min-width: 18px;
-  height: 18px;
-  font-size: 11px;
-  padding: 0 5px;
-}
 .rail-box {
   position: relative;
   display: flex;
@@ -192,11 +180,6 @@
   height: 27px;
   font-size: 10px;
   color: #fffaf6;
-}
-.rail-count {
-  margin-left: auto;
-  font-size: 11px;
-  color: #c6b2a3;
 }
 .rail-empty {
   display: flex;
@@ -286,9 +269,7 @@
 }
 .compact .rail-text,
 .compact .rail-fold,
-.compact .rail-badge,
-.compact .rail-heading,
-.compact .rail-count {
+.compact .rail-heading {
   display: none;
 }
 

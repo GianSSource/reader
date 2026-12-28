@@ -88,8 +88,8 @@ main .rail .rail-group {
 main .rail .rail-group[aria-expanded="true"] svg:last-child {
   transform: rotate(90deg);
 }
-main .rail .rail-count {
-  color: #b0acbf;
+main .rail .rail-group svg:last-child {
+  margin-left: auto;
 }
 main .rail .rail-box {
   margin: 4px 0 10px;

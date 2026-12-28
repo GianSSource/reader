@@ -566,12 +566,6 @@ main > section.shelf {
 .heading button {
   padding: 9px;
 }
-.heading small {
-  background: var(--panel);
-  padding: 4px 10px;
-  border-radius: 12px;
-  vertical-align: middle;
-}
 .filters,
 .checks,
 .creation {
@@ -906,10 +900,6 @@ main > section.shelf {
 .shelf h1 {
   font: normal clamp(30px, 3vw, 45px) Georgia;
   letter-spacing: -1.2px;
-}
-.heading small {
-  letter-spacing: normal;
-  vertical-align: middle;
 }
 .filters {
   border-bottom: 1px solid var(--line);

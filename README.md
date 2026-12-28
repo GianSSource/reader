@@ -87,7 +87,7 @@ Usa las flechas izquierda y derecha para pasar de página o capítulo, Esc para 
 
 ## Vistas de la biblioteca
 
-Folio abre la vista Galería en la primera ejecución de esta versión. Los cuatro botones junto al título permiten elegir Galería, Estantería, Cuadrícula o Lista. La vista se guarda en este dispositivo. La barra lateral comienza compacta si no hay una preferencia anterior.
+Folio abre la vista Galería en la primera ejecución de esta versión. El botón **Cambiar vista**, junto a **Importar**, muestra el icono de la vista actual. Ábrelo para elegir Galería, Estantería, Cuadrícula o Lista. También puedes usar las flechas, Entrar y Esc. La vista se guarda en este dispositivo. La barra lateral comienza compacta si no hay una preferencia anterior.
 
 En Galería y Estantería usa las flechas, desliza en una pantalla táctil o selecciona un punto o lomo. Pulsa la portada central para abrir el libro. Los lomos se generan a partir del título, formato y portada de cada archivo. Conserva los filtros, la búsqueda y las opciones de edición en ambas vistas.
 
