@@ -770,7 +770,7 @@
             recent,
           )}<progress max="1" value={ratio(recent)}></progress>
         </span>
-        <span>{Math.round(ratio(recent) * 100)}%</span><ChevronRight />
+        <span>{Math.round(ratio(recent) * 100)}%</span>
       </button>
     {/if}
     {#if shown.length && ["gallery", "cinema"].includes(layout)}<Exhibit

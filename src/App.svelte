@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { rangeFill } from "./slider";
   import { watchLoading } from "./loading.svelte";
   import { cached, resolveCover, listCopies } from "./cache";
   let ready = false,
@@ -1075,7 +1076,14 @@
     />{/if}
   {#if book}
     <header>
-      <button disabled={busy} onclick={close}><ArrowLeft /> Biblioteca</button>
+      <button
+        disabled={busy}
+        onclick={close}
+        aria-label="Biblioteca"
+        title="Volver a la biblioteca"
+      >
+        <ArrowLeft aria-hidden="true" />
+      </button>
       <button
         aria-label="Índice"
         onclick={() => (panel = panel === "toc" ? "" : "toc")}
@@ -1204,6 +1212,7 @@
                 class="warmSlider"
                 aria-label="Luz cálida"
                 type="range"
+                {@attach rangeFill(warmth)}
                 min="0"
                 max="100"
                 step="5"
@@ -1219,6 +1228,7 @@
                 Velocidad · {speed} px/s<input
                   aria-label="Velocidad de desplazamiento"
                   type="range"
+                  {@attach rangeFill(speed)}
                   min="8"
                   max="100"
                   step="2"
@@ -1407,6 +1417,7 @@
             Márgenes · {margin} px<input
               aria-label="Márgenes"
               type="range"
+              {@attach rangeFill(margin)}
               min="12"
               max="96"
               step="4"
@@ -1416,6 +1427,7 @@
           <label>
             Interlineado · {leading}<input
               type="range"
+              {@attach rangeFill(leading)}
               min="1.2"
               max="2.2"
               step="0.1"
@@ -1426,6 +1438,7 @@
             Ancho máximo · {width} px<input
               disabled={paged}
               type="range"
+              {@attach rangeFill(width)}
               min="440"
               max="960"
               step="20"
@@ -1519,6 +1532,7 @@
           <Pause size={17} />
         </button><input
           type="range"
+          {@attach rangeFill(speed)}
           min="8"
           max="100"
           step="2"

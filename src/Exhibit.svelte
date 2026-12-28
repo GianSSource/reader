@@ -263,7 +263,6 @@
       </div>
       <button class="play" disabled={busy} onclick={() => read(current)}>
         {current.total ? "Continuar · " + pct + " %" : "Empezar a leer"}
-        <ArrowRight />
       </button>
     </div>
     <div class="film-bottom">
@@ -289,7 +288,7 @@
             {details.summary}
           </div>{/if}
         <button class="read-link" disabled={busy} onclick={() => read(current)}>
-          {current.total ? "Continuar leyendo" : "Empezar a leer"}<ArrowRight />
+          {current.total ? "Continuar leyendo" : "Empezar a leer"}
         </button>
       </div>
       <div class="plinth">
@@ -813,7 +812,6 @@
       font-size: 13px;
     }
     .exhibit .read-link {
-      gap: 5px;
       font-size: 12px;
     }
     .plinth {

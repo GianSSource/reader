@@ -454,6 +454,7 @@ try {
     await page.setViewportSize(original);
     console.log("OK filtros y vistas en una fila");
   }
+  assert.equal(await page.locator(".read-link svg").count(), 0);
   await checkLibraryHeading("cabecera");
   await page.keyboard.press("Control+k");
   assert.ok(
@@ -512,6 +513,7 @@ try {
     "Cambiar vista · Estantería",
   );
   console.log("OK selector de vistas con teclado, Escape y clic exterior");
+  assert.equal(await page.locator(".play svg").count(), 0);
   await checkLibraryHeading("estanteria");
   await page.locator(".spine").first().click();
   await page.keyboard.press("ArrowRight");
@@ -625,10 +627,13 @@ try {
       path: process.env.FOLIO_PREVIEW + "/abierta.png",
       animations: "disabled",
     });
+  const libraryIcon = rail.locator('[aria-label="Biblioteca"] svg');
+  const expandedX = (await libraryIcon.boundingBox()).x;
   await btn("Contraer barra lateral");
   await page.waitForFunction(
     () => document.querySelector(".rail").offsetWidth === 60,
   );
+  assert.ok(Math.abs((await libraryIcon.boundingBox()).x - expandedX) <= 1);
   await checkLibraryHeading("compacta");
   await btn("Buscar libros");
   await page.locator(".sideSearch.floating input").fill("faro");
@@ -796,7 +801,24 @@ try {
     await page.waitForFunction(() => CSS.highlights.get("ink1")?.size === 1);
   }
   await click("Opciones de lectura");
-  await page.getByLabel("Luz cálida", { exact: true }).fill("40");
+  assert.equal(
+    await page.locator("main > header button").first().innerText(),
+    "",
+  );
+  const warmth = page.getByLabel("Luz cálida", { exact: true });
+  await warmth.fill("35");
+  await warmth.press("ArrowRight");
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector(".warmSlider")
+        .style.getPropertyValue("--fraction") === "0.4",
+  );
+  if (process.env.BENTO) {
+    await page
+      .locator(".readerBlock")
+      .screenshot({ path: "docs/v0.9.3/deslizadores.png" });
+  }
   await page.setViewportSize({ width: 760, height: 540 });
   await page.waitForTimeout(320);
   assert.ok(
@@ -887,10 +909,10 @@ try {
     "Cambria",
   );
   await page.getByText("Segundo").waitFor();
-  await page.getByText("Biblioteca", { exact: true }).click();
+  await click("Biblioteca");
   await cover.first().click();
   await page.getByText("Segundo").waitFor();
-  await page.getByText("Biblioteca", { exact: true }).click();
+  await click("Biblioteca");
   await cover.first().click();
   await click("Buscar en el libro");
   await page.getByLabel("Texto a buscar").fill("primero");

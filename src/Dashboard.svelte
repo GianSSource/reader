@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { rangeFill } from "./slider";
   import { watchLoading } from "./loading.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import Workspace from "./Workspace.svelte";
@@ -211,6 +212,7 @@
         <label>
           Velocidad · {rate}<input
             type="range"
+            {@attach rangeFill(rate)}
             min="-6"
             max="6"
             bind:value={rate}

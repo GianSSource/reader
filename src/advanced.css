@@ -53,9 +53,6 @@ nav.settings .readerBlock label {
   border-radius: 10px;
   font-size: 13px;
 }
-nav.settings .warmSlider {
-  accent-color: #af652a;
-}
 nav.settings .readerBlock button.primary {
   justify-content: center;
   gap: 10px;

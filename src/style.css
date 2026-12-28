@@ -949,7 +949,7 @@ main > section.shelf {
   color: #f4d198;
   opacity: 1;
 }
-.continue span:nth-last-child(2) {
+.continue span:last-child {
   font: 28px Georgia;
 }
 .grid:not(.rows) {
@@ -1120,6 +1120,82 @@ nav li {
 }
 @media (prefers-reduced-motion: reduce) {
   .grid .cover {
+    transition: none;
+  }
+}
+
+/* Keep the fill aligned with the centre of the native 16px thumb. */
+@media (forced-colors: none) {
+  main input[type="range"] {
+    --thumb: var(--accent);
+    --glow: color-mix(in srgb, var(--thumb) 20%, transparent);
+    --end: color-mix(in srgb, var(--thumb) 65%, #71e6cd);
+    appearance: none;
+    padding: 0;
+    border: 0;
+    margin: 0;
+    height: 26px;
+    cursor: pointer;
+    border-radius: 8px;
+    background: transparent;
+  }
+  main input.warmSlider {
+    --thumb: #bd6026;
+    --end: #ffbe60;
+  }
+  main .autoPause input[type="range"] {
+    --thumb: #f2c38c;
+    --end: #fff0be;
+  }
+  main input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 99px;
+    background:
+      linear-gradient(90deg, var(--end), var(--thumb)) left center /
+        calc(8px + (100% - 16px) * var(--fraction)) 100% no-repeat,
+      color-mix(in srgb, currentColor 15%, transparent);
+    box-shadow: inset 0 1px 2px #0001;
+  }
+  main input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -5px;
+    border: 3px solid white;
+    border-radius: 50%;
+    background: var(--thumb);
+    box-shadow:
+      0 1px 4px #102b374d,
+      0 0 0 1px #122c3714;
+    transition:
+      box-shadow 140ms ease,
+      transform 140ms ease;
+  }
+  main
+    input[type="range"]:enabled:is(
+      :hover,
+      :focus-visible
+    )::-webkit-slider-thumb {
+    box-shadow:
+      0 1px 5px #102b3755,
+      0 0 0 5px var(--glow);
+    transform: scale(1.08);
+  }
+  main input[type="range"]:enabled:active::-webkit-slider-thumb {
+    transform: scale(1.2);
+    cursor: grabbing;
+  }
+  main input[type="range"]:focus-visible {
+    outline: 2px solid var(--thumb);
+    outline-offset: 2px;
+  }
+  main input[type="range"]:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main input[type="range"]::-webkit-slider-thumb {
     transition: none;
   }
 }
