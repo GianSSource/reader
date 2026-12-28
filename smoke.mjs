@@ -784,6 +784,32 @@ try {
   assert.equal(await page.locator("article script").count(), 0);
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).click();
+  async function checkReaderBars(kind) {
+    const area = page.locator("main > article");
+    await area.hover();
+    const bounds = await area.boundingBox();
+    const waitBars = (opacity) =>
+      page.waitForFunction(
+        (value) =>
+          [".readerTop", ".readerBottom"].every(
+            (selector) =>
+              getComputedStyle(document.querySelector(selector)).opacity ===
+              value,
+          ),
+        opacity,
+      );
+    await waitBars("1");
+    if (process.env.BENTO)
+      await page.screenshot({ path: "docs/v0.9.3/barras-" + kind + ".png" });
+    await waitBars("0");
+    assert.deepEqual(await area.boundingBox(), bounds);
+    if (kind === "pdf") await page.keyboard.press("Shift");
+    else await page.mouse.move(40, 80);
+    await waitBars("1");
+    assert.deepEqual(await area.boundingBox(), bounds);
+    console.log("OK barras automáticas sin salto", kind);
+  }
+  await checkReaderBars("epub");
   async function annotate(selector) {
     await page
       .locator(selector)
@@ -969,6 +995,7 @@ try {
     });
   }
   await checkPdfFit();
+  await checkReaderBars("pdf");
   const pdfView = page.locator("article.pdf");
   async function wheelTo(delta, number) {
     await pdfView.hover();

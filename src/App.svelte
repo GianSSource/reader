@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "./reader-bars.css";
   import { rangeFill } from "./slider";
   import { watchLoading } from "./loading.svelte";
   import { cached, resolveCover, listCopies } from "./cache";
@@ -988,6 +989,19 @@
       (pair ? "pair:" : paged ? layout + ":" : "scroll:") + book!.id + ":" + pos
     );
   }
+  let controlsIdle = $state(false);
+  let hideTimer: number;
+  function revealControls() {
+    clearTimeout(hideTimer);
+    controlsIdle = false;
+    if (book && !focus && !panel && !draft && !busy) {
+      hideTimer = window.setTimeout(() => (controlsIdle = true), 2800);
+    }
+  }
+  $effect(() => {
+    revealControls();
+    return () => clearTimeout(hideTimer);
+  });
   watchLoading(() =>
     busy
       ? "Cargando…"
@@ -1005,11 +1019,18 @@
 
 <svelte:window
   onresize={reflow}
+  onpointermove={() => {
+    if (book) revealControls();
+  }}
+  onpointerdown={() => {
+    if (book) revealControls();
+  }}
   onpointerup={(e) => {
     if (view?.contains(e.target as Node)) capture();
   }}
   onkeydown={(e) => {
     if (!book || busy) return;
+    revealControls();
     if (
       auto &&
       !(
@@ -1059,7 +1080,7 @@
   }}
 />
 <main
-  class={{ dark, focus, rounded: !full && !squareFrame }}
+  class={{ dark, focus, controlsIdle, rounded: !full && !squareFrame }}
   data-theme={theme}
   style:--bg={theme === "custom" ? $palette.bg : null}
   style:--ink={theme === "custom" ? $palette.ink : null}
@@ -1075,7 +1096,7 @@
       failed={(message) => (error = message)}
     />{/if}
   {#if book}
-    <header>
+    <header class="readerTop">
       <button
         disabled={busy}
         onclick={close}
@@ -1086,43 +1107,69 @@
       </button>
       <button
         aria-label="Índice"
+        title="Índice"
+        aria-expanded={panel === "toc"}
         onclick={() => (panel = panel === "toc" ? "" : "toc")}
       >
         <List />
       </button>
-      <strong>{book.title}</strong><button
+      <strong title={book.title}>{book.title}</strong><button
         aria-label="Voz, diccionario y OCR"
         title="Voz, diccionario y OCR"
         onclick={() => toolsPanel()}
       >
         <AudioLines />
       </button>
-      {#if pdf}<button aria-label="Miniaturas" onclick={() => toggle("thumbs")}>
+      {#if pdf}<button
+          aria-label="Miniaturas"
+          title="Miniaturas"
+          aria-expanded={panel === "thumbs"}
+          onclick={() => toggle("thumbs")}
+        >
           <Images />
         </button>{/if}
       <button
         aria-label="Opciones de lectura"
+        title="Opciones de lectura"
+        aria-expanded={panel === "options"}
         onclick={() => toggle("options")}
       >
         <Settings2 />
       </button>
-      <button aria-label="Pantalla completa" onclick={fullscreen}>
+      <button
+        aria-label="Pantalla completa"
+        title="Pantalla completa"
+        onclick={fullscreen}
+      >
         <Fullscreen />
       </button>
-      <button aria-label="Buscar en el libro" onclick={() => toggle("search")}>
+      <button
+        aria-label="Buscar en el libro"
+        title="Buscar en el libro"
+        aria-expanded={panel === "search"}
+        onclick={() => toggle("search")}
+      >
         <Search />
       </button>
-      <button aria-label="Anotaciones" onclick={() => toggle("marks")}>
+      <button
+        aria-label="Anotaciones"
+        title="Anotaciones"
+        aria-expanded={panel === "marks"}
+        onclick={() => toggle("marks")}
+      >
         <NotebookPen />
       </button>
       {#if !pdf}<button
           aria-label="Tipografía"
+          title="Tipografía"
+          aria-expanded={panel === "style"}
           onclick={() => (panel = panel === "style" ? "" : "style")}
         >
           <SlidersHorizontal />
         </button>{/if}
       <button
         aria-label="Lectura sin distracciones"
+        title="Lectura sin distracciones"
         onclick={() => {
           focus = true;
           panel = "";
@@ -1130,9 +1177,20 @@
       >
         <Maximize2 />
       </button>
-      <button disabled={busy} onclick={() => resize(0.9)}>A−</button>
-      <button disabled={busy} onclick={() => resize(1.11)}>A+</button>
-      <button aria-label="Tema" onclick={() => toggle("theme")}>
+      <div class="readerScale">
+        <button disabled={busy} title="Reducir" onclick={() => resize(0.9)}>
+          A−
+        </button>
+        <button disabled={busy} onclick={() => resize(1.11)} title="Ampliar">
+          A+
+        </button>
+      </div>
+      <button
+        aria-label="Tema"
+        title="Tema"
+        aria-expanded={panel === "theme"}
+        onclick={() => toggle("theme")}
+      >
         <Palette />
       </button>
     </header>
@@ -1540,42 +1598,50 @@
           bind:value={speed}
         />{speed} px/s
       </div>{/if}
-    <progress value={book.pos + pairSlotsVisible} max={book.total}></progress>
-    <footer>
+    <footer class="readerBottom">
+      <progress
+        aria-label="Progreso de lectura"
+        value={book.pos + pairSlotsVisible}
+        max={book.total}
+      ></progress>
       <span class="chapter">{current || book.kind.toUpperCase()}</span><span
         class="percent"
       >
         {Math.round(((book.pos + pairSlotsVisible) * 100) / book.total)}%
       </span>
-      <button
-        aria-label="Anterior"
-        disabled={busy || (!book.pos && (!paged || !spread))}
-        onclick={() => step(-1)}
-      >
-        <ChevronLeft />
-      </button>
-      {pdf ? "Página" : "Capítulo"}
-      <input
-        type="number"
-        min="1"
-        max={book.total}
-        value={book.pos + 1}
-        disabled={busy}
-        onchange={(e) =>
-          step((+e.currentTarget.value || 1) - 1 - book!.pos, "direct")}
-      />
-      {#if pairSlotsVisible === 2}– {book.pos + 2}{/if} de {book.total}
-      {#if paged}
-        · Vista {spread + 1}/{spreads}{/if}
-      <button
-        aria-label="Siguiente"
-        disabled={busy ||
-          (book.pos + pairSlotsVisible >= book.total &&
-            (!paged || spread + 1 >= spreads))}
-        onclick={() => step(1)}
-      >
-        <ChevronRight />
-      </button>
+      <div class="readerPager">
+        <button
+          aria-label="Anterior"
+          disabled={busy || (!book.pos && (!paged || !spread))}
+          onclick={() => step(-1)}
+        >
+          <ChevronLeft />
+        </button>
+        <input
+          aria-label={pdf ? "Página" : "Capítulo"}
+          title={pdf ? "Ir a la página" : "Ir al capítulo"}
+          type="number"
+          min="1"
+          max={book.total}
+          value={book.pos + 1}
+          disabled={busy}
+          onchange={(e) =>
+            step((+e.currentTarget.value || 1) - 1 - book!.pos, "direct")}
+        />
+        {#if pairSlotsVisible === 2}– {book.pos + 2}{/if}
+        <span class="readerTotal">/ {book.total}</span>
+        {#if paged}
+          · Vista {spread + 1}/{spreads}{/if}
+        <button
+          aria-label="Siguiente"
+          disabled={busy ||
+            (book.pos + pairSlotsVisible >= book.total &&
+              (!paged || spread + 1 >= spreads))}
+          onclick={() => step(1)}
+        >
+          <ChevronRight />
+        </button>
+      </div>
     </footer>
   {:else}
     <Bookshelf

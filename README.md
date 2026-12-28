@@ -83,6 +83,8 @@ Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7.
 
 Lector para Windows x64 con WebView2. Mantén WebView2Loader.dll y la carpeta models junto al ejecutable. Ejecuta Folio.exe y pulsa **Importar libros**. Puedes elegir varios PDF y EPUB locales o en una unidad de red. La biblioteca guarda referencias. Mantén disponibles las rutas originales. Quitar un libro elimina también sus anotaciones y progreso, pero conserva el archivo original.
 
+Las barras del lector se ocultan tras 2,8 segundos de inactividad. Mueve el ratón, toca la pantalla o pulsa Mayús para mostrarlas. Permanecen visibles al usar un panel o editar una anotación.
+
 Usa las flechas izquierda y derecha para pasar de página o capítulo, Esc para volver y A− o A+ para ajustar la escala. El progreso refleja la página o capítulo abierto. El desplazamiento se guarda en píxeles y puede variar al cambiar la escala. La base SQLite queda en %LOCALAPPDATA%\app.gian.folio. El tema y el desplazamiento usan almacenamiento local de WebView2.
 
 ## Vistas de la biblioteca
