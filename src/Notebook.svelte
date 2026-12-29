@@ -38,6 +38,7 @@
   type Row = Mark & { id: number; links?: string[] };
   let rows = $state<Row[]>([]);
   const key = (r: Row) => r.id + ":" + r.uid;
+  let content = $state<HTMLDivElement>();
   let view = $state<"notes" | "graph" | "suggest" | "explore">("notes");
   let library = $derived(
     books.map((b) => ({
@@ -156,7 +157,7 @@
     reset();
     scope = new Set([key(r)]);
     scopeName = "Anotación vinculada";
-    document.querySelector(".journal")?.scrollIntoView();
+    content?.scrollTo(0, 0);
   }
   function pick(r: Row) {
     source = r;
@@ -441,13 +442,13 @@
           <Compass size={15} /> Explorar
         </button>
       </div>
-      {#if view === "notes"}<button
-          class="export"
+      <button
+          class={{ export: true, reserved: view !== "notes" }}
           disabled={!filtered.length || working || !!edit}
           onclick={download}
         >
           <Download size={16} /> Exportar a Obsidian
-        </button>{/if}
+        </button>
     </header>
     {#if view === "notes"}
       <fieldset class="tools" disabled={!!edit}>
@@ -490,199 +491,203 @@
       </fieldset>
     {/if}
   </div>
-  {#if view === "explore"}
-    <Explore
-      {library}
-      {index}
-      {initial}
-      {busy}
-      open={(id, uid, passage) =>
-        go(
-          id,
-          passage
-            ? { ...passage, context: passage.quote }
-            : uid
-              ? network.byKey.get(id + ":" + uid)
-              : undefined,
-        )}
-    />
-  {:else if view === "graph"}
-    <Graph
-      edges={[...network.pairs.values()]}
-      titles={catalog}
-      {library}
-      facets={index.facets}
-      {explore}
-      read={(id) => go(id)}
-      groups={sharedTags(rows, tags)}
-      {openTag}
-      {openBook}
-      {show}
-    />
-  {:else if view === "suggest"}
-    <section class="suggestions">
-      <h2>Pasajes con vocabulario en común</h2>
-      <p>
-        Comparación local de citas y notas de distintos libros. El porcentaje
-        mide la coincidencia de palabras. Solo se guardan los vínculos que
-        aceptes.
-      </p>
-      <p role="status">
-        {processing ? "Comparando pasajes…" : failure || message}
-      </p>
-      {#each matches as m (m.a + "|" + m.b)}
-        <article>
-          <header>
-            <strong>{Math.round(m.score * 100)} % de similitud</strong><span>
-              {m.words.join(" · ")}
-            </span>
-          </header>
-          <div class="comparison">
-            {#each [network.byKey.get(m.a)!, network.byKey.get(m.b)!] as r}
-              <div>
-                <h3>{catalog.get(r.id)?.title}</h3>
-                <small>{catalog.get(r.id)?.unit} {r.pos + 1}</small>
-                <div class="excerpt">
-                  {#if r.quote}<p>{r.quote}</p>{/if}{#if r.note}<p>
-                      {r.note}
-                    </p>{/if}
-                </div>
+  {#key view}
+    <div class="journalContent" bind:this={content} role="region" aria-label="Contenido del cuaderno" tabindex="-1">
+      {#if view === "explore"}
+        <Explore
+          {library}
+          {index}
+          {initial}
+          {busy}
+          open={(id, uid, passage) =>
+            go(
+              id,
+              passage
+                ? { ...passage, context: passage.quote }
+                : uid
+                  ? network.byKey.get(id + ":" + uid)
+                  : undefined,
+            )}
+        />
+      {:else if view === "graph"}
+        <Graph
+          edges={[...network.pairs.values()]}
+          titles={catalog}
+          {library}
+          facets={index.facets}
+          {explore}
+          read={(id) => go(id)}
+          groups={sharedTags(rows, tags)}
+          {openTag}
+          {openBook}
+          {show}
+        />
+      {:else if view === "suggest"}
+        <section class="suggestions">
+          <h2>Pasajes con vocabulario en común</h2>
+          <p>
+            Comparación local de citas y notas de distintos libros. El porcentaje
+            mide la coincidencia de palabras. Solo se guardan los vínculos que
+            aceptes.
+          </p>
+          <p role="status">
+            {processing ? "Comparando pasajes…" : failure || message}
+          </p>
+          {#each matches as m (m.a + "|" + m.b)}
+            <article>
+              <header>
+                <strong>{Math.round(m.score * 100)} % de similitud</strong><span>
+                  {m.words.join(" · ")}
+                </span>
+              </header>
+              <div class="comparison">
+                {#each [network.byKey.get(m.a)!, network.byKey.get(m.b)!] as r}
+                  <div>
+                    <h3>{catalog.get(r.id)?.title}</h3>
+                    <small>{catalog.get(r.id)?.unit} {r.pos + 1}</small>
+                    <div class="excerpt">
+                      {#if r.quote}<p>{r.quote}</p>{/if}{#if r.note}<p>
+                          {r.note}
+                        </p>{/if}
+                    </div>
+                    <button
+                      disabled={working}
+                      onclick={() => {
+                        view = "notes";
+                        visit(r);
+                      }}
+                    >
+                      Ver anotación <ArrowUpRight size={14} />
+                    </button>
+                  </div>
+                {/each}
+              </div>
+              <footer>
                 <button
                   disabled={working}
-                  onclick={() => {
-                    view = "notes";
-                    visit(r);
-                  }}
+                  onclick={() => (matches = matches.filter((x) => x !== m))}
                 >
-                  Ver anotación <ArrowUpRight size={14} />
-                </button>
-              </div>
-            {/each}
-          </div>
-          <footer>
-            <button
-              disabled={working}
-              onclick={() => (matches = matches.filter((x) => x !== m))}
-            >
-              Ocultar
-            </button>
-            <button
-              class="export"
-              disabled={working}
-              onclick={async () => {
-                await link(network.byKey.get(m.a)!, network.byKey.get(m.b)!);
-                if (!failure) matches = matches.filter((x) => x !== m);
-              }}
-            >
-              <Link2 size={15} /> Vincular
-            </button>
-          </footer>
-        </article>
-      {:else}
-        {#if !processing && !failure}<p>
-            No quedan sugerencias. Prueba con citas o notas de otros libros que
-            compartan al menos dos palabras relevantes.
-          </p>{/if}
-      {/each}
-    </section>
-  {:else}
-    {#if scope}<h3>{scopeName}</h3>{/if}
-
-    <p role="status">{error} {message}</p>
-    <div class="summary">
-      {loading
-        ? "Cargando…"
-        : filtered.length +
-          " de " +
-          rows.length +
-          " entradas"}{#if scope || q || book !== null || kind || tag || color >= 0}<button
-          disabled={!!edit}
-          onclick={reset}
-        >
-          Limpiar filtros
-        </button>{/if}
-    </div>
-    <div class="cards">
-      {#each filtered.slice(0, limit) as r (r.id + ":" + r.uid)}
-        <article
-          style:--tone={r.quote
-            ? ["#efb947", "#63be98", "#ed859e", "#6ca9ea"][r.color]
-            : "#a198c5"}
-        >
-          <small>
-            {catalog.get(r.id)!.unit}
-            {r.pos + 1} · {r.quote ? colors[r.color] : "Marcador"}
-          </small>
-          <h3>{catalog.get(r.id)!.title}</h3>
-          {#if catalog.get(r.id)!.author}<small>
-              {catalog.get(r.id)!.author}
-            </small>{/if}
-          {#if r.quote}<blockquote>{r.quote}</blockquote>{/if}
-          {#if edit === r}
-            <textarea
-              aria-label="Nota del cuaderno"
-              placeholder="Añade una nota o #etiquetas"
-              maxlength="5000"
-              bind:value={note}></textarea>
-            <footer>
-              <button disabled={working} onclick={() => (edit = null)}>
-                Cancelar
-              </button><button disabled={working} onclick={() => save(r)}>
-                Guardar nota
-              </button>
-            </footer>
-          {:else}
-            {#if r.note}<p>{r.note}</p>{/if}
-            {#each network.adj.get(key(r)) ?? [] as t}
-              <div class="relation">
-                <button disabled={working || !!edit} onclick={() => visit(t)}>
-                  <Link2 size={14} />{summary(t)}
+                  Ocultar
                 </button>
                 <button
-                  title="Quitar vínculo"
-                  aria-label="Quitar vínculo"
-                  disabled={working || !!edit}
-                  onclick={() => link(r, t, true)}
+                  class="export"
+                  disabled={working}
+                  onclick={async () => {
+                    await link(network.byKey.get(m.a)!, network.byKey.get(m.b)!);
+                    if (!failure) matches = matches.filter((x) => x !== m);
+                  }}
                 >
-                  <Unlink size={15} />
+                  <Link2 size={15} /> Vincular
                 </button>
-              </div>
-            {/each}
-            <footer>
-              <button
-                disabled={working || !!edit}
-                onclick={() => {
-                  edit = r;
-                  note = r.note;
-                }}
-              >
-                <Pencil size={14} />Editar
-              </button><button
-                disabled={working || !!edit}
-                onclick={() => pick(r)}
-              >
-                <Link2 size={14} />Vincular
-              </button><button
-                disabled={busy || working || !!edit}
-                onclick={() => go(r.id, r)}
-              >
-                Abrir <ArrowUpRight size={16} />
-              </button>
-            </footer>
-          {/if}
-        </article>
+              </footer>
+            </article>
+          {:else}
+            {#if !processing && !failure}<p>
+                No quedan sugerencias. Prueba con citas o notas de otros libros que
+                compartan al menos dos palabras relevantes.
+              </p>{/if}
+          {/each}
+        </section>
       {:else}
-        {#if !loading}<p>
-            {rows.length
-              ? "No hay coincidencias."
-              : "Subraya un fragmento o guarda un marcador en el lector para verlo aquí."}
-          </p>{/if}
-      {/each}
+        {#if scope}<h3>{scopeName}</h3>{/if}
+
+        <p role="status">{error} {message}</p>
+        <div class="summary">
+          {loading
+            ? "Cargando…"
+            : filtered.length +
+              " de " +
+              rows.length +
+              " entradas"}{#if scope || q || book !== null || kind || tag || color >= 0}<button
+              disabled={!!edit}
+              onclick={reset}
+            >
+              Limpiar filtros
+            </button>{/if}
+        </div>
+        <div class="cards">
+          {#each filtered.slice(0, limit) as r (r.id + ":" + r.uid)}
+            <article
+              style:--tone={r.quote
+                ? ["#efb947", "#63be98", "#ed859e", "#6ca9ea"][r.color]
+                : "#a198c5"}
+            >
+              <small>
+                {catalog.get(r.id)!.unit}
+                {r.pos + 1} · {r.quote ? colors[r.color] : "Marcador"}
+              </small>
+              <h3>{catalog.get(r.id)!.title}</h3>
+              {#if catalog.get(r.id)!.author}<small>
+                  {catalog.get(r.id)!.author}
+                </small>{/if}
+              {#if r.quote}<blockquote>{r.quote}</blockquote>{/if}
+              {#if edit === r}
+                <textarea
+                  aria-label="Nota del cuaderno"
+                  placeholder="Añade una nota o #etiquetas"
+                  maxlength="5000"
+                  bind:value={note}></textarea>
+                <footer>
+                  <button disabled={working} onclick={() => (edit = null)}>
+                    Cancelar
+                  </button><button disabled={working} onclick={() => save(r)}>
+                    Guardar nota
+                  </button>
+                </footer>
+              {:else}
+                {#if r.note}<p>{r.note}</p>{/if}
+                {#each network.adj.get(key(r)) ?? [] as t}
+                  <div class="relation">
+                    <button disabled={working || !!edit} onclick={() => visit(t)}>
+                      <Link2 size={14} />{summary(t)}
+                    </button>
+                    <button
+                      title="Quitar vínculo"
+                      aria-label="Quitar vínculo"
+                      disabled={working || !!edit}
+                      onclick={() => link(r, t, true)}
+                    >
+                      <Unlink size={15} />
+                    </button>
+                  </div>
+                {/each}
+                <footer>
+                  <button
+                    disabled={working || !!edit}
+                    onclick={() => {
+                      edit = r;
+                      note = r.note;
+                    }}
+                  >
+                    <Pencil size={14} />Editar
+                  </button><button
+                    disabled={working || !!edit}
+                    onclick={() => pick(r)}
+                  >
+                    <Link2 size={14} />Vincular
+                  </button><button
+                    disabled={busy || working || !!edit}
+                    onclick={() => go(r.id, r)}
+                  >
+                    Abrir <ArrowUpRight size={16} />
+                  </button>
+                </footer>
+              {/if}
+            </article>
+          {:else}
+            {#if !loading}<p>
+                {rows.length
+                  ? "No hay coincidencias."
+                  : "Subraya un fragmento o guarda un marcador en el lector para verlo aquí."}
+              </p>{/if}
+          {/each}
+        </div>
+        {#if filtered.length > limit}<button onclick={() => (limit += 60)}>
+            Mostrar más
+          </button>{/if}
+      {/if}
     </div>
-    {#if filtered.length > limit}<button onclick={() => (limit += 60)}>
-        Mostrar más
-      </button>{/if}
-  {/if}
+  {/key}
   <dialog
     bind:this={dialog}
     onclose={() => (source = null)}
@@ -816,8 +821,12 @@
   }
 
   .journal {
-    max-width: 1240px;
-    margin: auto;
+    width: min(100%, 1240px);
+    margin-inline: auto;
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    container-type: inline-size;
     overflow-wrap: anywhere;
   }
   header,
@@ -917,13 +926,27 @@
     margin-bottom: 14px;
   }
   :global(main > section.shelf:has(> .journal)) {
-    padding-top: 0;
-    scroll-padding-top: 150px;
+    padding-block: 0;
+    flex: 1;
+    min-height: 0;
+    overflow: clip;
+  }
+  .journalContent {
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
+    padding: 0 6px 24px;
+    margin-inline: -6px;
+  }
+  .journalContent:focus-visible {
+    outline-offset: -3px;
+  }
+  .journalBar .reserved {
+    visibility: hidden;
   }
   .journalBar {
-    position: sticky;
-    top: 0;
-    z-index: 5;
     background: var(--bg);
     border-bottom: 1px solid var(--line);
     padding: 14px 0;
@@ -932,7 +955,7 @@
     margin: 3px 0 0;
   }
   .journalBar button { flex-wrap: nowrap; }
-  @media (max-width: 1110px) {
+  @container (max-width: 940px) {
     .journalBar header > div:first-child { flex: 1; }
     .switches { order: 3; width: 100%; }
     .switches button { flex: 1; justify-content: center; padding: 7px 3px; gap: 4px; white-space: nowrap; }
@@ -940,13 +963,11 @@
     .journalBar .export { padding: 8px 12px; font-size: 13px; }
     .journalBar { padding: 8px 0; }
     .tools { margin-top: 7px; grid-template-columns: 1.5fr repeat(4, 1fr); }
-    :global(main > section.shelf:has(> .journal)) { scroll-padding-top: 164px; }
   }
-  @media (max-width: 855px) {
+  @container (max-width: 740px) {
     .switches button :global(svg) { display: none; }
     .tools { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .tools > * { grid-column: span 2; }
     .tools > :nth-child(-n+2) { grid-column: span 3; }
-    :global(main > section.shelf:has(> .journal)) { scroll-padding-top: 205px; }
   }
 </style>

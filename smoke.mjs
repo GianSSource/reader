@@ -1318,12 +1318,27 @@ try {
   await cards.first().waitFor();
   const originalNotebookSize = page.viewportSize();
   await page.setViewportSize({width:760,height:540});
+  const settleSidebar = () => page.locator(".shelf").evaluate(async el => {
+    el.getBoundingClientRect();
+    await Promise.all(el.getAnimations().map(animation=>animation.finished));
+  });
+  await settleSidebar();
   const bar = page.locator(".journalBar");
   const before = await bar.boundingBox();
-  const moved = await page.locator(".shelf").evaluate(el=>{ el.scrollTop=300; return el.scrollTop; });
+  const notebookContent = page.locator(".journalContent");
+  await page.getByRole("button", {name:"Cuaderno",exact:true}).focus();
+  await page.keyboard.press("F6");
+  assert(await notebookContent.evaluate(el => document.activeElement === el));
+  const moved = await notebookContent.evaluate(el=>{ el.scrollTop=300; return el.scrollTop; });
+  assert.equal(await page.locator(".shelf").evaluate(el=>el.scrollTop),0);
   assert(moved>0 && Math.abs((await bar.boundingBox()).y-before.y)<1);
   await page.screenshot({path:"docs/v1.0.0/cuaderno-compacto.png"});
-  await page.locator(".shelf").evaluate(el=>el.scrollTop=0);
+  const tabs = page.locator(".journalBar .switches");
+  const fixedTabs = await tabs.boundingBox();
+  await btn("Gráfico de libros");
+  assert.deepEqual(await tabs.boundingBox(), fixedTabs);
+  await btn("Anotaciones");
+  assert.equal(await notebookContent.evaluate(el=>el.scrollTop),0);
   await page.setViewportSize(originalNotebookSize);
   await cards.first().getByText("Editar").click();
   await page
@@ -1347,7 +1362,10 @@ try {
   await btn("Biblioteca");
   await btn("Cuaderno");
   await page.locator(".relation").nth(1).waitFor();
+  await settleSidebar();
+  const wideTabs = await tabs.boundingBox();
   await btn("Gráfico de libros");
+  assert.deepEqual(await tabs.boundingBox(), wideTabs);
   await page.locator(".node").first().click();
   if (process.env.BENTO)
     await page.screenshot({ path: "docs/v1.0.0/grafico.png" });

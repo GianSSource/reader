@@ -366,7 +366,7 @@
   function railKey(event: KeyboardEvent) {
     if(event.key==="F6"&&!document.querySelector("dialog[open]")){
       event.preventDefault();
-      const target=rail.contains(document.activeElement)?document.querySelector<HTMLElement>(".shelf"):rail.querySelector<HTMLElement>('[aria-current="page"],.rail-brand');
+      const target=rail.contains(document.activeElement)?document.querySelector<HTMLElement>(mode === "notebook" ? ".journalContent" : ".shelf"):rail.querySelector<HTMLElement>('[aria-current="page"],.rail-brand');
       target?.focus({preventScroll:true});
       return;
     }
