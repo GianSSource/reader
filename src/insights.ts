@@ -33,6 +33,7 @@ export function calendar(rows: Activity, now = new Date()) {
   const cells = Array.from({ length: offset + 1 }, (_, i) => {
     const d = date(i - offset);
     return {
+      month: i % 7 === 0 && d.getDate() <= 7 ? d.toLocaleDateString("es", {month:"short"}) : "",
       label: d.toLocaleDateString("es", {
         day: "numeric",
         month: "long",

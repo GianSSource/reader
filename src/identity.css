@@ -133,8 +133,7 @@ main
     .picks96,
     .latest96,
     .smartCard,
-    .box6,
-    .insights article:not(.featured)
+    .box6
   ) {
   border-radius: 18px;
   background: color-mix(in srgb, var(--panel) 70%, var(--bg));

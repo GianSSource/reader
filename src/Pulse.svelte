@@ -2,7 +2,7 @@
   import { calendar, breakdown, type Activity } from "./insights";
   import { config } from "./workspace";
   import type { Item, Details } from "./smart";
-  import { Flame, Target } from "lucide-svelte";
+  import { Flame, Target, CalendarDays, UserRound, Tags } from "lucide-svelte";
   let {
     rows,
     books,
@@ -53,8 +53,15 @@
     </span>
   </article>
   {#if full}
-    <article class="heat96">
-      <div class="tag96">Actividad · últimas 26 semanas</div>
+    <article class="heat96 dataCard">
+      <h2><CalendarDays />Últimas 26 semanas</h2>
+      <div class="monthAxis" aria-hidden="true">
+        {#each stats.cells as day, i}
+          {#if day.month && i < 175}<span style:grid-column={String(i / 7 + 1)}>
+              {day.month}
+            </span>{/if}
+        {/each}
+      </div>
       <div class="cells96">
         {#each stats.cells as day}
           <i
@@ -65,21 +72,21 @@
           ></i>
         {/each}
       </div>
-      <small>
-        Cada columna empieza en lunes. El tono más intenso indica que alcanzaste
-        la meta actual.
-      </small>
+      <div class="scaleKey">
+        Sin lectura <i></i><i></i><i></i><i></i> Meta diaria
+      </div>
       <div class="figure96">
-        {#each [["Este mes", duration(stats.monthly)], ["Días activos del mes", stats.active], ["Este año", duration(stats.annual)], ["Mejor racha", stats.best + " días"]] as pair}
+        {#each [["Este mes", duration(stats.monthly)], ["Días activos del mes", stats.active], ["Este año", duration(stats.annual)], ["Mejor racha", stats.best + (stats.best === 1 ? " día" : " días")]] as pair}
           <div>{pair[0]}<strong>{pair[1]}</strong></div>
         {/each}
       </div>
     </article>
     {#each ["author", "category"] as field}
-      <article class="rank96">
-        <div class="tag96">
+      <article class="rank96 dataCard">
+        <h2>
+          {#if field === "author"}<UserRound />{:else}<Tags />{/if}
           Tiempo por {field === "author" ? "autor" : "categoría"}
-        </div>
+        </h2>
         {#each breakdown(books, info, field === "author" ? "author" : "category") as [label, t]}
           <div><span>{label}</span><b>{duration(t)}</b></div>
         {:else}<p>Aún no hay tiempo registrado.</p>{/each}

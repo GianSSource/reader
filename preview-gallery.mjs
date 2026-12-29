@@ -170,7 +170,38 @@ try {
   await hit("Estadísticas");
   await page.locator(".cells96").waitFor();
   assert.equal(await page.getByLabel("Minutos diarios").inputValue(),"30");
-  await page.screenshot({path:"docs/v1.0.0/estadisticas.png"});
+  const captureData=async file=>{
+    await page.mouse.move(4,4);
+    for (const width of [760,1160]) {
+      await page.setViewportSize({width,height:width===760?540:780});
+      await page.waitForTimeout(320);
+      assert(await page.locator(".shelf").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await page.screenshot({path:"docs/v1.0.0/"+file+width+".png"});
+    }
+  };
+  await captureData("estadisticas-claro-");
+  await hit("30 días");
+  assert.equal(await page.locator(".trendBars i").count(),30);
+  await hit("7 días");
+  assert.equal(await page.locator(".trendBars i").count(),7);
+  await hit("Tema oscuro");
+  await captureData("estadisticas-oscuro-");
+  await page.locator(".shelf").evaluate(el=>el.scrollTop=el.scrollHeight);
+  assert.equal((await page.locator(".shelf").boundingBox()).y,(await page.locator(".prefHead").boundingBox()).y);
+  await page.screenshot({path:"docs/v1.0.0/desglose.png"});
+  await page.locator(".shelf").evaluate(el=>el.scrollTop=0);
+  await hit("Ver historial");
+  await page.locator(".entry6").first().waitFor();
+  await captureData("historial-oscuro-");
+  await hit("Mes anterior");
+  assert(await page.locator(".entry6").count()>1);
+  await hit("Hoy");
+  assert.equal(await page.locator(".entry6").count(),1);
+  assert.equal(await page.locator(".entry6 time").innerText(),"10 min");
+  await hit("Ver todo el mes");
+  await hit("Tema claro");
+  await captureData("historial-claro-");
+  console.log("OK períodos, calendario, selección del día, temas y ventana mínima");
   await page.setViewportSize({width:760,height:540});
   await hit("Inicio");
   await page.screenshot({path:"docs/v1.0.0/compacto.png"});

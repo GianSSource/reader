@@ -799,7 +799,7 @@ try {
   await btn("Estadísticas");
   await page.getByText("Tiempo por libro").waitFor();
   await bentoTest("estadisticas");
-  assert.equal(await page.locator(".bars i").count(), 7);
+  assert.equal(await page.locator(".trendBars i").count(), 7);
   await btn("Biblioteca");
   console.log(
     "OK colecciones, categorías, lista, filtros, importación y estadísticas",

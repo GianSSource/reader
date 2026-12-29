@@ -13,9 +13,7 @@
     ShieldCheck,
     FileMinus,
     Download,
-    ChevronLeft,
     ChevronRight,
-    BookOpen,
     Volume2,
     Palette,
     SwatchBook,
@@ -26,26 +24,18 @@
     ScanText,
     Keyboard,
   } from "lucide-svelte";
-  type Row = [number, string, number];
   let {
-    history,
     profile,
-    openBook,
     openProfile,
-    name,
     theme,
     setTheme,
   }: {
-    history: boolean;
     profile: false | { count: number; time: string; notes: number };
     openProfile: () => void;
-    openBook: (id: number) => void;
-    name: (id: number) => string;
     theme: string;
     setTheme: (s: string) => void;
   } = $props();
-  let rows = $state<Row[]>([]),
-    voices = $state<string[]>([]),
+  let voices = $state<string[]>([]),
     status = $state(""),
     saving = $state(false);
   let voice = $state(Number(localStorage.voiceIndex ?? -1)),
@@ -65,51 +55,10 @@
     ["amoled", "AMOLED", "#000", "#dedede"],
     ["custom", "Personalizado", $colors.bg, $colors.ink],
   ]);
-  const now = new Date();
-  let month = $state(new Date(now.getFullYear(), now.getMonth(), 1)),
-    day = $state("");
-  const label = (d: Date) =>
-    [
-      d.getFullYear(),
-      String(d.getMonth() + 1).padStart(2, "0"),
-      String(d.getDate()).padStart(2, "0"),
-    ].join("-");
-  let dates = $derived(
-    Array.from(
-      {
-        length: new Date(
-          month.getFullYear(),
-          month.getMonth() + 1,
-          0,
-        ).getDate(),
-      },
-      (_, i) => label(new Date(month.getFullYear(), month.getMonth(), i + 1)),
-    ),
-  );
-  let totals = $derived.by(() => {
-    const map = new Map<string, number>();
-    for (const [, d, t] of rows) map.set(d, (map.get(d) || 0) + t);
-    return map;
-  });
-  let filtered = $derived(
-    rows.filter(([, d]) => (day ? day === d : dates.includes(d))),
-  );
-  function move(n: number) {
-    day = "";
-    month = new Date(month.getFullYear(), month.getMonth() + n, 1);
-  }
-  function duration(s: number) {
-    return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + (s % 60) + " s";
-  }
   let fetching = $state(false);
   onMount(() => {
-    fetching = history || !profile;
-    if (history)
-      void invoke<Row[]>("activity")
-        .then((data) => (rows = data))
-        .catch((e) => (status = String(e)))
-        .finally(() => (fetching = false));
-    else if (!profile)
+    fetching = !profile;
+    if (!profile)
       void speech("list")
         .then((data) => (voices = data))
         .catch((e) => (status = String(e)))
@@ -130,62 +79,7 @@
   watchLoading(() => (saving ? "Verificando copia…" : fetching && "Cargando…"));
 </script>
 
-{#if history}
-  <h1>Historial de lectura</h1>
-  <div class="timeline6">
-    <div class="box6">
-      <div class="head6">
-        <button aria-label="Mes anterior" onclick={() => move(-1)}>
-          <ChevronLeft />
-        </button>
-        <b>
-          {month.toLocaleDateString("es", { month: "long", year: "numeric" })}
-        </b>
-        <button aria-label="Mes siguiente" onclick={() => move(1)}>
-          <ChevronRight />
-        </button>
-      </div>
-      <div class="calendar6">
-        {#each ["L", "M", "X", "J", "V", "S", "D"] as l}<small>
-            {l}
-          </small>{/each}
-        {#each dates as d, i}
-          <button
-            style:grid-column={i === 0
-              ? String(((month.getDay() + 6) % 7) + 1)
-              : "auto"}
-            class={{
-              read6: totals.has(d),
-              today6: d === label(now),
-              chosen6: day === d,
-            }}
-            title={duration(totals.get(d) || 0)}
-            onclick={() => (day = day === d ? "" : d)}
-          >
-            {i + 1}
-          </button>
-        {/each}
-      </div>
-      <p>
-        {dates.filter((d) => totals.has(d)).length} días de lectura este mes
-      </p>
-    </div>
-    <div class="box6">
-      <h3>{day ? day.split("-").reverse().join("/") : "Lecturas del mes"}</h3>
-      {#each filtered as [id, d, t]}<button
-          class="entry6"
-          onclick={() => openBook(id)}
-        >
-          <BookOpen /><span>
-            {name(id)}<small>
-              {d.split("-").reverse().join("/")} · {duration(t)}
-            </small>
-          </span>
-        </button>
-      {:else}<p>Aún no hay actividad en este período.</p>{/each}
-    </div>
-  </div>
-{:else if profile}
+{#if profile}
   <div class="preferences">
     <div class="prefs6 settings account">
       <Workspace {profile} />

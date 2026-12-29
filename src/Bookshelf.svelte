@@ -44,6 +44,7 @@
   import BookSheet from "./BookSheet.svelte";
   import "./folio96.css";
   import { LibraryBig, House } from "lucide-svelte";
+  import History from "./History.svelte";
   import Stats from "./Stats.svelte";
   import Exhibit from "./Exhibit.svelte";
   import ViewPicker from "./ViewPicker.svelte";
@@ -682,9 +683,13 @@
     <AudioShelf/>
   {:else if mode === "home"}
     {#key revision}<Home {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>{/key}
-  {:else if mode === "history" || mode === "prefs" || mode === "profile"}
+  {:else if mode === "history"}
+    <History {books} {info} {duration} open={(id) => {
+      const b = books.find((item) => item.id === id);
+      if (b) void run(() => open(b));
+    }}/>
+  {:else if mode === "prefs" || mode === "profile"}
     {#key mode}<Dashboard
-        history={mode === "history"}
         profile={mode === "profile" && {
           count: books.length, time: duration(totalTime),
           notes: books.reduce((sum, book) => sum + (book.notes || 0), 0),
@@ -692,14 +697,6 @@
         openProfile={() => switchTo("profile")}
         {theme}
         {setTheme}
-        openBook={(id) => {
-          const b = books.find((item) => item.id === id);
-          if (b) void run(() => open(b));
-        }}
-        name={(id) => {
-          const b = books.find((item) => item.id === id);
-          return b ? title(b) : "Libro";
-        }}
       />{/key}
   {:else if mode === "smart"}
     {#key revision}<SmartLibrary {books} {info} {busy} {indexing} edit={modify} read={(b) => run(() => open(b))} update={bulkUpdate}/>{/key}
@@ -714,7 +711,7 @@
       }}
     />{/key}
   {:else if mode === "stats"}
-    {#key revision}<Stats {books} {info}
+    {#key revision}<Stats {books} {info} showHistory={() => switchTo("history")}
       items={books
         .filter((b) => b.total)
         .sort((a, b) => (b.seconds || 0) - (a.seconds || 0))

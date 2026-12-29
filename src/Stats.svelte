@@ -10,19 +10,26 @@
     ChartColumn,
     Library,
     ChevronRight,
+    CalendarDays,
   } from "lucide-svelte";
   import Pulse from "./Pulse.svelte";
-  import type {Item,Details} from "./smart";
+  import type { Item, Details } from "./smart";
   type Row = { id: number; title: string; seconds: number; cover?: string };
   let {
-    books,info,items,
+    books,
+    info,
+    items,
+    showHistory,
     count,
     notes,
     seconds,
     open,
     duration,
   }: {
-    books:Item[];info:Details;items: Row[];
+    books: Item[];
+    info: Details;
+    items: Row[];
+    showHistory: () => void;
     count: number;
     notes: number;
     seconds: number;
@@ -38,90 +45,128 @@
       .catch(() => (error = true))
       .finally(() => (fetching = false));
   });
-  let week = $derived.by(() => {
+  let range = $state(7);
+  let period = $derived.by(() => {
     const days = new Map<string, number>();
     for (const [, date, t] of activity)
-      days.set(date, (days.get(date) || 0) + t);
+      if (t > 0) days.set(date, (days.get(date) || 0) + t);
     const today = new Date();
-    return Array.from({ length: 7 }, (_, i) => {
+    return Array.from({ length: range }, (_, i) => {
       const d = new Date(
         today.getFullYear(),
         today.getMonth(),
-        today.getDate() - 6 + i,
+        today.getDate() - range + 1 + i,
       );
       return {
-        label: d.toLocaleDateString("es", { weekday: "short" }),
+        label:
+          range === 30
+            ? i === 29 || i % 5 === 0
+              ? String(d.getDate())
+              : ""
+            : d.toLocaleDateString("es", { weekday: "short" }),
         date: d.toLocaleDateString("es"),
         value: days.get(d.toLocaleDateString("sv-SE")) || 0,
       };
     });
   });
-  let peak = $derived(Math.max(1, ...week.map((d) => d.value)));
-  let percent = $derived(count ? Math.round((100 * items.length) / count) : 0);
+  let peak = $derived(Math.max(1, ...period.map((d) => d.value)));
+
   watchLoading(() => fetching && "Cargando estadísticas…");
 </script>
 
-<h1>Estadísticas de lectura</h1>
-{#if !fetching && !error}<Pulse full rows={activity} {books} {info} {duration}/>{/if}
-<div class="insights">
-  <article class="hours featured">
-    <h3><Clock3 />Tiempo de lectura</h3>
-    <strong>{duration(seconds)}</strong><small>
-      Tiempo en primer plano desde la v0.4
-    </small>
-  </article>
-  <article class="opened">
-    <h3><BookOpen />Libros abiertos</h3>
-    <div class="fraction">
-      <strong>{items.length}</strong> de {count}<span
-        class="ring"
-        style:--percent={percent + "%"}
-      >
-        {percent}%
-      </span>
+<div class="preferences readingData statsPage">
+  <div class="prefHead">
+    <h1>Estadísticas de lectura</h1>
+    <button class="historyLink" onclick={showHistory}>
+      <CalendarDays size={16} />Ver historial<ChevronRight size={14} />
+    </button>
+  </div>
+  <dl class="dataBanner" aria-label="Totales de la biblioteca">
+    <div>
+      <dt><Clock3 />Tiempo de lectura</dt>
+      <dd>{duration(seconds)}</dd>
     </div>
-  </article>
-  <article class="notes">
-    <h3><Bookmark />Notas y marcadores</h3>
-    <strong>{notes}</strong>
-  </article>
-  <article class="weekly">
-    <h3><ChartColumn />Últimos 7 días</h3>
-    {#if error}<p>No se pudo cargar la actividad.</p>{:else}
-      <b>{duration(week.reduce((t, d) => t + d.value, 0))}</b>
-      <div class="bars">
-        {#each week as d}
-          <div
-            title={d.date + " · " + duration(d.value)}
-            aria-label={d.date + " · " + duration(d.value)}
-            role="img"
-          >
-            <i
-              style:height={Math.max(3, (d.value / peak) * 88) + "px"}
-              class={{ empty: !d.value }}
-            ></i>{d.label}
-          </div>{/each}
+    <div>
+      <dt><BookOpen />Libros abiertos</dt>
+      <dd>
+        {items.length}<small>
+          de {count} · {count ? Math.round((items.length * 100) / count) : 0}%
+        </small>
+      </dd>
+    </div>
+    <div>
+      <dt><Bookmark />Notas y marcadores</dt>
+      <dd>{notes}</dd>
+    </div>
+  </dl>
+  <div class="statsGrid">
+    {#if !fetching && !error}<Pulse
+        full
+        rows={activity}
+        {books}
+        {info}
+        {duration}
+      />{/if}
+    <article class="dataCard trendCard">
+      <div class="trendTitle">
+        <h2><ChartColumn />Actividad reciente</h2>
+        <div class="prefNav" role="group" aria-label="Periodo de la gráfica">
+          {#each [7, 30] as n}<button
+              aria-pressed={range === n}
+              onclick={() => (range = n)}
+            >
+              {n} días
+            </button>{/each}
+        </div>
       </div>
-    {/if}
-  </article>
-  <article class="ranking">
-    <h3><Library />Tiempo por libro</h3>
-    {#each items as b}
-      <button onclick={() => open(b.id)}>
-        {#if b.cover}<img {@attach picture(b.cover)} alt="" />{:else}<BookOpen
-          />{/if}
-        <span>
-          <span class="bookline">
-            <b>{b.title}</b><small>{duration(b.seconds)}</small>
-          </span>
-          <progress
-            max={Math.max(seconds, 1)}
-            value={b.seconds}
-            aria-label={"Tiempo de " + b.title}
-          ></progress>
-        </span>
-        <ChevronRight />
-      </button>
-    {:else}<p>Abre un libro para empezar a registrar tu lectura.</p>{/each}
-  </article>
+      {#if error}<p role="alert">
+          No se pudo cargar la actividad.
+        </p>{:else if !fetching}
+        <strong aria-live="polite">
+          {duration(period.reduce((t, d) => t + d.value, 0))}
+        </strong>
+        <div class="trendBars">
+          {#each period as d}
+            <div
+              role="img"
+              title={d.date + " · " + duration(d.value)}
+              aria-label={d.date + " · " + duration(d.value)}
+            >
+              <i
+                style:height={Math.max(3, (d.value / peak) * 102) + "px"}
+                class={{ empty: !d.value }}
+              ></i>
+              <small>{d.label}</small>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </article>
+    <article class="dataCard bookTimes">
+      <h2><Library />Tiempo por libro</h2>
+      <div class="dataList">
+        {#each items as b}
+          <button onclick={() => open(b.id)}>
+            {#if b.cover}<img
+                {@attach picture(b.cover)}
+                alt=""
+              />{:else}<BookOpen size={22} />{/if}
+            <span>
+              <b>{b.title}</b>
+              <progress
+                max={Math.max(seconds, 1)}
+                value={b.seconds}
+                aria-label={"Tiempo de " + b.title}
+              ></progress>
+            </span>
+            <time datetime={"PT" + b.seconds + "S"}>
+              {duration(b.seconds)}
+            </time><ChevronRight size={15} />
+          </button>
+        {:else}<p class="emptyData">
+            Abre un libro para empezar a registrar tu lectura.
+          </p>{/each}
+      </div>
+    </article>
+  </div>
 </div>
