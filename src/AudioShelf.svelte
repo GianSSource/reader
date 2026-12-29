@@ -4,6 +4,8 @@
   import { onMount, onDestroy } from "svelte";
   import {
     Headphones,
+    Search,
+    ListMusic,
     Plus,
     Play,
     Pause,
@@ -34,6 +36,11 @@
     timer: number | undefined,
     last = 0;
   const active = $derived(tracks.find((t) => t.id === chosen));
+  const results = $derived(
+    tracks.filter((t) =>
+      t.title.toLowerCase().includes(query.trim().toLowerCase()),
+    ),
+  );
   const clock = (v: number) =>
     [Math.floor(v / 3600), Math.floor(v / 60) % 60, Math.floor(v) % 60]
       .map((n) => String(n).padStart(2, "0"))
@@ -184,25 +191,25 @@
 </script>
 
 <svelte:window onpagehide={flush} />
-<div class="audio97">
-  <div class="top">
+<div class="audio97 preferences">
+  <div class="prefHead">
     <h1>Audiolibros</h1>
     <button class="primary" disabled={loading} onclick={() => load(true)}>
-      <Plus /> Añadir audio
+      <Plus size={17} /> Añadir audio
     </button>
   </div>
   {#if active}
     <div class="deck">
-      <div class="record"><Headphones size={45} /></div>
+      <div class="vinyl" aria-hidden="true"><Headphones /></div>
       <div class="panel">
-        <small>
+        <small class="now">
           {waiting
             ? "Cargando audio…"
             : playing
               ? "Reproduciendo"
               : "Reproductor local"}
         </small>
-        <h2>{active.title}</h2>
+        <h2 title={active.title}>{active.title}</h2>
         <input
           type="range"
           aria-label="Posición de audio"
@@ -214,9 +221,11 @@
           oninput={(e) => seek(active!, +e.currentTarget.value)}
         />
         <div class="time">
-          {clock(active.position)}<span>{clock(active.duration)}</span>
+          {clock(active.position)}{#if active.duration}<span>
+              {clock(Math.ceil(Math.max(0, active.duration - active.position) / speed))} restantes
+            </span>{/if}<span>{clock(active.duration)}</span>
         </div>
-        <div class="tools">
+        <div class="transport">
           <button
             aria-label="Retroceder 15 segundos"
             onclick={() => seek(active!, active!.position - 15)}
@@ -236,48 +245,81 @@
           >
             15<RotateCw />
           </button>
-          <select
-            aria-label="Velocidad de audio"
-            bind:value={speed}
-            onchange={(e) => {
-              localStorage.listenSpeed = e.currentTarget.value;
-              if (player) player.playbackRate = +e.currentTarget.value;
-            }}
-          >
-            {#each [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as n}<option value={n}>
-                {n}×
-              </option>{/each}
-          </select>
-          <Timer size={16} /><select
-            aria-label="Temporizador"
-            bind:value={minutes}
-            onchange={(e) => sleep(+e.currentTarget.value)}
-          >
-            <option value={0}>
-              Sin límite
-            </option>{#each [5, 15, 30, 45, 60] as n}<option value={n}>
-                {n} min
-              </option>{/each}
-          </select>
+          <div class="options">
+            <select
+              aria-label="Velocidad de audio"
+              bind:value={speed}
+              onchange={(e) => {
+                localStorage.listenSpeed = e.currentTarget.value;
+                if (player) player.playbackRate = +e.currentTarget.value;
+              }}
+            >
+              {#each [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as n}<option value={n}>
+                  {n}×
+                </option>{/each}
+            </select>
+            <Timer size={16} /><select
+              aria-label="Temporizador"
+              bind:value={minutes}
+              onchange={(e) => sleep(+e.currentTarget.value)}
+            >
+              <option value={0}>
+                Sin límite
+              </option>{#each [5, 15, 30, 45, 60] as n}<option value={n}>
+                  {n} min
+                </option>{/each}
+            </select>
+          </div>
         </div>
       </div>
     </div>
-    <input
-      type="search"
-      placeholder="Buscar audiolibros…"
-      aria-label="Buscar audiolibros"
-      bind:value={query}
-    />
-  {:else if !loading}<p>
-      Añade archivos MP3, M4A, M4B, WAV, FLAC u OGG desde tu equipo o el NAS.
-    </p>{/if}
+    <div class="queueHead">
+      <h2><ListMusic size={18} />Tu colección</h2>
+      <label>
+        <Search size={16} /><input
+          type="search"
+          placeholder="Buscar audiolibros…"
+          aria-label="Buscar audiolibros"
+          bind:value={query}
+        />
+      </label>
+    </div>
+  {:else if !loading}
+    <div class="deck emptyAudio">
+      <div class="vinyl" aria-hidden="true"><Headphones /></div>
+      <div class="panel">
+        <h2>Tu primera escucha</h2>
+        <p>
+          Añade archivos MP3, M4A, M4B, WAV, FLAC u OGG desde tu equipo o el
+          NAS.
+        </p>
+      </div>
+    </div>
+  {/if}
   {#if status}<p role="status">{status}</p>{/if}
-  {#each tracks.filter((t) => t.title
-      .toLowerCase()
-      .includes(query.trim().toLowerCase())) as t (t.id)}
+  {#if active && !results.length}
+    <p class="noResults" role="status">
+      Sin coincidencias. <button onclick={() => (query = "")}>
+        Limpiar búsqueda
+      </button>
+    </p>
+  {/if}
+  {#each results as t (t.id)}
     <div class="track">
       <button aria-pressed={chosen === t.id} onclick={() => toggle(t)}>
-        <Headphones /><span>{t.title}</span><small>
+        <span class="trackIcon">
+          {#if chosen === t.id && playing}<Pause size={17} />{:else}<Play
+              size={17}
+            />{/if}
+        </span>
+        <span class="trackInfo">
+          {t.title}
+          {#if t.duration}<progress
+              aria-label="Avance de escucha"
+              max={t.duration}
+              value={t.position}
+            ></progress>{/if}
+        </span><small>
           {t.duration
             ? clock(t.position) + " / " + clock(t.duration)
             : "Sin empezar"}
@@ -290,7 +332,7 @@
           confirm.showModal();
         }}
       >
-        <Trash2 />
+        <Trash2 size={17} />
       </button>
     </div>
   {/each}
@@ -308,118 +350,240 @@
 
 <style>
   .audio97 {
-    max-width: 1150px;
-    margin: auto;
+    container-type: inline-size;
   }
-  .top,
-  .tools,
+  .audio97 .prefHead {
+    flex-direction: row;
+    align-items: center;
+  }
+  .prefHead button {
+    border-radius: 13px;
+    font-size: 13px;
+    padding: 12px 16px;
+  }
+  .deck,
+  .transport,
+  .options,
   .time,
   .track,
-  .deck {
+  .queueHead,
+  .queueHead h2,
+  .track button {
     display: flex;
     align-items: center;
     gap: 10px;
   }
-  .top,
-  .time,
-  .track {
-    justify-content: space-between;
-  }
-  .top h1 {
-    font: 34px Georgia;
-    letter-spacing: -0.04em;
-  }
   .deck {
-    border-radius: 22px;
-    padding: clamp(20px, 4vw, 60px);
-    background:
-      radial-gradient(ellipse at 0% 100%, #956e4c, transparent 58%),
-      linear-gradient(130deg, #355158, #122726);
-    color: #fff9ee;
+    border-radius: 20px;
+    padding: clamp(22px, 3.4cqi, 40px);
     gap: 6%;
-    margin-bottom: 20px;
+    background:
+      linear-gradient(90deg, #10363840, #154943 35%, #103638),
+      url("/horizonte.svg") left center/36% auto no-repeat,
+      #103638;
+    color: #fff7e5;
   }
-  .record {
-    width: 25%;
+  .vinyl {
+    flex: none;
+    width: 23%;
+    max-width: 210px;
     aspect-ratio: 1;
     display: grid;
     place-items: center;
     border-radius: 50%;
+    color: #203831;
     background:
-      radial-gradient(circle, #b5744d 31%, transparent 32%),
-      repeating-radial-gradient(circle, #202326 0 2px, #353539 3px 4px);
-    box-shadow: 6px 20px 30px #0005;
+      radial-gradient(circle, #f6cd93 0 23%, #392d28 24% 25%, transparent 26%),
+      conic-gradient(
+        from 28deg,
+        transparent,
+        #ffffff23,
+        transparent 30% 48%,
+        #ffffff24,
+        transparent 80%
+      ),
+      repeating-radial-gradient(circle, #101c20 0 2px, #293437 3px 4px);
+    box-shadow:
+      0 14px 24px #03171875,
+      inset 0 0 0 3px #182323;
   }
   .panel {
     flex: 1;
     min-width: 0;
   }
+  .now {
+    font: 600 11px "Segoe UI";
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: #ffd499;
+  }
   .panel h2 {
-    font: clamp(24px, 3vw, 44px)/1.12 Georgia;
+    font:
+      400 clamp(26px, 3.6cqi, 43px)/1.12 Georgia,
+      serif;
+    letter-spacing: -0.035em;
     overflow-wrap: anywhere;
-    margin: 10px 0 24px;
+    margin: 10px 0 20px;
+    display: -webkit-box;
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
-  .panel input {
+  .panel p {
+    line-height: 1.6;
+    max-width: 48ch;
+  }
+  .panel input[type="range"] {
+    --thumb: #f2c38c;
+    --end: #fff0be;
     width: 100%;
+    margin-inline: 0;
   }
-  .time {
+  .time,
+  .queueHead {
+    justify-content: space-between;
+  }
+  .time,
+  .track small {
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-    opacity: 0.85;
+    opacity: 0.82;
   }
-  .tools {
+  .transport {
+    margin-top: 16px;
     flex-wrap: wrap;
-    margin-top: 14px;
-    gap: 7px;
+    gap: 8px;
   }
-  .tools button {
-    padding: 8px;
+  .transport button {
     gap: 4px;
+    padding: 10px;
+    color: inherit;
     font-size: 13px;
+    border-radius: 30px;
   }
-  .tools .play {
+  .transport button:hover {
+    background: #ffffff1a;
+  }
+  .transport .play {
     border-radius: 50%;
+    padding: 14px;
     background: #ffedce;
-    color: #213831;
-    padding: 13px;
+    color: #123636;
   }
-  .tools select {
+  .transport .play:hover {
+    background: #fff;
+  }
+  .options {
+    margin-left: auto;
+  }
+  .transport select {
     width: auto;
     border: 1px solid #fff4;
-    padding: 8px;
+    padding: 9px 11px;
     color: #fffbef;
-    background: #263b3b;
-    border-radius: 10px;
+    background: #163635;
+    border-radius: 11px;
+    font-size: 13px;
   }
-  .track {
-    border-bottom: 1px solid var(--line);
-    padding: 6px 0;
+  .queueHead {
+    margin: 24px 0 14px;
+    flex-wrap: wrap;
+  }
+  .queueHead h2 {
+    font: 600 17px "Segoe UI";
+    letter-spacing: -0.025em;
+    margin: 0;
+  }
+  .queueHead h2 :global(svg) {
+    color: var(--accent);
+  }
+  .queueHead label {
+    width: min(48%, 310px);
+  }
+  .track,
+  .noResults {
+    background: var(--surface);
+    border: 1px solid var(--hair);
+    box-shadow: 0 5px 18px #112a2810;
+    border-radius: 18px;
+    margin: 10px 0;
+    padding: 10px 15px;
+  }
+  .track:has([aria-pressed="true"]) {
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   }
   .track button:first-child {
     flex: 1;
     min-width: 0;
     text-align: left;
+    gap: 14px;
+    padding: 6px;
   }
-  .track span {
+  .trackIcon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    background: var(--tint);
+    color: var(--accent);
+  }
+  .track [aria-pressed="true"] .trackIcon {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .trackInfo {
     flex: 1;
+    min-width: 0;
     overflow-wrap: anywhere;
+    font-weight: 500;
   }
-  .track button[aria-pressed="true"],
-  .audio97 input[type="search"] {
-    background: var(--panel);
+  .trackInfo progress {
+    display: block;
+    width: min(100%, 360px);
+    height: 4px;
+    margin: 9px 0 0;
   }
-  .audio97 input[type="search"] {
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 12px;
-    width: 100%;
+  .noResults {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
-  @media (max-width: 940px) {
-    .record {
+  @container (max-width:720px) {
+    .deck:not(.emptyAudio) .vinyl {
       display: none;
     }
-    .tools {
+    .deck:not(.emptyAudio) {
+      background: linear-gradient(120deg, #19534b, #103638);
+    }
+    .transport button {
+      padding: 8px;
+    }
+    .options {
+      gap: 6px;
+    }
+    .track {
+      padding: 7px;
+    }
+    .track button:first-child {
+      gap: 9px;
+    }
+  }
+  @container (max-width:510px) {
+    .options {
+      margin: 0;
+    }
+    .transport {
       justify-content: center;
+    }
+    .track button:first-child {
+      flex-wrap: wrap;
+    }
+    .track small {
+      width: 100%;
+      padding-left: 48px;
     }
   }
 </style>

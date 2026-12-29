@@ -223,6 +223,8 @@ try {
   assert(await page.locator(".shelf").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await page.setViewportSize({width:1160,height:780});
   await hit("Audiolibros");
+  await page.locator(".emptyAudio").waitFor();
+  await page.screenshot({path:"docs/v1.0.0/audio-vacio.png"});
   await hit("Añadir audio");
   await hit("Reproducir audio");
   await page.getByLabel("Pausar audio").waitFor();
@@ -231,6 +233,15 @@ try {
   await page.getByLabel("Temporizador").selectOption("15");
   await page.screenshot({path:"docs/v1.0.0/audio.png"});
   await hit("Pausar audio");
+  await page.setViewportSize({width:760,height:540});
+  await page.waitForTimeout(300);
+  assert(await page.locator(".audio97").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  await page.screenshot({path:"docs/v1.0.0/audio-compacto.png"});
+  assert.match(await page.locator(".audio97 .time").innerText(), /00:00:(2[0-9]|30) restantes/);
+  await page.getByLabel("Buscar audiolibros").fill("xyz-no-existe");
+  await hit("Limpiar búsqueda");
+  await page.locator(".audio97 .track").waitFor();
+  await page.setViewportSize({width:1160,height:780});
   await hit("Inicio");
   await hit("Audiolibros");
   assert(Number(await page.getByLabel("Posición de audio").inputValue())>=15);
@@ -238,7 +249,9 @@ try {
   await page.getByLabel("Pausar audio").waitFor();
   await hit("Retirar El atlas de las mareas");
   await hit("Retirar");
-  await page.locator(".audio97 .deck").waitFor({state:"detached"});
+  await page.locator(".audio97 .emptyAudio").waitFor();
+  assert.equal(await page.getByLabel("Posición de audio").count(), 0);
+  assert.equal(await page.locator(".audio97 .track").count(), 0);
   console.log("OK reproducción WAV, avance, pausa, reanudación y retirada");
   await hit("Biblioteca");
   await page.reload();

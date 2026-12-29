@@ -82,9 +82,7 @@ main .rail button:focus-visible {
 }
 main .shelf > h1,
 .shelf .home96 > h1,
-.shelf .smart > h1,
-.shelf .audio97 h1,
-.shelf .journal h1 {
+.shelf .smart > h1 {
   font: 400 clamp(29px, 3.1vw, 42px)/1.15 Georgia;
   letter-spacing: -0.04em;
   color: var(--ink);
@@ -113,7 +111,7 @@ main .shelf :is(.grid .cover, .strip96 img) {
     1px 2px 2px #0a272812,
     0 9px 19px #081f251a;
 }
-main .shelf :is(.audio97 .deck, .tiles96 .hero96) {
+main .shelf .tiles96 .hero96 {
   background:
     radial-gradient(ellipse at 14% 118%, #b47849, transparent 52%),
     linear-gradient(125deg, #225b55, #0b3033 85%);

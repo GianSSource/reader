@@ -13,6 +13,8 @@
     Network,
     Sparkles,
     NotebookPen,
+    Bookmark,
+    Highlighter,
     Link2,
     Unlink,
     Download,
@@ -402,17 +404,11 @@
   );
 </script>
 
-<div class="journal">
+<div class="journal preferences">
   <div class="journalBar">
-    <header>
-      <div>
-        <small>
-          LECTURA · {catalog.size}
-          {catalog.size === 1 ? "LIBRO" : "LIBROS"}
-        </small>
-        <h1>Cuaderno</h1>
-      </div>
-      <div class="switches">
+    <header class="prefHead">
+      <h1>Cuaderno</h1>
+      <div class="switches prefNav" role="group" aria-label="Secciones del cuaderno">
         <button
           aria-pressed={view === "notes"}
           disabled={working || !!edit}
@@ -456,7 +452,7 @@
           <Search size={16} /><input
             type="search"
             aria-label="Buscar en el cuaderno"
-            placeholder="Buscar por texto, título o autor…"
+            placeholder="Texto, título o autor…"
             bind:value={q}
           />
         </label>
@@ -591,14 +587,12 @@
       {:else}
         {#if scope}<h3>{scopeName}</h3>{/if}
 
-        <p role="status">{error} {message}</p>
+        {#if error || message}<p role="status">{error} {message}</p>{/if}
         <div class="summary">
-          {loading
+          <span>{loading
             ? "Cargando…"
-            : filtered.length +
-              " de " +
-              rows.length +
-              " entradas"}{#if scope || q || book !== null || kind || tag || color >= 0}<button
+            : (filtered.length === rows.length ? "" : filtered.length + " de ") +
+              rows.length + (rows.length === 1 ? " entrada" : " entradas")} · {catalog.size} {catalog.size === 1 ? "libro" : "libros"}</span>{#if scope || q || book !== null || kind || tag || color >= 0}<button
               disabled={!!edit}
               onclick={reset}
             >
@@ -612,10 +606,12 @@
                 ? ["#efb947", "#63be98", "#ed859e", "#6ca9ea"][r.color]
                 : "#a198c5"}
             >
-              <small>
+              <div class="noteMeta">
+                {#if r.quote}<Highlighter size={15} />{:else}<Bookmark size={15} />{/if}
                 {catalog.get(r.id)!.unit}
-                {r.pos + 1} · {r.quote ? colors[r.color] : "Marcador"}
-              </small>
+                {r.pos + 1}
+                <span>{r.quote ? colors[r.color] : "Marcador"}</span>
+              </div>
               <h3>{catalog.get(r.id)!.title}</h3>
               {#if catalog.get(r.id)!.author}<small>
                   {catalog.get(r.id)!.author}
@@ -675,7 +671,7 @@
               {/if}
             </article>
           {:else}
-            {#if !loading}<p>
+            {#if !loading}<p class="emptyNotes"><NotebookPen size={28} />
                 {rows.length
                   ? "No hay coincidencias."
                   : "Subraya un fragmento o guarda un marcador en el lector para verlo aquí."}
@@ -759,24 +755,6 @@
     background: color-mix(in srgb, currentColor 6%, transparent);
     border-radius: 10px;
   }
-  .switches {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-    padding: 4px;
-    background: var(--panel);
-    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-    border-radius: 12px;
-  }
-  .switches button {
-    padding: 9px 10px;
-    border-radius: 8px;
-    font-size: 12px;
-  }
-  .switches button[aria-pressed="true"] {
-    background: var(--ink);
-    color: var(--panel);
-  }
   .suggestions {
     margin-top: 24px;
   }
@@ -787,9 +765,6 @@
     margin: 0;
     text-align: left;
     flex: 0 1 auto;
-  }
-  .journalBar > header h1 {
-    line-height: 1.15;
   }
   .suggestions h2 {
     font: 23px Georgia;
@@ -804,7 +779,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 18px;
-    margin: 16px 0;
+    margin: 6px 0 16px;
   }
   .comparison > div {
     min-width: 0;
@@ -821,7 +796,7 @@
   }
 
   .journal {
-    width: min(100%, 1240px);
+    width: 100%;
     margin-inline: auto;
     height: 100%;
     display: grid;
@@ -840,13 +815,9 @@
     justify-content: space-between;
     flex-wrap: wrap;
   }
-  h1,
   h3 {
     margin: 5px 0;
     font-family: Georgia, serif;
-  }
-  h1 {
-    font-size: 34px;
   }
   small,
   .summary {
@@ -857,7 +828,8 @@
     background: var(--ink);
     color: var(--panel);
     padding: 12px 16px;
-    border-radius: 10px;
+    border-radius: 13px;
+    font-size: 13px;
   }
   .tools,
   .cards {
@@ -869,9 +841,9 @@
     border: 0;
     padding: 0;
     min-width: 0;
-    margin: 12px 0 0;
+    margin: 0;
     grid-template-columns: 2fr 1.3fr repeat(3, 1fr);
-    gap: 6px;
+    gap: 9px;
   }
   article,
   label,
@@ -898,12 +870,83 @@
   article {
     display: flex;
     flex-direction: column;
-    padding: 20px;
-    border-radius: 16px;
+    padding: clamp(16px, 2cqi, 23px);
+    border-radius: 20px;
+    background: var(--surface);
+    border-color: var(--hair);
+    box-shadow: inset 0 1px #ffffff0a, 0 5px 18px #112a2810;
+  }
+  .noteMeta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+  .noteMeta span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    padding: 5px 9px;
+    background: color-mix(in srgb, var(--tone) 15%, transparent);
+    border-radius: 20px;
+  }
+  .noteMeta span::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tone);
+  }
+  .cards {
+    align-items: start;
+  }
+  .cards h3 {
+    font: 400 23px/1.16 Georgia, serif;
+    letter-spacing: -0.03em;
+    margin: 0 0 5px;
+  }
+  .cards article > small {
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  .cards footer {
+    background: transparent;
+    padding: 12px 0 0;
+    gap: 4px;
+    justify-content: flex-start;
+  }
+  .cards footer button {
+    font-size: 13px;
+    gap: 5px;
+    padding: 8px;
+    border-radius: 10px;
+  }
+  .cards footer button:last-child {
+    margin-left: auto;
+    background: var(--tint);
+  }
+  .cards footer button:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .emptyNotes {
+    grid-column: 1/-1;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: 36px;
+    text-align: center;
+    background: var(--surface);
+    border: 1px dashed var(--hair);
+    border-radius: 20px;
   }
   blockquote {
     border-left: 3px solid var(--tone);
-    padding: 4px 14px;
+    padding: 12px 14px;
+    background: color-mix(in srgb, var(--tone) 9%, transparent);
+    border-radius: 0 12px 12px 0;
     font: 18px/1.5 Georgia;
     margin: 16px 0;
     max-height: 230px;
@@ -923,9 +966,9 @@
     border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
   }
   .summary {
-    margin-bottom: 14px;
+    margin: 15px 0;
   }
-  :global(main > section.shelf:has(> .journal)) {
+  :global(main > section.shelf:has(> .journal.preferences)) {
     padding-block: 0;
     flex: 1;
     min-height: 0;
@@ -948,23 +991,29 @@
   }
   .journalBar {
     background: var(--bg);
-    border-bottom: 1px solid var(--line);
-    padding: 14px 0;
+    border-bottom: 1px solid var(--hair);
+    padding-bottom: 14px;
   }
-  .journalBar h1 {
-    margin: 3px 0 0;
+  .journalBar .prefHead {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    padding: 20px 0 14px;
+    gap: 10px;
+    margin: 0;
   }
   .journalBar button { flex-wrap: nowrap; }
-  @container (max-width: 940px) {
-    .journalBar header > div:first-child { flex: 1; }
+  .switches button { padding: 10px; white-space: nowrap; }
+  @container (max-width: 960px) {
+    .journalBar .prefHead { padding: 10px 0; }
     .switches { order: 3; width: 100%; }
-    .switches button { flex: 1; justify-content: center; padding: 7px 3px; gap: 4px; white-space: nowrap; }
-    .journalBar header small { display: none; }
-    .journalBar .export { padding: 8px 12px; font-size: 13px; }
-    .journalBar { padding: 8px 0; }
-    .tools { margin-top: 7px; grid-template-columns: 1.5fr repeat(4, 1fr); }
+    .switches button { flex: 1; justify-content: center; padding: 7px 3px; gap: 4px; }
+    .journalBar .export { padding: 9px 12px; }
+    .journalBar { padding-bottom: 10px; }
+    .tools { grid-template-columns: 1.5fr repeat(4, 1fr); }
   }
   @container (max-width: 740px) {
+    .switches button { font-size: 12px; }
     .switches button :global(svg) { display: none; }
     .tools { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .tools > * { grid-column: span 2; }
