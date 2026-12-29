@@ -7,6 +7,10 @@
     ChevronRight,
     ArrowUpRight,
     Quote,
+    CalendarDays,
+    Sparkles,
+    LibraryBig,
+    ChartColumn,
   } from "lucide-svelte";
   import Pulse from "./Pulse.svelte";
   import { picture } from "./cache";
@@ -67,23 +71,26 @@
       <BookOpen />{b.kind.toUpperCase()}
     </span>{/if}
 {/snippet}
-<div class="home96">
-  <div class="tag96">
-    {now.toLocaleDateString("es", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    })}
+<div class="home96 preferences">
+  <div class="prefHead">
+    <div class="homeDate">
+      <CalendarDays size={16} />
+      {now.toLocaleDateString("es", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      })}
+    </div>
+    <h1>
+      {hour < 6 || hour >= 20
+        ? "Buenas noches"
+        : hour < 13
+          ? "Buenos días"
+          : "Buenas tardes"}{$config.name === "Principal"
+        ? ""
+        : ", " + $config.name}
+    </h1>
   </div>
-  <h1>
-    {hour < 6 || hour >= 20
-      ? "Buenas noches"
-      : hour < 13
-        ? "Buenos días"
-        : "Buenas tardes"}{$config.name === "Principal"
-      ? ""
-      : ", " + $config.name}
-  </h1>
   <div class="tiles96">
     <article class="hero96" {@attach wheel} data-book={hero?.id}>
       {#if hero}
@@ -99,10 +106,13 @@
             <div class="tag96">
               {reading.length ? "Continuar leyendo" : "En tu biblioteca"}
             </div>
-            <h2>{titleOf(hero, info)}</h2>
+            <h2 title={titleOf(hero, info)}>{titleOf(hero, info)}</h2>
             <p>{info[hero.id]?.author || hero.kind.toUpperCase()}</p>
             {#if hero.total}<div class="meter96">
-                <progress max={hero.total} value={hero.pos + 1}
+                <progress
+                  aria-label="Progreso del libro"
+                  max={hero.total}
+                  value={hero.pos + 1}
                 ></progress>{Math.round((100 * (1 + hero.pos)) / hero.total)}%
               </div>{/if}
             <div class="links96">
@@ -110,6 +120,9 @@
                 <BookOpen size={16} />{hero.total ? "Continuar" : "Leer"}
               </button>
               {#if reading.length > 1}
+                <span class="slideNumber">
+                  {reading.indexOf(hero) + 1} / {reading.length}
+                </span>
                 <button aria-label="Libro anterior" onclick={() => move(-1)}>
                   <ChevronLeft />
                 </button>
@@ -128,24 +141,27 @@
           </button>
         </div>{/if}
     </article>
-    {#if activity}<Pulse
-        rows={activity}
-        {info}
-        {books}
-        {duration}
-      />{:else}<article>
-        {error ? "Actividad no disponible" : "Consultando actividad…"}
-      </article>{/if}
+    <div class="homeGoal">
+      {#if activity}<Pulse
+          rows={activity}
+          {info}
+          {books}
+          {duration}
+        />{:else}<article>
+          {error ? "Actividad no disponible" : "Consultando actividad…"}
+        </article>{/if}
+      {#if activity}<button class="goalLink" onclick={() => go("stats")}>
+          <ChartColumn size={15} /> Ver estadísticas
+        </button>{/if}
+    </div>
     {#if latest.length}
       <article class="latest96">
-        <div class="tag96">
-          Añadidos recientemente <button
-            aria-label="Ir a la biblioteca"
-            onclick={() => go("all")}
-          >
+        <h2 class="tileTitle">
+          <LibraryBig />Añadidos recientemente
+          <button aria-label="Ir a la biblioteca" onclick={() => go("all")}>
             <ArrowUpRight size={17} />
           </button>
-        </div>
+        </h2>
         <div class="strip96">
           {#each latest as b}<button
               data-book={b.id}
@@ -157,13 +173,14 @@
         </div>
       </article>
       <article class="picks96">
-        <div class="tag96">
+        <h2 class="tileTitle">
+          <Sparkles />
           {picks.length
             ? "Para ti"
             : unread.length
               ? "Por descubrir"
               : "Para retomar"}
-        </div>
+        </h2>
         {#each (picks.length ? picks : unread.length ? unread : books.filter((b) => b.id !== hero?.id)).slice(0, 3) as b}
           <button data-book={b.id} onclick={() => show(b)}>
             {@render art(b)}<span>
@@ -176,7 +193,9 @@
       </article>
     {/if}
     {#if quote && source}<button class="quote96" onclick={() => go("notebook")}>
-        <Quote /><span>{quote[1]}</span><small>{titleOf(source, info)}</small>
+        <Quote /><span>{quote[1]}</span><small>
+          {titleOf(source, info)}
+        </small><ArrowUpRight size={17} />
       </button>{/if}
   </div>
 </div>

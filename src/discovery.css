@@ -1,0 +1,387 @@
+main > section.shelf:has(> :is(.home96, .smart)) {
+  padding-top: 0;
+  container-type: inline-size;
+  scroll-padding-top: 165px;
+}
+main .shelf:has(> .home96) {
+  scrollbar-gutter: auto;
+}
+.home96.preferences,
+.smart.preferences {
+  padding-top: 0;
+  container-type: inline-size;
+}
+.home96 .prefHead,
+.smart .prefHead {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.homeDate,
+.slideNumber,
+.catalogAction b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--ink) 75%, var(--bg));
+}
+.homeDate {
+  order: 1;
+}
+.homeDate svg,
+.streak96 svg {
+  color: var(--accent);
+}
+.home96 .tiles96 {
+  grid-template-columns: minmax(0, 2fr) minmax(248px, 1fr);
+  gap: 16px;
+}
+main .shelf .home96 :is(.latest96, .picks96, .quote96, .homeGoal),
+main .shelf .smart .smartCard {
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: 20px;
+  padding: clamp(15px, 2cqi, 24px);
+  box-shadow:
+    inset 0 1px #ffffff0a,
+    0 5px 18px #112a2810;
+}
+main .shelf .home96 .hero96 {
+  background:
+    linear-gradient(90deg, #10363752, #103a3a 32%, #0b3133),
+    url("/horizonte.svg") left center/34% auto no-repeat,
+    #174942;
+  border-radius: 20px;
+}
+.home96 .hero96 {
+  padding: clamp(24px, 3.5cqi, 42px);
+  gap: 7%;
+}
+.home96 .jacket96 {
+  max-width: 151px;
+}
+.home96 .copy96 p {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home96 .copy96 .tag96 {
+  color: #ffd69f;
+  opacity: 1;
+}
+.home96 .meter96 progress {
+  width: 65%;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.home96 .links96 button:not(:first-child) {
+  background: #ffffff14;
+  border: 1px solid #ffffff27;
+  border-radius: 50%;
+  padding: 6px;
+}
+.home96 .links96 button:hover {
+  background: #fff;
+  color: #103638;
+}
+.slideNumber {
+  color: inherit;
+  opacity: 0.8;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+.homeGoal {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+main .shelf .homeGoal .goal96 {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  gap: 10px;
+}
+.homeGoal .dial96 {
+  width: clamp(100px, 11cqi, 130px);
+}
+.homeGoal .dial96 b {
+  background: var(--surface);
+}
+.homeGoal .goalLink {
+  font-size: 12px;
+  border-radius: 12px;
+  background: var(--tint);
+  padding: 7px 12px;
+}
+.home96 .tileTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 17px/1.25 "Segoe UI";
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.tileTitle > svg,
+.ruleBadge {
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  flex: none;
+}
+.tileTitle button {
+  margin-left: auto;
+  padding: 6px;
+}
+.home96 .strip96 {
+  gap: 3%;
+  margin-top: 16px;
+}
+.home96 .picks96 img {
+  margin: 0;
+}
+.home96 .picks96 button {
+  justify-content: flex-start;
+  gap: 13px;
+  overflow-wrap: anywhere;
+}
+.home96 .picks96 button + button {
+  border-top: 1px solid var(--hair);
+  border-radius: 0;
+  padding-top: 11px;
+}
+.home96 .picks96 button > span:last-child {
+  -webkit-line-clamp: 3;
+}
+.home96 .quote96 {
+  gap: 18px;
+}
+.quote96 > svg {
+  color: var(--accent);
+}
+.home96 .quote96 small {
+  max-width: 32%;
+}
+main .shelf .home96 .quote96:hover,
+.homeGoal .goalLink:hover {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.catalogHead {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--bg);
+  padding-bottom: 15px;
+}
+.catalogHead .prefHead {
+  position: static;
+  padding-bottom: 16px;
+}
+.catalogHead .smartTools label {
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  padding: 5px 13px;
+}
+.catalogHead .smartTools label:focus-within {
+  border-color: var(--accent);
+}
+.catalogBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.smart .smartTabs {
+  padding: 4px;
+  gap: 2px;
+}
+main .shelf .smart .smartTabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.smart .catalogAction button {
+  border: 1px solid var(--hair);
+  padding: 11px 15px;
+  border-radius: 13px;
+}
+.catalogAction b {
+  font-weight: 500;
+}
+.smart .smartGrid {
+  margin-top: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(min(235px, 100%), 1fr));
+}
+.smart .smartGrid.collections {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.smart .smartCard {
+  position: relative;
+  gap: 7px;
+}
+.smart .smartCard .groupName {
+  font: 400 23px/1.15 Georgia;
+  letter-spacing: -0.03em;
+}
+.smartCard b {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--hair);
+  padding-top: 13px;
+  font-weight: 500;
+}
+.smartCard small {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.smartCard .stack {
+  background:
+    linear-gradient(120deg, #103a3aab, #153a3966),
+    url("/horizonte.svg") center/cover;
+  border-radius: 13px;
+}
+.smart .collections .stack {
+  position: absolute;
+  top: 18px;
+  right: 24px;
+  height: 54px;
+  background: none;
+  color: var(--accent);
+}
+.collections .stack .miniBook {
+  width: 32px;
+}
+.collections .stack .miniBook + .miniBook {
+  margin-left: -12px;
+}
+.collections .miniBook small {
+  font-size: 8px;
+  margin: 0;
+}
+.ruleBadge {
+  width: 42px;
+  height: 42px;
+  margin: 4px 0 12px;
+  border-radius: 14px;
+}
+.smart .groupHero {
+  border-radius: 20px;
+  background:
+    linear-gradient(90deg, #103638, #154943 54%, #113a39e8 78%, #10363966),
+    url("/horizonte.svg") right center/auto 130% no-repeat,
+    #103638;
+}
+.smart:has(.bulk) {
+  padding-bottom: 0;
+}
+.smart .bulkFields {
+  top: var(--catalog-top);
+  max-height: calc(100vh - var(--catalog-top) - 72px);
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.smart .smartRow {
+  padding: 6px 0;
+  border-color: var(--hair);
+}
+.smart .smartRow:hover,
+.smart .pickRow:hover {
+  background: var(--surface);
+  border-radius: 12px;
+}
+.smart .catalogEmpty {
+  grid-column: 1/-1;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--hair);
+  padding: 40px 15px;
+  border-radius: 18px;
+}
+main .shelf .smart .smartCard:hover {
+  border-color: var(--accent);
+  box-shadow: 0 8px 20px #112a2818;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .smartCard .stack,
+  .strip96 :is(img, .blank96) {
+    transition: translate 0.22s ease;
+  }
+  .smartCard:hover .stack,
+  .strip96 button:hover :is(img, .blank96) {
+    translate: 0 -4px;
+  }
+}
+@container (max-width:840px) {
+  .smart .smartTabs button {
+    font-size: 12px;
+    padding: 7px;
+    flex: auto;
+  }
+  .smartTabs svg {
+    display: none;
+  }
+  .smart .catalogAction button {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .smart .smartGrid.collections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:760px) {
+  .home96 .tiles96 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home96 .homeGoal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    align-items: center;
+  }
+  .homeGoal .pulse {
+    flex: 1 1 345px;
+  }
+  .homeGoal .dial96 {
+    width: 60px;
+  }
+  .home96 .jacket96 {
+    max-width: 122px;
+  }
+  .home96 .hero96 h2 {
+    font-size: 26px;
+  }
+}
+@container (max-width:560px) {
+  .smart .smartGrid.collections {
+    grid-template-columns: 1fr;
+  }
+  .smart .smartTools label {
+    width: 100%;
+  }
+  .smart .bulkFields {
+    top: 8px;
+    max-height: calc(100vh - 68px);
+  }
+  .catalogHead {
+    position: static;
+  }
+  .home96 .links96 {
+    flex-wrap: wrap;
+  }
+  .slideNumber {
+    display: none;
+  }
+}

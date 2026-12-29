@@ -3,6 +3,12 @@
   import { untrack } from "svelte";
   import {
     ArrowLeft,
+    ArrowUpRight,
+    Heart,
+    Bookmark,
+    BookCheck,
+    NotebookPen,
+    Star,
     BookOpen,
     Plus,
     Pencil,
@@ -66,6 +72,14 @@
     notes: "Con anotaciones",
     rated: "Mejor valorados",
   };
+  const badges = new Map([
+    [states.fav, Heart],
+    [states.reading, BookOpen],
+    [states.new, Bookmark],
+    [states.end, BookCheck],
+    [states.notes, NotebookPen],
+    [states.rated, Star],
+  ]);
   const descriptions: Record<string, string> = {
     fav: "Marcados con un corazón",
     reading: "Lecturas por continuar",
@@ -159,10 +173,19 @@
   const previewCount = $derived.by(() => {
     const term = draft.term.trim();
     if (!draft.kind && !draft.state && !term) return null;
-    const rule = {kind: draft.kind, state: draft.state, field: draft.field, term, name: ""};
+    const rule = {
+      kind: draft.kind,
+      state: draft.state,
+      field: draft.field,
+      term,
+      name: "",
+    };
     return books.reduce((n, book) => n + Number(matches(book, info, rule)), 0);
   });
+  let catalog: HTMLDivElement;
+  let headHeight = $state(0);
   function navigate(next: string, selection = "") {
+    catalog.parentElement?.scrollTo(0, 0);
     tab = next;
     key = selection;
     search = "";
@@ -217,6 +240,10 @@
     seconds < 60 ? seconds + " s" : Math.floor(seconds / 60) + " min";
 </script>
 
+{#snippet badge(Badge: typeof ListChecks)}
+  <span class="ruleBadge"><Badge size={20} /></span>
+{/snippet}
+
 {#snippet jacket(b: Item)}
   <span class="miniBook">
     {#if info[b.id]?.cover}<img {@attach picture(info[b.id].cover)} alt="" />
@@ -224,46 +251,61 @@
   </span>
 {/snippet}
 
-<div class="smart">
-  <small class="eyebrow">FOLIO / CATÁLOGO</small>
-  <h1>Biblioteca inteligente</h1>
-  <div class="smartTabs">
-    {#each tabs as t}
-      <button aria-pressed={tab === t.id} onclick={() => navigate(t.id)}>
-        <t.icon size={16} />{t.label}
-      </button>
-    {/each}
-  </div>
-  <div class="smartTools">
-    {#if active}
-      <button onclick={() => navigate(tab)}>
-        <ArrowLeft size={16} /> Volver
-      </button>
-    {:else if tab === "rules"}
-      <button class="solid" onclick={() => configure()}>
-        <Plus size={16} /> Crear regla
-      </button>
-    {:else if tab === "copies"}
-      <button class="solid" disabled={comparing} onclick={compare}>
-        <Copy size={16} />{comparing ? "Comparando…" : "Comparar archivos"}
-      </button>
-    {:else}
-      <b>
-        {tab === "batch"
-          ? count(rows.length)
-          : filtered.length + " " + (tab === "series" ? "sagas" : "autores")}
-      </b>
-    {/if}
-    <label>
-      <Search size={16} /><input
-        type="search"
-        aria-label="Buscar en catálogo"
-        placeholder={active || tab === "batch"
-          ? "Filtrar libros…"
-          : "Filtrar grupos…"}
-        bind:value={search}
-      />
-    </label>
+<div
+  class="smart preferences"
+  bind:this={catalog}
+  style:--catalog-top={headHeight + "px"}
+>
+  <div class="catalogHead" bind:offsetHeight={headHeight}>
+    <div class="prefHead smartTools">
+      <h1>Biblioteca inteligente</h1>
+      <label>
+        <Search size={16} /><input
+          type="search"
+          aria-label="Buscar en catálogo"
+          placeholder={active || tab === "batch"
+            ? "Filtrar libros…"
+            : "Filtrar grupos…"}
+          bind:value={search}
+        />
+      </label>
+    </div>
+    <div class="catalogBar">
+      <div
+        class="prefNav smartTabs"
+        role="group"
+        aria-label="Secciones de biblioteca inteligente"
+      >
+        {#each tabs as t}
+          <button aria-pressed={tab === t.id} onclick={() => navigate(t.id)}>
+            <t.icon size={16} />{t.label}
+          </button>
+        {/each}
+      </div>
+      <div class="catalogAction">
+        {#if active}
+          <button onclick={() => navigate(tab)}>
+            <ArrowLeft size={16} /> Volver
+          </button>
+        {:else if tab === "rules"}
+          <button class="solid" onclick={() => configure()}>
+            <Plus size={16} /> Crear regla
+          </button>
+        {:else if tab === "copies"}
+          <button class="solid" disabled={comparing} onclick={compare}>
+            <Copy size={16} />{comparing ? "Comparando…" : "Comparar archivos"}
+          </button>
+        {:else}
+          <b>
+            {tab === "batch"
+              ? count(rows.length)
+              : filtered.length +
+                " " +
+                (tab === "series" ? "sagas" : "autores")}
+          </b>
+        {/if}
+      </div>
+    </div>
   </div>
   {#if error && !dialog?.open}<p role="alert">{error}</p>{/if}
   {#if tab === "batch"}
@@ -362,9 +404,12 @@
         Se actualizan al importar libros, editar sus fichas o avanzar en la
         lectura.
       </p>{/if}
-    <div class="smartGrid">
+    <div class={{ smartGrid: true, collections: tab === "rules" }}>
       {#each filtered as group (group.key)}
         <button class="smartCard" onclick={() => navigate(tab, group.key)}>
+          {#if tab === "rules"}
+            {@render badge(badges.get(group.name) || ListChecks)}
+          {/if}
           <span class="stack">
             {#if tab === "authors"}
               <span class="monogram">
@@ -382,9 +427,9 @@
           </span>
           <span class="groupName">{group.name}</span>
           <small>{group.hint}</small>
-          <b>{count(group.items.length)}</b>
+          <b>{count(group.items.length)}<ArrowUpRight size={16} /></b>
         </button>
-      {:else}<p>
+      {:else}<p class="catalogEmpty">
           {search
             ? "Sin resultados."
             : tab === "copies"
@@ -396,7 +441,12 @@
     </div>
   {/if}
 </div>
-<dialog class="smartDialog folioForm" aria-labelledby="ruleHeading" bind:this={dialog} onclose={() => (error = "")}>
+<dialog
+  class="smartDialog folioForm"
+  aria-labelledby="ruleHeading"
+  bind:this={dialog}
+  onclose={() => (error = "")}
+>
   <form
     onsubmit={(e) => {
       e.preventDefault();
@@ -406,10 +456,19 @@
     <header class="formHead">
       <ListChecks size={21} />
       <h2 id="ruleHeading">{previous ? "Editar regla" : "Crear regla"}</h2>
-      <button type="button" aria-label="Cerrar regla" onclick={() => dialog.close()}><X size={18}/></button>
+      <button
+        type="button"
+        aria-label="Cerrar regla"
+        onclick={() => dialog.close()}
+      >
+        <X size={18} />
+      </button>
     </header>
     <section class="formBody">
-      <p class="ruleHelp">La colección se actualiza con los libros que cumplen todas las condiciones.</p>
+      <p class="ruleHelp">
+        La colección se actualiza con los libros que cumplen todas las
+        condiciones.
+      </p>
       <label>
         Nombre de la colección<input
           required
@@ -419,44 +478,48 @@
         />
       </label>
       <section class="ruleGrid">
-      <label>
-        Formato<select bind:value={draft.kind}>
-          <option value="">Todos</option><option value="epub">EPUB</option><option
-            value="pdf"
-          >
-            PDF
-          </option>
-        </select>
-      </label>
-      <label>
-        Estado o actividad<select bind:value={draft.state}>
-          <option value="">
-            Cualquiera
-          </option>{#each Object.entries(states) as [id, name]}<option value={id}>
-              {name}
-            </option>{/each}
-        </select>
-      </label>
-      <label>
-        Campo<select bind:value={draft.field}>
-          <option value="title">Título</option>{#each fieldKeys as k}<option
-              value={k}
-            >
-              {fields[k]}
-            </option>{/each}<option value="collection">Colección manual</option>
-        </select>
-      </label>
-      <label>
-        Contiene<input
-          maxlength="120"
-          bind:value={draft.term}
-          placeholder="Texto opcional"
-        />
-      </label>
+        <label>
+          Formato<select bind:value={draft.kind}>
+            <option value="">Todos</option><option value="epub">
+              EPUB
+            </option><option value="pdf"> PDF </option>
+          </select>
+        </label>
+        <label>
+          Estado o actividad<select bind:value={draft.state}>
+            <option value="">
+              Cualquiera
+            </option>{#each Object.entries(states) as [id, name]}<option
+                value={id}
+              >
+                {name}
+              </option>{/each}
+          </select>
+        </label>
+        <label>
+          Campo<select bind:value={draft.field}>
+            <option value="title">Título</option>{#each fieldKeys as k}<option
+                value={k}
+              >
+                {fields[k]}
+              </option>{/each}<option value="collection">
+              Colección manual
+            </option>
+          </select>
+        </label>
+        <label>
+          Contiene<input
+            maxlength="120"
+            bind:value={draft.term}
+            placeholder="Texto opcional"
+          />
+        </label>
       </section>
       <span class="ruleCount" role="status">
-        <Library size={17}/>
-        {previewCount === null ? "Elige al menos una condición" : count(previewCount) + " en esta colección"}
+        <Library size={17} />
+        {previewCount === null
+          ? "Elige al menos una condición"
+          : count(previewCount) + " en esta colección"}
       </span>
       {#if error}<p role="alert">{error}</p>{/if}
     </section>

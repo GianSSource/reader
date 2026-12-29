@@ -9,6 +9,7 @@ import "./fields.css";
 import "./forms.css";
 import "./preferences.css";
 import "./readingData.css";
+import "./discovery.css";
 import {startUpdates} from "./updates";
 startUpdates();
 mount(App, { target: document.getElementById("app")! });
