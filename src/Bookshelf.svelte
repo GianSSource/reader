@@ -95,6 +95,7 @@
     covers,
     pending,
     dark,
+    theme,
     setTheme,
     run,
     refresh,
@@ -110,6 +111,7 @@
     covers: { done: number; total: number };
     pending: number;
     dark: boolean;
+    theme: string;
     setTheme: (theme: string) => void;
     run: (fn: () => Promise<void>) => Promise<void>;
     refresh: () => Promise<void>;
@@ -684,6 +686,8 @@
     {#key mode}<Dashboard
         history={mode === "history"}
         profile={mode === "profile"}
+        openProfile={() => switchTo("profile")}
+        {theme}
         {setTheme}
         openBook={(id) => {
           const b = books.find((item) => item.id === id);

@@ -24,7 +24,7 @@
   <div class="about">
     <img src="/folio.svg" alt="" />
     <div>
-      <h3>Folio <small>v{version}</small></h3>
+      <h3>Folio <small> v{version}</small></h3>
       <button onclick={() => window.dispatchEvent(new Event("folio-welcome"))}>
         Ver bienvenida <ArrowUpRight size={14} />
       </button>
@@ -94,6 +94,7 @@
   .about small {
     font: 12px "Segoe UI";
     letter-spacing: 0;
+    margin-left: 5px;
   }
   .releases button,
   .releases label {

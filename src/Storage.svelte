@@ -33,20 +33,17 @@
 </script>
 
 <div class="box6 disk">
-  <h3><HardDrive />Biblioteca y almacenamiento</h3>
+  <h3><HardDrive />Almacenamiento</h3>
   <div class="summary">
     <strong>{size(Object.values($copies).reduce((n, v) => n + v, 0))}</strong> · {Object.keys(
       $copies,
     ).length} libros sin conexión
   </div>
   <p>
-    Guarda libros desde Editar ficha. Las copias pertenecen a este perfil y se
-    leen antes que el original.
+    Guarda copias desde Editar ficha. Folio las abre antes que el original.
   </p>
   <p>
-    La revisión busca contenido idéntico, comprueba rutas y actualiza los libros
-    reubicados en carpetas supervisadas. La primera revisión puede tardar en el
-    NAS.
+    La revisión detecta duplicados y localiza archivos movidos. Puede tardar en el NAS.
   </p>
   <button class="primary" disabled={$working} onclick={() => audit()}>
     {running ? "Revisando archivos…" : "Revisar biblioteca"}

@@ -1,0 +1,366 @@
+main .shelf:has(.preferences) {
+  padding-block: 0 15px;
+  scroll-padding-block-start: 125px;
+  scrollbar-gutter: stable;
+}
+.preferences {
+  max-width: 1160px;
+  margin: 0 auto;
+  --surface: color-mix(in srgb, var(--panel) 56%, var(--bg));
+  --hair: color-mix(in srgb, var(--ink) 13%, transparent);
+  --tint: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.prefHead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 23px 0;
+  background: var(--bg);
+}
+main .shelf .prefHead h1 {
+  font:
+    400 clamp(30px, 3.1vw, 43px)/1.15 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.prefNav {
+  display: flex;
+  padding: 4px;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+}
+.prefNav button {
+  position: relative;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 15px;
+}
+.prefNav button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 2px 5px #061e221a;
+}
+.prefNav i {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background: #d89453;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+main .preferences .prefs6.settings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+main .shelf .preferences .settings .box6 {
+  grid-column: auto;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  box-shadow:
+    inset 0 1px #ffffff0a,
+    0 5px 18px #112a2810;
+  padding: clamp(17px, 2cqi, 25px);
+  border-radius: 20px;
+}
+main .shelf .preferences .settings :is(.themeCard, .ocrCard) {
+  grid-column: 1/-1;
+}
+.preferences .box6 h3 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin: 0 0 15px;
+}
+.preferences .box6 h3 svg {
+  color: var(--accent);
+  background: var(--tint);
+}
+.preferences .box6 p {
+  margin: 9px 0 15px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.preferences .box6 :is(label, button) {
+  font-size: 13px;
+  font-weight: 500;
+}
+.preferences .box6 label {
+  padding: 0;
+}
+.preferences .box6 select {
+  font-size: 14px;
+}
+.preferences .settings .box6 button:not(.primary) {
+  background: var(--bg);
+  border: 1px solid var(--hair);
+}
+.preferences .settings .box6:not(.themeCard) button:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.themeStrip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(8px, 1.5cqi, 18px);
+}
+main .preferences .themeCard .themeStrip button:not(.primary),
+main .preferences .themeCard .themeStrip button:not(.primary):hover {
+  display: grid;
+  text-align: center;
+  grid-template-columns: 1fr;
+  gap: 9px;
+  padding: 0 0 2px;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  box-shadow: none;
+}
+.pageSample {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  padding-left: 14%;
+  height: clamp(80px, 9cqi, 108px);
+  font: 32px/1 Georgia;
+  letter-spacing: -0.06em;
+  border-radius: 12px;
+  border: 1px solid #88888842;
+  box-shadow:
+    inset 5px 0 #8181810e,
+    0 2px 4px #101d2210;
+}
+.pageSample i {
+  width: 69%;
+  height: 9px;
+  margin-top: 10px;
+  border-block: 2px solid;
+  opacity: 0.26;
+}
+.themeStrip button[aria-pressed="true"] .pageSample {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.themeStrip button[aria-pressed="true"] .pageSample::after {
+  content: "";
+  position: absolute;
+  right: 14%;
+  top: 0;
+  width: 14px;
+  height: 27px;
+  background: #d99455;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+.themeStrip button:hover .pageSample {
+  border-color: var(--accent);
+}
+main .preferences .themeStrip button[aria-pressed="true"] {
+  font-weight: 650;
+}
+.preferences .customCard,
+.preferences .voiceCard {
+  display: flex;
+  flex-direction: column;
+}
+.preferences .customCard > button,
+.preferences .voiceCard > button {
+  margin-top: auto;
+  align-self: start;
+}
+.preferences .voiceCard label {
+  margin-bottom: 18px;
+}
+.preferences .voiceCard input[type="range"] {
+  margin: 8px 0;
+}
+.preferences .swatches {
+  gap: 10px;
+}
+.preferences .swatches label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  padding: 6px 8px 6px 11px;
+}
+.preferences .swatches input[type="color"] {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.swatches input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.swatches input::-webkit-color-swatch {
+  border: 1px solid #80808065;
+  border-radius: 7px;
+}
+main .preferences .customCard .sample {
+  font:
+    23px/1.3 Georgia,
+    serif;
+  opacity: 1;
+  padding: 14px;
+  margin: 16px 0;
+  border: 6px solid;
+  border-radius: 12px;
+}
+.customCard .sample small {
+  display: block;
+  font: 10px "Segoe UI";
+  letter-spacing: 0.2em;
+  margin-bottom: 5px;
+}
+.preferences .ocrCard {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  align-items: center;
+}
+.preferences .ocrCard :is(h3, p) {
+  margin: 0;
+}
+.preferences .ocrCard p {
+  margin-top: 6px;
+}
+.preferences .ocrCard label {
+  width: 32%;
+}
+.preferences .libraryStack {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.preferences .libraryPrefs {
+  align-items: start;
+}
+.preferences .storage fieldset h3 {
+  border: 0;
+  padding: 0;
+}
+.syncBadge {
+  display: inline-flex;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 18px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.preferences .storage fieldset > div,
+.preferences .folders fieldset > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.preferences .libraryPrefs fieldset button {
+  margin: 3px 0;
+}
+.preferences .storage fieldset > div button {
+  flex-shrink: 0;
+}
+.preferences .storage p:empty {
+  display: none;
+}
+.preferences .releases {
+  border-radius: 20px;
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--hair);
+  background: var(--surface);
+  gap: 0;
+  grid-template-columns: minmax(230px, 36%) 1fr;
+}
+.preferences .releases .about {
+  background:
+    linear-gradient(90deg, #0b3336 10%, #0b3336cb 58%, #0b33363d),
+    url("/horizonte.svg") center 58% / cover;
+  padding: 36px 26px;
+  color: #fff7e6;
+}
+.preferences .releases .details {
+  padding: 30px;
+}
+@container (max-width: 805px) {
+  .prefHead {
+    align-items: stretch;
+    flex-direction: column;
+    padding-block: 14px;
+    gap: 10px;
+  }
+  .prefNav button {
+    flex: 1;
+    padding: 9px 5px;
+  }
+  main .shelf .preferences .settings .box6 {
+    grid-column: 1/-1;
+  }
+  .preferences .libraryStack {
+    grid-column: 1/-1;
+  }
+  .themeStrip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .pageSample {
+    height: 65px;
+    font-size: 26px;
+  }
+  .pageSample i {
+    margin-top: 5px;
+  }
+  .preferences .releases {
+    grid-template-columns: 1fr;
+  }
+  .preferences .releases .about,
+  .preferences .releases .details {
+    padding: 20px;
+  }
+}
+
+.prefKeys {
+  margin: 0;
+  font-size: 13px;
+}
+.prefKeys div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+}
+.prefKeys div + div {
+  border-top: 1px solid var(--hair);
+}
+.prefKeys dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.prefKeys kbd {
+  font: 12px "Segoe UI";
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  box-shadow: 0 1px var(--hair);
+}

@@ -748,6 +748,8 @@ try {
   await page.locator(".read6").click();
   await page.getByText(/2 min 8 s/).waitFor();
   await btn("Configuración");
+  await bentoTest("lectura");
+  await btn("Biblioteca y NAS");
   await page.getByText("Carpetas supervisadas", { exact: true }).waitFor();
   await bentoTest("preferencias");
   await btn("Revisar biblioteca");
@@ -787,9 +789,8 @@ try {
   await page.waitForFunction(
     () => document.querySelector("main").dataset.theme === "custom",
   );
-  await page
-    .locator('select:has(option[value="custom"])')
-    .selectOption("light");
+  await btn("Claro");
+  await page.waitForFunction(()=>document.querySelector("main").dataset.theme==="light");
   console.log("OK configuración de perfiles y tema personalizado");
 
   await btn("Probar voz");

@@ -7,7 +7,7 @@
     ArchiveRestore,
     FolderOpen,
     RefreshCw,
-    SwatchBook,
+    Plus,
   } from "lucide-svelte";
   import {
     config,
@@ -17,10 +17,9 @@
     message,
     review,
     reload,
-    colors,
   } from "./workspace";
   import { invoke } from "@tauri-apps/api/core";
-  let { apply, profile }: { apply: () => void; profile: boolean } = $props();
+  let { profile }: { profile: boolean } = $props();
   let restoring = $state(false),
     target = $state("");
   let initials = $derived(
@@ -36,7 +35,8 @@
   );
   let name = $state(""),
     pending = $state(false),
-    error = $state("");
+    error = $state(""),
+    failedAction = $state("");
   async function action(mode: string, label: string) {
     pending = true;
     error = "";
@@ -49,6 +49,7 @@
         void review();
       } else await invoke("choose_profile", { name: label.trim(), mode });
     } catch (e) {
+      failedAction = mode;
       error = String(e);
     } finally {
       pending = false;
@@ -135,18 +136,36 @@
     </fieldset>
     {#if error}<p role="alert">{error}</p>{/if}
   </div>
-{:else}<div class="box6 storage">
-    <h3><FolderOpen />Carpetas supervisadas</h3>
-    <p>
-      Folio busca libros nuevos en las subcarpetas cada minuto mientras estás en
-      la biblioteca. Conserva los libros desconectados.
-    </p>
+{:else}
+  <div class="libraryStack">
+    <div class="box6 folders">
+      <h3><FolderOpen />Carpetas supervisadas</h3>
+      <p>
+        Mientras estás en la biblioteca, Folio busca libros nuevos cada minuto,
+        incluidas las subcarpetas. Los libros sin conexión se conservan.
+      </p>
+      <fieldset disabled={pending || $working}>
+        {#each $config.folders as path}<div>
+            {path} <button onclick={() => action("watch", path)}>Quitar</button>
+          </div>{/each}
+        <button onclick={() => action("watch", "")}>
+          <Plus size={15} />Añadir carpeta
+        </button>
+      </fieldset>
+      {#if error && failedAction === "watch"}<p role="alert">{error}</p>{/if}
+    </div>
+    <Storage />
+  </div>
+  <div class="box6 storage">
     <fieldset disabled={pending || $working}>
-      {#each $config.folders as path}<div>
-          {path} <button onclick={() => action("watch", path)}>Quitar</button>
-        </div>{/each}
-      <button onclick={() => action("watch", "")}>Añadir carpeta</button>
-      <h3><RefreshCw />Sincronización multidispositivo</h3>
+      <h3><RefreshCw />Sincronización</h3>
+      <span class="syncBadge">
+        {$config.sync
+          ? $expanded
+            ? "Progreso y perfil"
+            : "Solo progreso"
+          : "Sin configurar"}
+      </span>
       <p>
         Usa el mismo perfil y carpeta compartida en ambos equipos. Se comparte
         la página o capítulo más reciente. Los libros se importan en cada
@@ -186,26 +205,10 @@
           Actualizar ahora
         </button>{/if}
     </fieldset>
+    {#if error && failedAction === "sync"}<p role="alert">{error}</p>{/if}
     <p role="status">{$working ? "Revisando biblioteca…" : $message}</p>
   </div>
-  <div class="box6">
-    <h3><SwatchBook />Tema personalizado</h3>
-    <div class="swatches">
-      <label>Fondo<input type="color" bind:value={$colors.bg} /></label>
-      <label>Texto<input type="color" bind:value={$colors.ink} /></label>
-      <label>Paneles<input type="color" bind:value={$colors.panel} /></label>
-    </div>
-    <p
-      class="sample"
-      style:background={$colors.bg}
-      style:color={$colors.ink}
-      style:border-color={$colors.panel}
-    >
-      Capítulo I · El comienzo
-    </p>
-    <button onclick={apply}>Usar tema personalizado</button>
-  </div>{/if}
-{#if !profile}<Storage />{/if}
+{/if}
 
 <style>
   fieldset {
@@ -226,35 +229,24 @@
     overflow-wrap: anywhere;
     min-width: 0;
   }
-  .sample {
-    padding: 18px;
-    border: 8px solid;
-    font: 18px Georgia;
-  }
-  input[type="color"] {
-    width: 65px;
-    height: 32px;
-    padding: 2px;
-    cursor: pointer;
-  }
   .storage fieldset label.fullSync {
-    display:flex;
-    align-items:center;
-    gap:12px;
-    font-weight:600;
-    cursor:pointer;
-    background:var(--line);
-    padding:13px;
-    border-radius:12px;
-    margin:14px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--line);
+    padding: 13px;
+    border-radius: 12px;
+    margin: 14px 0;
   }
-  .storage fieldset label.fullSync input[type=checkbox] {
-    appearance:auto;
-    margin:0;
-    width:17px;
-    height:17px;
-    padding:0;
-    flex:none;
-    accent-color:var(--accent);
+  .storage fieldset label.fullSync input[type="checkbox"] {
+    appearance: auto;
+    margin: 0;
+    width: 17px;
+    height: 17px;
+    padding: 0;
+    flex: none;
+    accent-color: var(--accent);
   }
 </style>

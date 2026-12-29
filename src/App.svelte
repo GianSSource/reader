@@ -1897,6 +1897,7 @@
       {covers}
       {pending}
       {dark}
+      {theme}
       {setTheme}
       {run}
       {refresh}

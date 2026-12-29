@@ -2,6 +2,8 @@
   import { rangeFill } from "./slider";
   import { watchLoading } from "./loading.svelte";
   import { invoke } from "@tauri-apps/api/core";
+  import { colors } from "./workspace";
+  import { release } from "./updates";
   import Updates from "./Updates.svelte";
   import Workspace from "./Workspace.svelte";
   import { onMount } from "svelte";
@@ -13,19 +15,30 @@
     BookOpen,
     Volume2,
     Palette,
+    SwatchBook,
+    BookMarked,
+    FolderSync,
+    Info,
+    Play,
+    ScanText,
+    Keyboard,
   } from "lucide-svelte";
   type Row = [number, string, number];
   let {
     history,
     profile,
     openBook,
+    openProfile,
     name,
+    theme,
     setTheme,
   }: {
     history: boolean;
     profile: boolean;
+    openProfile: () => void;
     openBook: (id: number) => void;
     name: (id: number) => string;
+    theme: string;
     setTheme: (s: string) => void;
   } = $props();
   let rows = $state<Row[]>([]),
@@ -34,8 +47,21 @@
     saving = $state(false);
   let voice = $state(Number(localStorage.voiceIndex ?? -1)),
     rate = $state(Number(localStorage.rate || 0)),
-    lang = $state(localStorage.ocrLang || "spa"),
-    theme = $state(localStorage.theme || "light");
+    lang = $state(localStorage.ocrLang || "spa");
+  const sections = [
+    { label: "Lectura", icon: BookMarked },
+    { label: "Biblioteca y NAS", icon: FolderSync },
+    { label: "Aplicación", icon: Info },
+  ];
+  let section = $state(0);
+  const themes = $derived([
+    ["light", "Claro", "#faf8f2", "#153b38"],
+    ["paper", "Papel", "#f6f2e6", "#35332b"],
+    ["sepia", "Sepia", "#f4e5c9", "#523c29"],
+    ["dark", "Oscuro", "#101e20", "#f3f1e6"],
+    ["amoled", "AMOLED", "#000", "#dedede"],
+    ["custom", "Personalizado", $colors.bg, $colors.ink],
+  ]);
   const now = new Date();
   let month = $state(new Date(now.getFullYear(), now.getMonth(), 1)),
     day = $state("");
@@ -156,92 +182,174 @@
       {:else}<p>Aún no hay actividad en este período.</p>{/each}
     </div>
   </div>
+{:else if profile}
+  <h1>Mi perfil</h1>
+  <div class="prefs6 account">
+    <Workspace {profile} />
+    <div class="box6">
+      <h3><Archive /> Copia de seguridad</h3>
+      <p>
+        Guarda la biblioteca, las fichas, el progreso, las anotaciones y el
+        historial en una base SQLite. Los archivos originales y las preferencias
+        del dispositivo quedan fuera de la copia.
+      </p>
+      <button class="primary" disabled={saving} onclick={backup}>
+        {saving ? "Verificando…" : "Crear copia de seguridad"}
+      </button>
+    </div>
+  </div>
 {:else}
-  <h1>{profile ? "Mi perfil" : "Configuración"}</h1>
-  {#if !profile}<Updates/>{/if}
-  <div class={{ prefs6: true, account: profile, settings: !profile }}>
-    <Workspace
-      {profile}
-      apply={() => {
-        theme = "custom";
-        setTheme(theme);
-      }}
-    />
-    {#if !profile}<div class="box6">
-        <h3><Palette /> Apariencia y texto</h3>
-        <label>
-          Tema<select
-            bind:value={theme}
-            onchange={(e) => setTheme(e.currentTarget.value)}
+  <div class="preferences">
+    <div class="prefHead">
+      <h1>Configuración</h1>
+      <div class="prefNav" role="group" aria-label="Secciones de configuración">
+        {#each sections as item, i}
+          <button
+            aria-pressed={section === i}
+            onclick={(e) => {
+              section = i;
+              e.currentTarget.closest(".shelf")?.scrollTo(0, 0);
+            }}
           >
-            <option value="light">Claro</option><option value="paper">
-              Papel
-            </option><option value="sepia">Sepia</option><option value="dark">
-              Oscuro
-            </option><option value="amoled">AMOLED</option><option
-              value="custom"
+            <item.icon size={16} />{item.label}
+            {#if i === 2 && $release?.available}<i
+                title="Actualización disponible"
+              ></i>{/if}
+          </button>
+        {/each}
+      </div>
+    </div>
+    <div hidden={section !== 0}>
+      <div class="prefs6 settings readingPrefs">
+        <section class="box6 themeCard">
+          <h3><Palette />Apariencia</h3>
+          <div class="themeStrip" role="group" aria-label="Tema">
+            {#each themes as [id, label, bg, ink]}
+              <button aria-pressed={theme === id} onclick={() => setTheme(id)}>
+                <span
+                  class="pageSample"
+                  aria-hidden="true"
+                  style:background={bg}
+                  style:color={ink}
+                >
+                  Aa<i></i>
+                </span>
+                {label}
+              </button>
+            {/each}
+          </div>
+        </section>
+        <section class="box6 customCard">
+          <h3><SwatchBook />Tema personalizado</h3>
+          <div class="swatches">
+            <label>Fondo<input type="color" bind:value={$colors.bg} /></label>
+            <label>Texto<input type="color" bind:value={$colors.ink} /></label>
+            <label>
+              Paneles<input type="color" bind:value={$colors.panel} />
+            </label>
+          </div>
+          <p
+            class="sample"
+            style:background={$colors.bg}
+            style:color={$colors.ink}
+            style:border-color={$colors.panel}
+          >
+            <small>CAPÍTULO I</small>El comienzo
+          </p>
+          <button onclick={() => setTheme("custom")}>
+            Usar tema personalizado
+          </button>
+        </section>
+        <section class="box6 voiceCard">
+          <h3><Volume2 /> Lectura en voz alta</h3>
+          <label>
+            Voz de Windows<select
+              bind:value={voice}
+              onchange={(e) =>
+                (localStorage.voiceIndex = String(
+                  e.currentTarget.selectedIndex - 1,
+                ))}
             >
-              Personalizado
-            </option>
-          </select>
-        </label>
-        <label>
-          Idioma del OCR<select
-            bind:value={lang}
-            onchange={(e) => (localStorage.ocrLang = e.currentTarget.value)}
+              <option value={-1}>
+                Predeterminada
+              </option>{#each voices as v, i}<option value={i}>
+                  {v}
+                </option>{/each}
+            </select>
+          </label>
+          <label>
+            Velocidad · {rate}<input
+              type="range"
+              {@attach rangeFill(rate)}
+              min="-6"
+              max="6"
+              bind:value={rate}
+              oninput={(e) => (localStorage.rate = e.currentTarget.value)}
+            />
+          </label>
+          <button
+            onclick={() =>
+              speech(
+                "speak",
+                "Bienvenido a Folio. Elige tu próxima lectura.",
+              ).catch((e) => (status = String(e)))}
           >
-            <option value="spa">Español</option><option value="eng">
-              Inglés
-            </option>
-          </select>
-        </label>
+            <Play size={14} />Probar voz
+          </button>
+        </section>
+        <section class="box6 ocrCard">
+          <div>
+            <h3><ScanText />Reconocimiento de texto</h3>
+            <p>Idioma para detectar texto en páginas escaneadas.</p>
+          </div>
+          <label>
+            Idioma del OCR<select
+              bind:value={lang}
+              onchange={(e) => (localStorage.ocrLang = e.currentTarget.value)}
+            >
+              <option value="spa">Español</option><option value="eng">
+                Inglés
+              </option>
+            </select>
+          </label>
+        </section>
       </div>
-      <div class="box6">
-        <h3><Volume2 /> Lectura en voz alta</h3>
-        <label>
-          Voz de Windows<select
-            bind:value={voice}
-            onchange={(e) =>
-              (localStorage.voiceIndex = String(
-                e.currentTarget.selectedIndex - 1,
-              ))}
-          >
-            <option value={-1}>
-              Predeterminada
-            </option>{#each voices as v, i}<option value={i}>{v}</option>{/each}
-          </select>
-        </label>
-        <label>
-          Velocidad · {rate}<input
-            type="range"
-            {@attach rangeFill(rate)}
-            min="-6"
-            max="6"
-            bind:value={rate}
-            oninput={(e) => (localStorage.rate = e.currentTarget.value)}
-          />
-        </label>
-        <button
-          onclick={() =>
-            speech(
-              "speak",
-              "Bienvenido a Folio. Elige tu próxima lectura.",
-            ).catch((e) => (status = String(e)))}
-        >
-          Probar voz
-        </button>
+    </div>
+    <div hidden={section !== 1}>
+      <div class="prefs6 settings libraryPrefs"><Workspace {profile} /></div>
+    </div>
+    <div hidden={section !== 2}>
+      <Updates />
+      <div class="prefs6 settings">
+        <section class="box6">
+          <h3><Archive />Perfiles y copias</h3>
+          <p>
+            Desde Mi perfil puedes cambiar de biblioteca, crear una copia de
+            seguridad o restaurarla en un perfil nuevo.
+          </p>
+          <button onclick={openProfile}>
+            Ir a Mi perfil <ChevronRight size={15} />
+          </button>
+        </section>
+        <section class="box6">
+          <h3><Keyboard />Atajos de biblioteca</h3>
+          <dl class="prefKeys">
+            <div>
+              <dt>Buscar libros</dt>
+              <dd><kbd>Ctrl</kbd> + <kbd>K</kbd></dd>
+            </div>
+            <div>
+              <dt>Alternar entre barra lateral y contenido</dt>
+              <dd><kbd>F6</kbd></dd>
+            </div>
+            <div>
+              <dt>Limpiar búsqueda</dt>
+              <dd><kbd>Esc</kbd></dd>
+            </div>
+          </dl>
+        </section>
       </div>
-    {:else}<div class="box6">
-        <h3><Archive /> Copia de seguridad</h3>
-        <p>
-          Guarda la biblioteca, las fichas, el progreso, las anotaciones y el
-          historial en una base SQLite. Los archivos originales y las
-          preferencias del dispositivo quedan fuera de la copia.
-        </p>
-        <button class="primary" disabled={saving} onclick={backup}>
-          {saving ? "Verificando…" : "Crear copia de seguridad"}
-        </button>
-      </div>{/if}
+    </div>
   </div>
 {/if}
 {#if status}<p role="status" style="overflow-wrap:anywhere">{status}</p>{/if}

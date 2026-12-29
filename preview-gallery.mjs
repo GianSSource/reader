@@ -470,6 +470,19 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await page.locator(".cinema").waitFor();
   console.log("OK vistas y persistencia");
   await hit("Configuración");
+  const prefPanel = page.locator(".preferences");
+  for(const width of [760,1160]){
+    await page.setViewportSize({width,height:width===760?540:780});
+    await page.waitForTimeout(350);
+    assert(await prefPanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.screenshot({path:"docs/v1.0.0/lectura-oscura-"+width+".png"});
+  }
+  await hit("Claro");
+  assert.equal(await page.locator('.themeStrip button[aria-pressed="true"]').innerText().then(s=>s.trim().endsWith("Claro")),true);
+  await page.mouse.move(5, 5);
+  await page.screenshot({path:"docs/v1.0.0/lectura-clara.png"});
+  await hit("Oscuro");
+  await hit("Aplicación");
   await hit("Ver bienvenida");
   await welcome.waitFor();
   await page.keyboard.press("Escape");
@@ -488,8 +501,21 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   assert.equal(await page.evaluate(()=>window.checks),2);
   await page.screenshot({path:"docs/v1.0.0/actualizaciones.png"});
   console.log("OK consulta voluntaria, error de red, aviso de actualización y enlaces");
+  await hit("Ir a Mi perfil");
+  await page.getByRole("heading",{name:"Mi perfil",exact:true}).waitFor();
+  await hit("Configuración");
+  await hit("Biblioteca y NAS");
   const sync = page.getByRole("checkbox",{name:"Sincronizar también mi perfil"});
   await sync.waitFor();
+  await page.setViewportSize({width:760,height:540});
+  await page.waitForTimeout(350);
+  const sticky = page.locator(".prefHead");
+  const headerY = (await sticky.boundingBox()).y;
+  await sync.scrollIntoViewIfNeeded();
+  assert.equal((await sticky.boundingBox()).y,headerY);
+  assert(await prefPanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await page.setViewportSize({width:1160,height:780});
+  await page.waitForTimeout(350);
   assert.equal(await sync.isChecked(),false);
   assert.equal(await page.evaluate(()=>window.shared),undefined);
   await sync.check();
