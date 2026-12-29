@@ -138,6 +138,12 @@ main .rail .rail-create button {
 }
 main .rail .rail-bottom {
   margin-top: auto;
+  padding-inline: 10px;
+  align-items: center;
+}
+main .rail.compact .rail-bottom {
+  padding-inline: 0;
+  justify-content: center;
 }
 main .rail .rail-gear {
   background: none;

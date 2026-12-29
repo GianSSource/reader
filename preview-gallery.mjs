@@ -517,12 +517,19 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   assert(searchBox.x+searchBox.width < filtersBox.x && Math.abs(searchBox.y+searchBox.height/2-filtersBox.y-filtersBox.height/2)<1);
   await page.screenshot({path:"docs/v1.0.0/busqueda.png",clip:{x:0,y:0,width:400,height:170}});
   await page.keyboard.press("Escape");
+  const settingsButton = page.locator(".rail-bottom");
+  const gear = settingsButton.locator("svg");
+  const center = ({x,y,width,height}) => [x + width/2, y + height/2];
+  assert.deepEqual(center(await gear.boundingBox()), center(await settingsButton.boundingBox()));
   await page.getByRole("button", {name: "Expandir barra lateral"}).click();
   await page.waitForTimeout(350);
   assert(await page.locator(".sideSearch").evaluate(el=>{
     const centers = [...el.children].map(child=>{const r=child.getBoundingClientRect();return r.y+r.height/2;});
     return Math.max(...centers)-Math.min(...centers)<1 && el.scrollWidth<=el.clientWidth;
   }));
+  const [gearX, gearY] = center(await gear.boundingBox());
+  assert.equal(gearX, center(await page.locator(".rail-links button svg").first().boundingBox())[0]);
+  assert.equal(gearY, center(await settingsButton.boundingBox())[1]);
   await testScroll("lista oscura con barra expandida");
   await selectView("Estantería");
   await page.reload();
