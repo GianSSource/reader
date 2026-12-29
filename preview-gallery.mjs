@@ -132,6 +132,9 @@ try {
   const hit=name=>page.getByRole("button",{name,exact:true}).click();
   const welcome=page.locator("dialog.welcome[open]");
   await welcome.waitFor();
+  const logo = welcome.locator(".identity img");
+  await logo.evaluate(img => img.decode());
+  assert.equal(await logo.getAttribute("src"), "/yachay.png");
   for (const [width,height] of [[760,540],[1160,780]]){
     await page.setViewportSize({width,height});
     await page.waitForTimeout(250);

@@ -22,7 +22,7 @@
 
 <section class="releases" aria-label="Actualizaciones de Yachay">
   <div class="about">
-    <img src="/yachay.svg" alt="" />
+    <img src="/yachay.png" alt="" />
     <div>
       <h3>Yachay <small> v{version}</small></h3>
       <button onclick={() => window.dispatchEvent(new Event("folio-welcome"))}>

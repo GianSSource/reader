@@ -39,7 +39,7 @@
       <button class="dismiss" aria-label="Cerrar bienvenida" onclick={dismiss}>
         <X size={18} />
       </button>
-      <div class="identity"><img src="/yachay.svg" alt="" />Yachay</div>
+      <div class="identity"><img src="/yachay.png" alt="" />Yachay</div>
       <div>
         <p class="edition">EDICIÓN {version}</p>
         <h2 id="intro-heading">Tu biblioteca,<br /><em>a tu ritmo.</em></h2>

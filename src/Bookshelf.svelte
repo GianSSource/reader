@@ -529,7 +529,7 @@
     {@attach hintFor}
     onclick={() => collapse(!compact)}
   >
-    <span class="rail-logo"><img src="/yachay.svg" alt=""/></span><span class="rail-text">
+    <span class="rail-logo"><img src="/yachay.png" alt=""/></span><span class="rail-text">
       Yachay
     </span><span class="rail-fold"><ChevronLeft /></span>
   </button>

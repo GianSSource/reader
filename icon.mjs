@@ -1,11 +1,13 @@
 import { chromium } from "playwright-core";
 import { readFileSync, writeFileSync } from "node:fs";
 
-// Render the original vector mark directly at each Windows icon size.
+// Use the same Y1 artwork for the webview and every Windows icon size.
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   const page = await browser.newPage();
-  const svg = readFileSync("public/yachay.svg", "utf8");
+  const png = readFileSync("assets/yachay-y1.png").toString("base64");
+  await page.setContent(`<img src="data:image/png;base64,${png}">`);
+  await page.evaluate(() => document.images[0].decode());
   const sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
   const header = Buffer.alloc(6 + 16 * sizes.length);
   header.writeUInt16LE(1, 2);
@@ -13,20 +15,18 @@ try {
   const parts = [header];
   let offset = header.length;
   for (const [i, n] of sizes.entries()) {
-    const data = await page.evaluate(
-      async ({ svg, n }) => {
-        const image = new Image();
-        image.src =
-          "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-        await image.decode();
-        const c = document.createElement("canvas");
-        c.width = c.height = n;
-        c.getContext("2d").drawImage(image, 0, 0, n, n);
-        return c.toDataURL("image/png").split(",")[1];
-      },
-      { svg, n },
-    );
+    const data = await page.evaluate((size) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingQuality = "high";
+      ctx.roundRect(0, 0, size, size, size * 0.22);
+      ctx.clip();
+      ctx.drawImage(document.images[0], 0, 0, size, size);
+      return canvas.toDataURL("image/png").split(",")[1];
+    }, n);
     const bytes = Buffer.from(data, "base64");
+    if (n === 128) writeFileSync("public/yachay.png", bytes);
     const k = 6 + i * 16;
     header[k] = header[k + 1] = n % 256;
     header.writeUInt16LE(1, k + 4);

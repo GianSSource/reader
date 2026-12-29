@@ -6,7 +6,7 @@ Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
 
 Yachay conserva el identificador interno de Folio, las preferencias y las rutas de sincronización e índices para mantener la compatibilidad con bibliotecas existentes.
 
-El ratón del desierto de Yachay identifica la aplicación en Windows, la barra lateral y la bienvenida. La ilustración y el icono están en `public/horizonte.svg` y `public/yachay.svg`. Ejecuta `node icon.mjs` para regenerar el ICO en Windows con Edge.
+Yachay utiliza Luna dorada Y1 Editorial en Windows, la barra lateral, la bienvenida y las actualizaciones. El original está en `assets/yachay-y1.png`. Ejecuta `node icon.mjs` en Windows con Edge para regenerar `public/yachay.png` y `src-tauri/icons/icon.ico` desde la misma imagen.
 
 Al abrir Yachay por primera vez puedes ir a Inicio o importar libros o carpetas. Pulsa Escape para cerrar la bienvenida y vuelve a abrirla desde **Configuración → Ver bienvenida**.
 
