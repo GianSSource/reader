@@ -1153,10 +1153,6 @@
   .showroom > .heading.libraryHeading {
     padding-block: 10px;
   }
-  .showroom .heading h1 {
-    font: 500 clamp(18px, 2.5cqi, 20px) "Segoe UI";
-    letter-spacing: -0.4px;
-  }
   .showroom .notice {
     background: #ffffff16;
   }
@@ -1181,9 +1177,6 @@
   }
   .showroom.theater .filters option {
     background: #222;
-  }
-  .showroom.theater .heading h1 {
-    font: normal clamp(18px, 2.6cqi, 23px) Georgia;
   }
   .showroom :global(.import-wrap .plus) {
     background: #ffffffed;

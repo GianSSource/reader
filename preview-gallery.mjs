@@ -250,6 +250,10 @@ try {
   }
   async function testScroll(name) {
     const shelf = page.locator(".shelf");
+    const title = shelf.locator(".libraryHeading h1 span");
+    const size = await title.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    assert(Math.abs(size - Math.max(30, Math.min(43, page.viewportSize().width * 0.031))) < 0.01, name);
+    assert(await title.evaluate(el => el.scrollWidth <= el.clientWidth + 1), name);
     const controls = shelf.locator(".libraryHeading h1, .filters, .viewTrigger, .plus");
     const positions = () => controls.evaluateAll((items) => items.map((el) => el.getBoundingClientRect().top));
     const before = await positions();

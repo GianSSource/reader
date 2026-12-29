@@ -89,11 +89,6 @@ main .shelf > h1,
   letter-spacing: -0.04em;
   color: var(--ink);
 }
-main .shelf .libraryHeading h1 {
-  font-family: Georgia;
-  font-weight: 500;
-  letter-spacing: -0.035em;
-}
 main .shelf .libraryHeading .plus {
   color: #fff7e2;
   background: #195f55;

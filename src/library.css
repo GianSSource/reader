@@ -27,9 +27,6 @@ main .shelf .libraryHeading h1,
   gap: 5px;
 }
 main .shelf .libraryHeading h1 {
-  margin: 0;
-  font-size: clamp(20px, 2.3cqi, 30px);
-  letter-spacing: -0.5px;
   white-space: nowrap;
 }
 .libraryHeading h1 span {
@@ -44,7 +41,7 @@ main .shelf .libraryHeading h1 {
 }
 .searchDock {
   flex: none;
-  width: clamp(430px, 100cqi - 310px, 516px);
+  width: clamp(430px, 100cqi - 420px, 516px);
 }
 .searchDock .filterField {
   min-width: 0;
@@ -138,7 +135,7 @@ main
     gap: 2px;
   }
 }
-@container library (width < 740px) {
+@container library (width < 850px) {
   .searchDock {
     width: 254px;
   }
@@ -167,7 +164,7 @@ main
     font-size: 14px;
   }
 }
-@container library (width < 568px) {
+@container library (width < 620px) {
   .searchDock {
     width: 176px;
   }
@@ -182,9 +179,6 @@ main
     flex: none;
     width: 17px;
     height: 17px;
-  }
-  main .shelf .libraryHeading h1 {
-    font-size: 18px;
   }
   .libraryHeading .import-wrap {
     margin-left: 2px;
