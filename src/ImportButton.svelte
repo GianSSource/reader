@@ -129,7 +129,7 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: #623d2c;
+    background: var(--brand, #623d2c);
     color: #fff;
     box-shadow: 0 3px 8px #0c382222;
   }
@@ -142,7 +142,7 @@
     transform: rotate(45deg);
   }
   .import-wrap .plus:hover {
-    background: #78513b;
+    background: var(--brand-hover, #78513b);
   }
   .choices {
     position: absolute;
@@ -167,8 +167,8 @@
     padding: 32px 36px 26px;
     text-align: center;
     background:
-      linear-gradient(110deg, #321f18, #492d22f5 55%, #321f18b8),
-      url("/horizonte.svg") right center / 55% auto no-repeat, #321f18;
+      linear-gradient(110deg, var(--brand-base, #321f18), var(--brand-mid, #492d22f5) 55%, var(--brand-soft, #321f18b8)),
+      url("/horizonte.svg") right center / 55% auto no-repeat, var(--brand-base, #321f18);
     color: #f0f9ff;
     border-radius: 22px;
     border: 1px solid var(--line);

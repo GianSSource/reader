@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { oppositeTheme } from "./themes";
   import { bookWheel } from "./bookWheel";
   import { watchLoading } from "./loading.svelte";
   import Notebook from "./Notebook.svelte";
@@ -639,7 +640,7 @@
       title={compact ? undefined : dark ? "Tema claro" : "Tema oscuro"}
       aria-label={dark ? "Tema claro" : "Tema oscuro"}
       {@attach hintFor}
-      onclick={() => setTheme(dark ? "light" : "dark")}
+      onclick={() => setTheme(oppositeTheme(theme))}
     >
       {#if dark}<Sun />{:else}<Moon />{/if}
     </button>
@@ -1161,8 +1162,8 @@
     text-align: left;
     color: #fffaf2;
     background:
-      linear-gradient(100deg, #321f18, #492d22 52%, #38271eda 78%, #50403150),
-      url("/horizonte.svg") right center / 33% auto no-repeat, #321f18;
+      linear-gradient(100deg, var(--brand-base, #321f18), var(--brand, #492d22) 52%, var(--brand-mid, #38271eda) 78%, var(--brand-fade, #50403150)),
+      url("/horizonte.svg") right center / 33% auto no-repeat, var(--brand-base, #321f18);
     border: 1px solid #c69b6438;
     border-radius: 20px;
     box-shadow: 0 5px 18px #140f0910;
@@ -1201,7 +1202,7 @@
   .jacket {
     display: grid;
     place-items: center;
-    background: #623d2c;
+    background: var(--brand, #623d2c);
     color: #eed7ae;
     width: 84px;
     aspect-ratio: 2/3;

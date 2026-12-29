@@ -22,6 +22,32 @@ main[data-theme="dark"] {
   --accent: #e4b994;
   --line: #edd8c424;
 }
+main[data-palette] {
+  --line: color-mix(in srgb, var(--ink) 15%, transparent);
+  --brand-base: color-mix(in srgb, var(--brand) 76%, black);
+  --brand-hover: color-mix(in srgb, var(--brand) 88%, white);
+  --brand-soft: color-mix(in srgb, var(--brand) 72%, transparent);
+  --brand-fade: color-mix(in srgb, var(--brand) 36%, transparent);
+  --brand-mid: color-mix(in srgb, var(--brand) 92%, transparent);
+  --brand-glow: color-mix(in srgb, var(--shade) 48%, var(--brand));
+}
+main[data-palette] .rail .avatar {
+  background: color-mix(in srgb, var(--gold) 65%, white);
+  color: #140f09;
+}
+main[data-palette] .rail button.selected,
+main[data-palette] .shelf .libraryHeading .plus {
+  background: var(--brand);
+  color: white;
+}
+main.dark[data-palette] .rail button.selected,
+main.dark[data-palette] .shelf .libraryHeading .plus {
+  background: color-mix(in srgb, var(--gold) 65%, var(--ink));
+  color: #140f09;
+}
+main[data-palette] .shelf .libraryHeading .plus:hover {
+  box-shadow: 0 0 0 4px var(--line);
+}
 .shelf :is(h1, h2, h3) {
   text-wrap: pretty;
 }
@@ -34,7 +60,7 @@ main .shelf > h1,
 }
 main .shelf .libraryHeading .plus {
   color: #fff7e2;
-  background: #492d22;
+  background: var(--brand, #492d22);
   box-shadow: 0 3px 9px #2419151c;
 }
 main .shelf .viewTrigger {
@@ -43,7 +69,7 @@ main .shelf .viewTrigger {
   color: var(--ink);
 }
 main .shelf .libraryHeading .plus:hover {
-  background: #754e38;
+  background: var(--brand-hover, #754e38);
 }
 main .shelf :is(.grid .cover, .strip96 img) {
   box-shadow:
@@ -52,8 +78,8 @@ main .shelf :is(.grid .cover, .strip96 img) {
 }
 main .shelf .tiles96 .hero96 {
   background:
-    radial-gradient(ellipse at 14% 118%, #b47849, transparent 52%),
-    linear-gradient(125deg, #70452f, #281a14 85%);
+    radial-gradient(ellipse at 14% 118%, var(--brand-glow, #b47849), transparent 52%),
+    linear-gradient(125deg, var(--brand, #70452f), var(--brand-base, #281a14) 85%);
   border: 1px solid #c69b6438;
 }
 main
@@ -80,11 +106,11 @@ main .shelf .smartCard:hover {
   border-color: var(--accent);
 }
 main .shelf :is(.primary, .smartTabs button[aria-pressed="true"]) {
-  background: #492d22;
+  background: var(--brand, #492d22);
   color: #fffaf0;
 }
 main .shelf .primary:hover {
-  background: #78513b;
+  background: var(--brand-hover, #78513b);
 }
 main :is(.sheet96, .smartDialog, .menu96, .choices) {
   box-shadow: 0 20px 65px #24191536;

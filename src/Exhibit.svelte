@@ -400,7 +400,7 @@
     flex: 1 0 auto;
     min-height: 400px;
     overflow: hidden;
-    background: linear-gradient(142deg, #cda78a 0%, #78513b 40%, #492d22 85%);
+    background: linear-gradient(142deg, var(--brand-glow, #cda78a) 0%, var(--brand-hover, #78513b) 40%, var(--brand, #492d22) 85%);
     box-shadow: 0 18px 45px -20px #18212b7a;
   }
   .exhibit button {
@@ -909,7 +909,7 @@
 
   .exhibit {
     border-radius: 20px;
-    background: #321f18;
+    background: var(--brand-base, #321f18);
     box-shadow:
       0 24px 48px -22px #101827ab,
       inset 0 0 0 1px #ffffff29;
@@ -921,16 +921,16 @@
     z-index: -1;
     background:
       radial-gradient(ellipse at 55% 40%,color-mix(in srgb,var(--tone) 63%,#e7cb9d),transparent 59%),
-      linear-gradient(120deg,#623d2c,#241915);
+      linear-gradient(120deg,var(--brand, #623d2c),var(--brand-base, #241915));
   }
   .exhibit.cinema::before {
-    background: radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--tone) 46%,#524a36),#241915 73%,#241915);
+    background: radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--tone) 46%,#524a36),var(--brand-base, #241915) 73%,var(--brand-base, #241915));
   }
   .stage {
-    background: linear-gradient(90deg, #241915ef, #241915c2 32%,transparent 70%);
+    background: linear-gradient(90deg, var(--brand-mid, #241915ef), var(--brand-soft, #241915c2) 32%,transparent 70%);
   }
   .facts {
-    background: #241915a3;
+    background: var(--brand-soft, #241915a3);
   }
   .plate :global(svg) {background:#ffffff17;color:#ffdbab}
   .facts dd,
@@ -1001,11 +1001,11 @@
   }
   .exhibit.flow3d {
     flex-direction:column;
-    background:#241915;
+    background:var(--brand-base, #241915);
   }
   .exhibit.flow3d::before {
-    background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tone) 60%,#78513b),transparent 70%),
-      linear-gradient(155deg,#492d22,#241915 78%);
+    background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tone) 60%,var(--brand-hover, #78513b)),transparent 70%),
+      linear-gradient(155deg,var(--brand, #492d22),var(--brand-base, #241915) 78%);
   }
   .flowTrack {
     flex:1;

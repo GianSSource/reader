@@ -10,6 +10,10 @@ Yachay utiliza Luna dorada Y1 Editorial en Windows, la barra lateral, la bienven
 
 Al abrir Yachay por primera vez puedes ir a Inicio o importar libros o carpetas. Pulsa Escape para cerrar la bienvenida y vuelve a abrirla desde **Configuración → Ver bienvenida**.
 
+## Paletas de lectura
+
+En **Configuración → Lectura → Apariencia** o en **Tema** dentro del lector, elige Arrakis, Caladan, Cobre, Azafrán, Venecia o Pandora. Usa el sol o la luna de la barra lateral para alternar entre la versión clara y oscura de la misma paleta. También puedes hacerlo debajo de las muestras. La selección se conserva al reiniciar y se incluye en la sincronización opcional del perfil. Los PDF conservan sus colores originales con estas paletas.
+
 ## Actualizaciones desde GitHub
 
 En **Configuración → Buscar actualizaciones**, Yachay compara su versión con las etiquetas estables `vX.Y.Z` de las primeras 100 etiquetas de [GianSSource/yachay-reader](https://github.com/GianSSource/yachay-reader). La consulta automática al iniciar es opcional. Los resultados válidos se guardan durante 24 horas. Se consulta la API pública de GitHub sin enviar libros, rutas ni datos del perfil. Puedes revisar una versión en GitHub o descargar su código fuente en ZIP.

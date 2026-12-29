@@ -376,9 +376,9 @@
     padding: clamp(22px, 3.4cqi, 40px);
     gap: 6%;
     background:
-      linear-gradient(90deg, #321f1840, #492d22 35%, #321f18),
+      linear-gradient(90deg, var(--brand-fade, #321f1840), var(--brand, #492d22) 35%, var(--brand-base, #321f18)),
       url("/horizonte.svg") left center/36% auto no-repeat,
-      #321f18;
+      var(--brand-base, #321f18);
     color: #fff7e5;
   }
   .vinyl {
@@ -400,7 +400,7 @@
         #ffffff24,
         transparent 80%
       ),
-      repeating-radial-gradient(circle, #241915 0 2px, #38271e 3px 4px);
+      repeating-radial-gradient(circle, var(--brand-base, #241915) 0 2px, var(--brand-base, #38271e) 3px 4px);
     box-shadow:
       0 14px 24px #24191575,
       inset 0 0 0 3px #241915;
@@ -480,7 +480,7 @@
     border: 1px solid #fff4;
     padding: 9px 11px;
     color: #fffbef;
-    background: #38271e;
+    background: var(--brand-base, #38271e);
     border-radius: 11px;
     font-size: 13px;
   }
@@ -554,7 +554,7 @@
       display: none;
     }
     .deck:not(.emptyAudio) {
-      background: linear-gradient(120deg, #492d22, #321f18);
+      background: linear-gradient(120deg, var(--brand, #492d22), var(--brand-base, #321f18));
     }
     .transport button {
       padding: 8px;

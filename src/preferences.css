@@ -128,7 +128,7 @@ main .preferences .themeCard .themeStrip button:not(.primary):hover {
   align-content: center;
   justify-items: start;
   padding-left: 14%;
-  height: clamp(80px, 9cqi, 108px);
+  height: clamp(68px, 7cqi, 86px);
   font: 32px/1 Georgia;
   letter-spacing: -0.06em;
   border-radius: 12px;
@@ -155,7 +155,7 @@ main .preferences .themeCard .themeStrip button:not(.primary):hover {
   top: 0;
   width: 14px;
   height: 27px;
-  background: #d99455;
+  background: var(--sample-detail, #d99455);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
 }
 .themeStrip button:hover .pageSample {
@@ -291,7 +291,7 @@ main .preferences .customCard .sample {
 }
 .preferences .releases .about {
   background:
-    linear-gradient(90deg, #38271e 10%, #38271ecb 58%, #38271e3d),
+    linear-gradient(90deg, var(--brand-base, #38271e) 10%, var(--brand-soft, #38271ecb) 58%, var(--brand-fade, #38271e3d)),
     url("/horizonte.svg") center 58% / cover;
   padding: 36px 26px;
   color: #fff7e6;
@@ -398,7 +398,7 @@ main .preferences .customCard .sample {
 }
 .profileBanner {
   overflow: hidden;
-  background: linear-gradient(112deg, #38271e, #492d22);
+  background: linear-gradient(112deg, var(--brand-base, #38271e), var(--brand, #492d22));
   color: #fff9ec;
   border-radius: 21px;
   box-shadow: 0 5px 18px #140f0914;
@@ -409,7 +409,7 @@ main .preferences .customCard .sample {
   gap: clamp(16px, 2.5cqi, 30px);
   padding: clamp(23px, 3.7cqi, 42px);
   background:
-    linear-gradient(90deg, #38271e 0%, #492d22 44%, transparent 80%),
+    linear-gradient(90deg, var(--brand-base, #38271e) 0%, var(--brand, #492d22) 44%, transparent 80%),
     url("/horizonte.svg") right 37% / 56% auto no-repeat;
 }
 .profileIdentity > div {

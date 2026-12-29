@@ -1087,6 +1087,9 @@ try {
   await annotate("article p");
   await click("Tema");
   await page.locator(".themeGrid").waitFor();
+  await click("Arrakis");
+  await page.locator('main[data-theme="arrakis"]').waitFor();
+  assert(await page.locator("nav.readerMenu").evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1));
   if (process.env.BENTO) await page.locator("nav.readerMenu").screenshot({path:"docs/v1.0.0/temas-lector.png"});
   await click("Oscuro");
   await page.getByRole("button", {name: "Oscuro", pressed: true}).waitFor();

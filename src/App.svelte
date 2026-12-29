@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ThemePicker from "./ThemePicker.svelte";
+  import { paletteFor } from "./themes";
   import "./reader-bars.css";
   import "./stability.css";
   import {readObject} from "./recovery";
@@ -326,8 +328,7 @@
   let books = $state<Book[]>([]),
     book = $state<Book | null>(null),
     busy = $state(false),
-    error = $state(""),
-    dark = $state(["dark", "amoled"].includes(localStorage.theme));
+    error = $state("");
   let pdf = $state.raw<PDFDocumentProxy>(),
     text: ReturnType<typeof epub> | undefined,
     view = $state<HTMLElement>()!,
@@ -723,18 +724,11 @@
     status = $state(""),
     generation = 0;
   let theme = $state(localStorage.theme || "light");
-  let themes: Record<string, string> = {
-    light: "Claro",
-    paper: "Papel",
-    sepia: "Sepia",
-    dark: "Oscuro",
-    amoled: "AMOLED",
-    custom: "Personalizado",
-  };
+  const scheme = $derived(paletteFor(theme));
+  const dark = $derived(scheme?.dark ?? (theme === "dark" || theme === "amoled"));
   function setTheme(value: string) {
     theme = value;
     localStorage.theme = value;
-    dark = ["dark", "amoled"].includes(value);
   }
   function toggle(name: string) {
     panel = panel === name ? "" : name;
@@ -1292,9 +1286,14 @@
 <main
   class={{ dark, focus, immersive, controlsIdle: !!book && controlsIdle, rounded: !full && !squareFrame }}
   data-theme={theme}
-  style:--bg={theme === "custom" ? $palette.bg : null}
-  style:--ink={theme === "custom" ? $palette.ink : null}
-  style:--panel={theme === "custom" ? $palette.panel : null}
+  data-palette={scheme?.id}
+  style:--accent={scheme?.accent}
+  style:--brand={scheme && (scheme.brand ?? scheme.deep)}
+  style:--gold={scheme?.detail}
+  style:--shade={scheme?.shade ?? scheme?.detail}
+  style:--bg={theme === "custom" ? $palette.bg : scheme?.bg}
+  style:--ink={theme === "custom" ? $palette.ink : scheme?.ink}
+  style:--panel={theme === "custom" ? $palette.panel : scheme?.panel}
 >
   {#if !full}<WindowBar
       beforeClose={() => {
@@ -1586,18 +1585,7 @@
             Restablecer atajos
           </button>
         {:else if panel === "theme"}
-          <div class="themeGrid">
-          {#each Object.entries(themes) as [value, label]}
-            <button
-              aria-pressed={theme === value}
-              onclick={() => setTheme(value)}
-            >
-              <span class={"themeSample " + value} aria-hidden="true"
-                style:background={value === "custom" ? $palette.bg : undefined}
-                style:color={value === "custom" ? $palette.ink : undefined}>Aa</span>{label}
-            </button>
-          {/each}
-          </div>
+          <ThemePicker {theme} {setTheme} reader />
         {:else if panel === "search"}
           <form
             onsubmit={(e) => {

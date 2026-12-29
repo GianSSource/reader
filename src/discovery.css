@@ -50,9 +50,9 @@ main .shelf .smart .smartCard {
 }
 main .shelf .home96 .hero96 {
   background:
-    linear-gradient(90deg, #38271e52, #38271e 32%, #38271e),
+    linear-gradient(90deg, var(--brand-fade, #38271e52), var(--brand-base, #38271e) 32%, var(--brand-base, #38271e)),
     url("/horizonte.svg") left center/34% auto no-repeat,
-    #492d22;
+    var(--brand, #492d22);
   border-radius: 20px;
 }
 .home96 .hero96 {
@@ -279,9 +279,9 @@ main .shelf .smart .smartTabs button[aria-pressed="true"] {
 .smart .groupHero {
   border-radius: 20px;
   background:
-    linear-gradient(90deg, #321f18, #492d22 54%, #38271ee8 78%, #50403166),
+    linear-gradient(90deg, var(--brand-base, #321f18), var(--brand, #492d22) 54%, var(--brand-mid, #38271ee8) 78%, var(--brand-fade, #50403166)),
     url("/horizonte.svg") right center/auto 130% no-repeat,
-    #321f18;
+    var(--brand-base, #321f18);
 }
 .smart:has(.bulk) {
   padding-bottom: 0;

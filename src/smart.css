@@ -59,12 +59,12 @@
 .smart .smartTabs button[aria-pressed="true"],
 .smart .solid,
 .smartDialog .solid {
-  background: #623d2c;
+  background: var(--brand, #623d2c);
   color: white;
 }
 .smart .solid:hover,
 .smartDialog .solid:hover {
-  background: #78513b;
+  background: var(--brand-hover, #78513b);
 }
 .smartTools {
   justify-content: space-between;
@@ -130,13 +130,13 @@
   height: 116px;
   border-radius: 10px;
   color: white;
-  background: radial-gradient(ellipse at 50% 130%, #78513b, #241915);
+  background: radial-gradient(ellipse at 50% 130%, var(--brand-hover, #78513b), var(--brand-base, #241915));
 }
 .smartCard:nth-child(3n + 2) .stack {
   background: radial-gradient(ellipse at 60% 115%, #bb876d, #412d38);
 }
 .smartCard:nth-child(3n) .stack {
-  background: radial-gradient(ellipse at 60% 120%, #8c6f5d, #38271e);
+  background: radial-gradient(ellipse at 60% 120%, #8c6f5d, var(--brand-base, #38271e));
 }
 .miniBook {
   display: flex;
@@ -191,7 +191,7 @@
   gap: 18px;
   color: #faf6ee;
   border-radius: 15px;
-  background: linear-gradient(120deg, #241915, #492d22);
+  background: linear-gradient(120deg, var(--brand-base, #241915), var(--brand, #492d22));
   margin-bottom: 14px;
   overflow-wrap: anywhere;
 }

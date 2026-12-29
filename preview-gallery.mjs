@@ -102,7 +102,7 @@ try {
       cmd==="open_version"?(window.openedVersion=args,true):
       cmd==="maintain"?["Biblioteca revisada",false]:
       cmd==="speech"?[]:
-      cmd==="sync_profile"?(window.shared=args,[3,{leading:"1.9",stock:"linen",readerMargin:"56",unknown:"ignored"}]):
+      cmd==="sync_profile"?(window.shared=args,[3,{leading:"1.9",stock:"linen",readerMargin:"56",theme:"venecia-alt",unknown:"ignored"}]):
       cmd==="audio_list"?structuredClone(tracks):
       cmd==="add_audio"?(tracks.push({id:1,title:"El atlas de las mareas",position:0,duration:0}),1):
       cmd==="audio_save"?(Object.assign(tracks[0],args),true):
@@ -569,6 +569,26 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     assert(await prefPanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await page.screenshot({path:"docs/v1.0.0/lectura-oscura-"+width+".png"});
   }
+  const root = page.locator("main");
+  for (const [label, id, night] of [
+    ["Arrakis", "arrakis", true], ["Caladan", "caladan", true],
+    ["Cobre", "cobre", true], ["Azafrán", "azafran", false],
+    ["Venecia", "venecia", false], ["Pandora", "pandora", false],
+  ]) {
+    await hit(label);
+    assert.equal(await root.getAttribute("data-theme"), id);
+    assert.equal(await root.evaluate(el => el.classList.contains("dark")), night);
+    await hit(night ? "Tema claro" : "Tema oscuro");
+    assert.equal(await root.getAttribute("data-theme"), id + "-alt");
+    assert.equal(await root.evaluate(el => el.classList.contains("dark")), !night);
+    await page.locator(".paletteMode").click();
+    assert.equal(await page.evaluate(() => localStorage.theme), id);
+    await page.mouse.move(5, 5);
+    await page.screenshot({path:"docs/v1.0.0/paleta-"+id+".png", animations:"disabled"});
+  }
+  await page.reload();
+  await page.waitForSelector('main[data-theme="pandora"]');
+  await hit("Configuración");
   await hit("Claro");
   assert.equal(await page.locator('.themeStrip button[aria-pressed="true"]').innerText().then(s=>s.trim().endsWith("Claro")),true);
   await page.mouse.move(5, 5);
@@ -606,6 +626,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     await page.screenshot({path:"docs/v1.0.0/perfil-oscuro-"+width+".png"});
   }
   await hit("Configuración");
+  await hit("Caladan");
   await hit("Biblioteca y NAS");
   const sync = page.getByRole("checkbox",{name:"Sincronizar también mi perfil"});
   await sync.waitFor();
@@ -625,6 +646,8 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   const settings=await page.evaluate(()=>[window.shared.folder,localStorage.leading,localStorage.stock,localStorage.readerMargin,localStorage.unknown,Object.keys(window.shared.prefs)]);
   assert.deepEqual(settings.slice(0,5),["NAS de prueba","1.9","linen","56",undefined]);
   assert(!settings[5].includes("voiceIndex"));
+  assert.equal(await page.evaluate(() => window.shared.prefs.theme), "caladan");
+  assert.equal(await root.getAttribute("data-theme"), "venecia-alt");
   await sync.scrollIntoViewIfNeeded();
   await page.screenshot({path:"docs/v1.0.0/sync.png"});
   await sync.uncheck();

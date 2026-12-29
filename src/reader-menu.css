@@ -91,7 +91,7 @@ main > .editor button:hover:not(:disabled, .primary) {
 .readerMenu :is(.primary, .launch),
 main > .editor .primary {
   justify-content: center;
-  background: #492d22;
+  background: var(--brand, #492d22);
   color: #fffaf0;
 }
 .readerMenu small {
@@ -117,20 +117,20 @@ main > .editor .primary {
   gap: 8px;
   margin-bottom: 12px;
   background:
-    linear-gradient(110deg, #321f18, #492d22ee 72%, #38271eaf),
+    linear-gradient(110deg, var(--brand-base, #321f18), var(--brand-mid, #492d22ee) 72%, var(--brand-soft, #38271eaf)),
     url("/horizonte.svg") right center / 28% auto no-repeat,
-    #321f18;
+    var(--brand-base, #321f18);
   color: #fff7e5;
   border-radius: 14px;
 }
 .readerMenu .studio .launch:hover {
-  background: #78513b;
+  background: var(--brand-hover, #78513b);
 }
 .readerMenu .studioLink svg {
   color: #ffda9c;
 }
 .readerMenu .studioLink:hover:not(:disabled, .primary) {
-  background: #492d22;
+  background: var(--brand, #492d22);
   color: white;
 }
 .readerMenu .layoutPicker,
@@ -277,36 +277,27 @@ nav.readerMenu.settings .effectPicker button[aria-pressed="true"],
   justify-content: center;
   padding: 8px;
 }
+.readerMenu .themeGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.readerMenu .themeGrid button {
+  padding: 6px 4px;
+  gap: 4px;
+  font-size: 12px;
+  min-width: 0;
+}
 .themeSample {
   display: grid;
   place-items: center;
   width: 100%;
-  height: 58px;
+  height: clamp(24px, 6vh, 42px);
+  padding-bottom: 4px;
   font:
-    26px Georgia,
+    clamp(16px, 3vh, 23px) Georgia,
     serif;
   border: 1px solid #8883;
   border-radius: 9px;
-}
-.themeSample.light {
-  background: #faf6ef;
-  color: #140f09;
-}
-.themeSample.paper {
-  background: #f6f2e6;
-  color: #35332b;
-}
-.themeSample.sepia {
-  background: #f4e5c9;
-  color: #523c29;
-}
-.themeSample.dark {
-  background: #140f09;
-  color: #f6ebdc;
-}
-.themeSample.amoled {
-  background: black;
-  color: #dedede;
 }
 .readerMenu .mini {
   border: 1px solid var(--hair);

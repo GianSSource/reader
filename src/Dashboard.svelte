@@ -4,6 +4,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { colors } from "./workspace";
   import { release } from "./updates";
+  import ThemePicker from "./ThemePicker.svelte";
   import Updates from "./Updates.svelte";
   import Workspace from "./Workspace.svelte";
   import { onMount } from "svelte";
@@ -47,14 +48,6 @@
     { label: "Aplicación", icon: Info },
   ];
   let section = $state(0);
-  const themes = $derived([
-    ["light", "Claro", "#faf8f2", "#153b38"],
-    ["paper", "Papel", "#f6f2e6", "#35332b"],
-    ["sepia", "Sepia", "#f4e5c9", "#523c29"],
-    ["dark", "Oscuro", "#101e20", "#f3f1e6"],
-    ["amoled", "AMOLED", "#000", "#dedede"],
-    ["custom", "Personalizado", $colors.bg, $colors.ink],
-  ]);
   let fetching = $state(false);
   onMount(() => {
     fetching = !profile;
@@ -135,21 +128,7 @@
       <div class="prefs6 settings readingPrefs">
         <section class="box6 themeCard">
           <h3><Palette />Apariencia</h3>
-          <div class="themeStrip" role="group" aria-label="Tema">
-            {#each themes as [id, label, bg, ink]}
-              <button aria-pressed={theme === id} onclick={() => setTheme(id)}>
-                <span
-                  class="pageSample"
-                  aria-hidden="true"
-                  style:background={bg}
-                  style:color={ink}
-                >
-                  Aa<i></i>
-                </span>
-                {label}
-              </button>
-            {/each}
-          </div>
+          <ThemePicker {theme} {setTheme} />
         </section>
         <section class="box6 customCard">
           <h3><SwatchBook />Tema personalizado</h3>

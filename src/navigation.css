@@ -42,9 +42,9 @@ main .rail button:focus-visible {
 .rail .rail-brand,
 .rail .rail-brand:hover {
   background:
-    linear-gradient(105deg, #321f18, #492d22ed 55%, #50403180),
+    linear-gradient(105deg, var(--brand-base, #321f18), var(--brand-mid, #492d22ed) 55%, var(--brand-fade, #50403180)),
     url("/horizonte.svg") right 52% / 62% auto no-repeat,
-    #321f18;
+    var(--brand-base, #321f18);
   color: #fff7e5;
   font:
     400 25px Georgia,
@@ -54,7 +54,7 @@ main .rail button:focus-visible {
 }
 .rail.compact .rail-brand,
 .rail.compact .rail-brand:hover {
-  background: #321f18;
+  background: var(--brand-base, #321f18);
 }
 .rail .rail-brand:hover {
   box-shadow: inset 0 0 0 1px #f4cd94aa;

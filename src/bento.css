@@ -195,7 +195,7 @@ main .shelf .filters select:is(:hover, :focus-visible) {
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .prefs6 .box6 .primary {
-  background: #633c2d;
+  background: var(--brand, #633c2d);
 }
 .prefs6 .box6 input:not([type="range"], [type="color"]) {
   padding: 11px;

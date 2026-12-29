@@ -1,3 +1,4 @@
+import { themeIds } from "./themes";
 import { invoke } from "@tauri-apps/api/core";
 type Data = Record<string, unknown>;
 const ranges: Record<string, number[]> = {
@@ -18,7 +19,7 @@ const ranges: Record<string, number[]> = {
 const effects = ["curl", "turn", "slide", "fade", "none"];
 const choices: Record<string, string[]> = {
   font: ["Georgia", "Cambria", "Palatino Linotype", "Segoe UI", "Arial"],
-  theme: ["light", "dark", "paper", "sepia", "amoled", "custom"],
+  theme: themeIds,
   stock: ["plain", "fiber", "linen", "vellum"],
   epubMode: ["single", "double", "scroll"],
   focusLine: ["true", "false"],

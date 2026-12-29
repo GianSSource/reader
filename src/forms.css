@@ -59,8 +59,8 @@ main dialog.folioForm.smartDialog { width: min(582px, 94vw); }
 }
 .formActions small { margin-right: auto; overflow-wrap: anywhere; max-height: 56px; overflow: auto; }
 .folioForm .formActions button { white-space: nowrap; padding: 11px 18px; font-size: 14px; }
-.folioForm .formActions button:last-child { background: #492d22; color: #fff; }
-.folioForm .formActions button:last-child:hover { background: #78513b; }
+.folioForm .formActions button:last-child { background: var(--brand, #492d22); color: #fff; }
+.folioForm .formActions button:last-child:hover { background: var(--brand-hover, #78513b); }
 .formBody .fields { grid-template-columns: 164px minmax(0,1fr); gap: 24px; margin: 0; }
 .formBody .coverEdit {
   display: flex;

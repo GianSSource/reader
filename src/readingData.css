@@ -25,9 +25,9 @@ main > section.shelf:has(> .readingData) {
   border-radius: 20px;
   color: #fff7e5;
   background:
-    linear-gradient(95deg, #321f18, #492d22 45%, #38271ee8 75%, #5040315c),
+    linear-gradient(95deg, var(--brand-base, #321f18), var(--brand, #492d22) 45%, var(--brand-mid, #38271ee8) 75%, var(--brand-fade, #5040315c)),
     url("/horizonte.svg") right 40% / 35% auto no-repeat,
-    #321f18;
+    var(--brand-base, #321f18);
 }
 .dataBanner div {
   padding: 0 clamp(16px, 3cqi, 40px);

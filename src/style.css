@@ -63,7 +63,7 @@ button:disabled {
 .primary,
 .primary:hover,
 output {
-  background: #633c2d;
+  background: var(--brand, #633c2d);
   color: white;
 }
 .theme {
@@ -249,7 +249,7 @@ nav label {
 nav label input,
 select {
   width: 100%;
-  accent-color: #78513b;
+  accent-color: var(--brand-hover, #78513b);
 }
 select {
   padding: 8px;
@@ -368,7 +368,7 @@ main[data-theme="amoled"] {
   background: #e5c795;
 }
 .sample.dark {
-  background: #38271e;
+  background: var(--brand-base, #38271e);
 }
 .sample.amoled {
   background: black;
@@ -710,7 +710,7 @@ main > section.shelf {
 }
 .checks input[type="checkbox"] {
   width: auto;
-  accent-color: #623d2c;
+  accent-color: var(--brand, #623d2c);
 }
 .editorial .tools {
   margin-top: 25px;
@@ -998,6 +998,9 @@ nav li {
     cursor: pointer;
     border-radius: 8px;
     background: transparent;
+  }
+  main[data-palette] input[type="range"]:not(.warmSlider) {
+    --end: color-mix(in srgb, var(--thumb) 55%, var(--gold));
   }
   main input.warmSlider {
     --thumb: #bd6026;
