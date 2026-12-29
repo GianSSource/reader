@@ -39,7 +39,7 @@
       <button class="dismiss" aria-label="Cerrar bienvenida" onclick={dismiss}>
         <X size={18} />
       </button>
-      <div class="identity"><img src="/folio.svg" alt="" />Folio</div>
+      <div class="identity"><img src="/yachay.svg" alt="" />Yachay</div>
       <div>
         <p class="edition">EDICIÓN {version}</p>
         <h2 id="intro-heading">Tu biblioteca,<br /><em>a tu ritmo.</em></h2>
@@ -75,11 +75,11 @@
     border-radius: 23px;
     background: var(--bg);
     color: var(--ink);
-    box-shadow: 0 30px 90px #03191755;
+    box-shadow: 0 30px 90px #24191555;
     overflow: auto;
   }
   .welcome::backdrop {
-    background: #031b1c99;
+    background: #24191599;
     backdrop-filter: blur(15px);
   }
   .spread {
@@ -88,7 +88,7 @@
     min-height: clamp(440px, 65vh, 565px);
   }
   .print {
-    background: #10393a url("/horizonte.svg") center/cover no-repeat;
+    background: #492d22 url("/horizonte.svg") center/cover no-repeat;
   }
   .inside {
     display: flex;

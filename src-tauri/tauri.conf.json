@@ -1,5 +1,5 @@
 {
-  "productName": "Folio",
+  "productName": "Yachay",
   "version": "1.0.0",
   "identifier": "app.gian.folio",
   "build": {
@@ -8,7 +8,7 @@
   "app": {
     "windows": [
       {
-        "title": "Folio","create": false,
+        "title": "Yachay","create": false,
         "width": 1160,
         "height": 780,
         "minWidth": 760,

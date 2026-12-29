@@ -529,8 +529,8 @@
     {@attach hintFor}
     onclick={() => collapse(!compact)}
   >
-    <span class="rail-logo"><img src="/folio.svg" alt=""/></span><span class="rail-text">
-      Folio
+    <span class="rail-logo"><img src="/yachay.svg" alt=""/></span><span class="rail-text">
+      Yachay
     </span><span class="rail-fold"><ChevronLeft /></span>
   </button>
   {#if compact}
@@ -1161,11 +1161,11 @@
     text-align: left;
     color: #fffaf2;
     background:
-      linear-gradient(100deg, #103638, #154943 52%, #123c39da 78%, #10363950),
-      url("/horizonte.svg") right center / 33% auto no-repeat, #103638;
+      linear-gradient(100deg, #321f18, #492d22 52%, #38271eda 78%, #50403150),
+      url("/horizonte.svg") right center / 33% auto no-repeat, #321f18;
     border: 1px solid #c69b6438;
     border-radius: 20px;
-    box-shadow: 0 5px 18px #112a2810;
+    box-shadow: 0 5px 18px #140f0910;
     container-type: inline-size;
   }
   .readingCard .readingSlide {
@@ -1196,12 +1196,12 @@
     letter-spacing: .03em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    color: #d8ede5;
+    color: #eddcca;
   }
   .jacket {
     display: grid;
     place-items: center;
-    background: #20554f;
+    background: #623d2c;
     color: #eed7ae;
     width: 84px;
     aspect-ratio: 2/3;
@@ -1250,7 +1250,7 @@
     font: 500 clamp(22px, 3cqi, 32px)/1.2 Georgia;
   }
   .readingInfo .byline {
-    color: #d8ede5;
+    color: #eddcca;
     font-size: 14px;
   }
   .readingPosition, .readingInfo progress {
@@ -1279,7 +1279,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    color: #103638;
+    color: #321f18;
     background: #f7ebd9;
     padding: 11px 18px;
     font: 600 14px "Segoe UI";

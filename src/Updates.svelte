@@ -20,11 +20,11 @@
   }
 </script>
 
-<section class="releases" aria-label="Actualizaciones de Folio">
+<section class="releases" aria-label="Actualizaciones de Yachay">
   <div class="about">
-    <img src="/folio.svg" alt="" />
+    <img src="/yachay.svg" alt="" />
     <div>
-      <h3>Folio <small> v{version}</small></h3>
+      <h3>Yachay <small> v{version}</small></h3>
       <button onclick={() => window.dispatchEvent(new Event("folio-welcome"))}>
         Ver bienvenida <ArrowUpRight size={14} />
       </button>
@@ -33,7 +33,7 @@
   <div class="details">
     <h3>Actualizaciones de GitHub</h3>
     <p role="status">
-      {#if $checking}Consultando versiones…{:else if $updateError}{$updateError}{:else if $release?.available}Folio
+      {#if $checking}Consultando versiones…{:else if $updateError}{$updateError}{:else if $release?.available}Yachay
         {$release.tag} está disponible. El ZIP contiene el código fuente.{:else if $release}Estás
         al día.{:else}Consulta las versiones estables de GianSSource/yachay-reader.{/if}
     </p>

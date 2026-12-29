@@ -1,9 +1,9 @@
 main:has(> .readerTop) {
   --bar-surface: color-mix(in srgb, var(--bg) 93%, var(--panel));
-  --bar-shadow: inset 0 1px #ffffff12, 0 5px 24px #061d211a;
+  --bar-shadow: inset 0 1px #ffffff12, 0 5px 24px #2419151a;
 }
 main:has(> .readerTop):has(> article.pdf) {
-  background: linear-gradient(#78878224, #78878224), var(--bg);
+  background: linear-gradient(#8c6f5d24, #8c6f5d24), var(--bg);
 }
 /* Las barras flotan sobre la página sin intervenir en su tamaño. */
 main:has(> article) {

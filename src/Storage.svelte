@@ -40,7 +40,7 @@
     ).length} libros sin conexión
   </div>
   <p>
-    Guarda copias desde Editar ficha. Folio las abre antes que el original.
+    Guarda copias desde Editar ficha. Yachay las abre antes que el original.
   </p>
   <p>
     La revisión detecta duplicados y localiza archivos movidos. Puede tardar en el NAS.

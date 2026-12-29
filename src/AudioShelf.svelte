@@ -337,15 +337,13 @@
     </div>
   {/each}
 </div>
-<dialog bind:this={confirm}>
-  <h2>¿Retirar {removing?.title}?</h2>
+<dialog class="confirmRemoval" bind:this={confirm} aria-labelledby="remove-audio">
+  <h2 id="remove-audio">¿Retirar {removing?.title}?</h2>
   <p>Se quitará el progreso de escucha. El archivo original se conserva.</p>
-  <button onclick={() => confirm.close()}>Cancelar</button><button
-    class="primary"
-    onclick={forget}
-  >
-    Retirar
-  </button>
+  <div class="tools">
+    <button onclick={() => confirm.close()}>Cancelar</button>
+    <button class="primary" onclick={forget}>Retirar</button>
+  </div>
 </dialog>
 
 <style>
@@ -378,9 +376,9 @@
     padding: clamp(22px, 3.4cqi, 40px);
     gap: 6%;
     background:
-      linear-gradient(90deg, #10363840, #154943 35%, #103638),
+      linear-gradient(90deg, #321f1840, #492d22 35%, #321f18),
       url("/horizonte.svg") left center/36% auto no-repeat,
-      #103638;
+      #321f18;
     color: #fff7e5;
   }
   .vinyl {
@@ -391,7 +389,7 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    color: #203831;
+    color: #38271e;
     background:
       radial-gradient(circle, #f6cd93 0 23%, #392d28 24% 25%, transparent 26%),
       conic-gradient(
@@ -402,10 +400,10 @@
         #ffffff24,
         transparent 80%
       ),
-      repeating-radial-gradient(circle, #101c20 0 2px, #293437 3px 4px);
+      repeating-radial-gradient(circle, #241915 0 2px, #38271e 3px 4px);
     box-shadow:
-      0 14px 24px #03171875,
-      inset 0 0 0 3px #182323;
+      0 14px 24px #24191575,
+      inset 0 0 0 3px #241915;
   }
   .panel {
     flex: 1;
@@ -469,7 +467,7 @@
     border-radius: 50%;
     padding: 14px;
     background: #ffedce;
-    color: #123636;
+    color: #38271e;
   }
   .transport .play:hover {
     background: #fff;
@@ -482,7 +480,7 @@
     border: 1px solid #fff4;
     padding: 9px 11px;
     color: #fffbef;
-    background: #163635;
+    background: #38271e;
     border-radius: 11px;
     font-size: 13px;
   }
@@ -505,7 +503,7 @@
   .noResults {
     background: var(--surface);
     border: 1px solid var(--hair);
-    box-shadow: 0 5px 18px #112a2810;
+    box-shadow: 0 5px 18px #140f0910;
     border-radius: 18px;
     margin: 10px 0;
     padding: 10px 15px;
@@ -556,7 +554,7 @@
       display: none;
     }
     .deck:not(.emptyAudio) {
-      background: linear-gradient(120deg, #19534b, #103638);
+      background: linear-gradient(120deg, #492d22, #321f18);
     }
     .transport button {
       padding: 8px;

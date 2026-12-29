@@ -306,7 +306,7 @@ try {
             );
           if (cmd === "export_obsidian") {
             window.vault = args.files;
-            return "Folio-001";
+            return "Yachay-001";
           }
           if (cmd === "marks") return Object.values(notes.get(args.id) || {});
           if (cmd === "mark") {
@@ -429,7 +429,7 @@ try {
   await page.locator("main.rounded").waitFor();
   await page.getByLabel("Minimizar", { exact: true }).click();
   await page.waitForFunction(() => window.lastWindowAction === "minimize");
-  await page.getByLabel("Cerrar Folio", { exact: true }).click();
+  await page.getByLabel("Cerrar Yachay", { exact: true }).click();
   await page.waitForFunction(() => window.lastWindowAction === "close");
   console.log("OK controles de ventana");
   await page.locator(".exhibit .volume").waitFor();

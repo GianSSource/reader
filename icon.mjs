@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   const page = await browser.newPage();
-  const svg = readFileSync("public/folio.svg", "utf8");
+  const svg = readFileSync("public/yachay.svg", "utf8");
   const sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
   const header = Buffer.alloc(6 + 16 * sizes.length);
   header.writeUInt16LE(1, 2);

@@ -169,7 +169,7 @@
       <p>
         {restoring
           ? "Elige una copia SQLite para restaurarla en otro perfil. El actual se conserva."
-          : "Cada perfil tiene su propia biblioteca y preferencias."} Folio se reinicia
+          : "Cada perfil tiene su propia biblioteca y preferencias."} Yachay se reinicia
         al cambiar de perfil.
       </p>
       <button
@@ -188,7 +188,7 @@
     <div class="box6 folders">
       <h3><FolderOpen />Carpetas supervisadas</h3>
       <p>
-        Mientras estás en la biblioteca, Folio busca libros nuevos cada minuto,
+        Mientras estás en la biblioteca, Yachay busca libros nuevos cada minuto,
         incluidas las subcarpetas. Los libros sin conexión se conservan.
       </p>
       <fieldset disabled={pending || $working}>

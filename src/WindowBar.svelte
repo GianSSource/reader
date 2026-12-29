@@ -38,8 +38,8 @@
       <span class="yellow"></span>
     </button>
     <button
-      aria-label="Cerrar Folio"
-      title="Cerrar Folio"
+      aria-label="Cerrar Yachay"
+      title="Cerrar Yachay"
       onclick={() => action("close")}
     >
       <span class="red"></span>

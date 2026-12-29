@@ -68,7 +68,7 @@ fn stable_tags_only() {
     }
 }
 #[test]
-#[ignore = "Consulta las etiquetas públicas de Folio"]
+#[ignore = "Consulta las etiquetas públicas de Yachay"]
 fn live_tags() {
     println!("{}", check().unwrap())
 }

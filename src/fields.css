@@ -15,7 +15,7 @@ main :is(
   padding: 9px 12px;
   color: var(--ink);
   background: color-mix(in srgb, var(--bg) 85%, var(--panel));
-  box-shadow: inset 0 1px 2px #061c2110, 0 1px 2px #061c2108;
+  box-shadow: inset 0 1px 2px #24191510, 0 1px 2px #24191508;
   caret-color: var(--field-focus);
   font: 14px/1.4 "Segoe UI", sans-serif;
   &:hover {

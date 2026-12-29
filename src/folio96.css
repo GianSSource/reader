@@ -56,7 +56,7 @@
   padding: clamp(24px, 4cqi, 60px);
   background:
     radial-gradient(ellipse at 20% 120%, #ba8956, transparent 55%),
-    linear-gradient(120deg, #445f58, #132e31);
+    linear-gradient(120deg, #623d2c, #241915);
   color: #fff9ec;
   position: relative;
   isolation: isolate;
@@ -157,7 +157,7 @@
 }
 .links96 button:first-child {
   background: #faf4df;
-  color: #203b33;
+  color: #38271e;
   border-radius: 30px;
   padding: 10px 16px;
   margin-right: auto;
@@ -175,7 +175,7 @@
   width: 136px;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: conic-gradient(var(--accent, #34736b) var(--arc), var(--line) 0);
+  background: conic-gradient(var(--accent, #78513b) var(--arc), var(--line) 0);
 }
 .dial96 b {
   display: grid;
@@ -273,7 +273,7 @@
   height: clamp(10px, 1.4vw, 19px);
   background: color-mix(
     in srgb,
-    var(--accent, #368272) var(--intensity),
+    var(--accent, #78513b) var(--intensity),
     var(--line)
   );
   border-radius: 3px;
@@ -310,7 +310,7 @@
 dialog.menu96,
 dialog.sheet96 {
   padding: 0;
-  box-shadow: 0 22px 80px #07192252;
+  box-shadow: 0 22px 80px #24191552;
   max-height: 90vh;
 }
 dialog.menu96 {
@@ -344,7 +344,7 @@ dialog.sheet96 {
 }
 .sheet96::backdrop {
   backdrop-filter: blur(8px);
-  background: #07151677;
+  background: #24191577;
 }
 .sheet96 {
   scrollbar-width: thin;

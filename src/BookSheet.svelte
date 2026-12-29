@@ -132,6 +132,7 @@
   {@attach outside}
 >
   {#if book}
+    <div class="menuTitle" title={titleOf(book, info)}>{titleOf(book, info)}</div>
     <button onclick={() => show(book!)}><Info />Ver ficha</button>
     {@render actions(book)}
     <button

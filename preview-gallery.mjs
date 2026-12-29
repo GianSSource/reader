@@ -150,6 +150,10 @@ try {
   await page.screenshot({path:"docs/v1.0.0/inicio.png"});
   await hit("Libro siguiente");
   await page.locator(".hero96 .jacket96").click({button:"right"});
+  const context = page.locator("dialog.menu96[open]");
+  await context.waitFor();
+  assert((await context.locator(".menuTitle").innerText()).trim());
+  await context.screenshot({path:"docs/v1.0.0/contextual.png",animations:"disabled"});
   await hit("Ver ficha");
   await hit("Valorar con 4");
   await page.locator('.stars96 [aria-pressed=true]').waitFor();
@@ -577,7 +581,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await page.getByText(/No se pudo consultar GitHub/).waitFor();
   await page.evaluate(()=>window.failUpdate=false);
   await hit("Buscar actualizaciones");
-  await page.getByText("Folio v1.0.1 está disponible").waitFor();
+  await page.getByText("Yachay v1.0.1 está disponible").waitFor();
   await hit("Descargar código ZIP");
   assert.deepEqual(await page.evaluate(()=>window.openedVersion),{tag:"v1.0.1",download:true});
   await hit("Ver en GitHub");

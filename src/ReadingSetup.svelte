@@ -241,7 +241,7 @@
   .studio .launch {
     justify-content: center;
     color: white;
-    background: #205c50;
+    background: #623d2c;
   }
   .studio form,
   .profileRow {

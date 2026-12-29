@@ -148,7 +148,7 @@
     background: var(--bg);
     color: var(--ink);
     border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
-    box-shadow: 0 12px 32px #091b2933;
+    box-shadow: 0 12px 32px #140f0933;
   }
   .viewMenu button {
     padding: 10px 12px;

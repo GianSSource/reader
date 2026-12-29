@@ -3,7 +3,8 @@ main select,
 main .filters select {
   appearance: none;
   cursor: pointer;
-  border-radius: 11px;
+  border-radius: 12px;
+  font-family: "Segoe UI", sans-serif;
   padding: 9px 32px 9px 12px;
   min-height: 38px;
   min-width: 0;
@@ -70,39 +71,48 @@ main .shelf .filters select:is(:hover, :focus-visible) {
   main select::picker(select) {
     color: var(--ink);
     background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    box-shadow: 0 12px 32px #091b2933;
-    padding: 5px;
-    margin-block: 5px;
+    border: 1px solid var(--float-edge);
+    border-radius: 17px;
+    box-shadow: var(--float-shadow);
+    padding: 6px;
+    margin-block: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent;
     max-height: min(340px, 55vh);
     max-width: 90vw;
     overscroll-behavior: contain;
   }
   main select option {
-    border-radius: 9px;
+    border-radius: 11px;
     background: transparent;
     color: inherit;
     align-items: center;
     padding: 10px 12px;
     white-space: normal;
     overflow-wrap: anywhere;
-    font-size: 14px;
+    font: 500 13.5px/1.4 "Segoe UI", sans-serif;
     gap: 10px;
   }
   main select option::checkmark {
     content: none;
     display: none;
   }
-  main select option:is(:checked, :focus-visible, :hover) {
+  main select option:is(:focus-visible, :hover) {
     background: color-mix(in srgb, currentColor 10%, transparent);
   }
   main select option:checked {
-    font-weight: 650;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
   }
   main select option:focus-visible {
     outline: 1px solid currentColor;
     outline-offset: -2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main select:open::picker(select) {
+    animation: yachay-reveal .14s ease-out;
   }
 }
 /* Paneles */
@@ -123,7 +133,7 @@ main .shelf .filters select:is(:hover, :focus-visible) {
   border: 1px solid var(--line);
   border-radius: 21px;
   background: color-mix(in srgb, var(--panel) 68%, var(--bg));
-  box-shadow: 0 5px 14px #10262306;
+  box-shadow: 0 5px 14px #24191506;
 }
 .prefs6 .box6:last-child {
   grid-column: span 2;
@@ -185,14 +195,14 @@ main .shelf .filters select:is(:hover, :focus-visible) {
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .prefs6 .box6 .primary {
-  background: #206456;
+  background: #633c2d;
 }
 .prefs6 .box6 input:not([type="range"], [type="color"]) {
   padding: 11px;
   border: 1px solid #ffffff42;
   border-radius: 10px;
   background: #fff;
-  color: #143a34;
+  color: #38271e;
 }
 .prefs6 .box6 label {
   gap: 8px;

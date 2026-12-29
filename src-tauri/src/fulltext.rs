@@ -256,7 +256,7 @@ pub async fn index_scan(
 ) -> Result<Value> {
     if mode == "choose" {
         if let Some(p) = rfd::AsyncFileDialog::new()
-            .set_title("Carpeta del NAS para el índice de Folio")
+            .set_title("Carpeta del NAS para el índice de Yachay")
             .pick_folder()
             .await
         {

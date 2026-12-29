@@ -173,7 +173,7 @@ fn import_copy(target: &Connection, source: &Path) -> Result<()> {
             .map_err(err)?;
         if !exists {
             if table == "books" {
-                return Err("No es una copia de Folio".into());
+                return Err("No es una copia de Yachay".into());
             }
             continue;
         }
@@ -251,7 +251,7 @@ pub async fn choose_profile(
         let source = match mode.as_str() {
             "restore" => {
                 let Some(file) = rfd::AsyncFileDialog::new()
-                    .add_filter("Copia de Folio", &["sqlite", "db"])
+                    .add_filter("Copia de Yachay", &["sqlite", "db"])
                     .pick_file()
                     .await
                 else {

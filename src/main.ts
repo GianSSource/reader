@@ -11,6 +11,7 @@ import "./preferences.css";
 import "./readingData.css";
 import "./discovery.css";
 import "./reader-menu.css";
+import "./overlays.css";
 import {startUpdates} from "./updates";
 startUpdates();
 mount(App, { target: document.getElementById("app")! });

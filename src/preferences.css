@@ -7,14 +7,6 @@ main .shelf:has(.preferences) {
   max-width: 1160px;
   margin: 0 auto;
 }
-.preferences,
-.rail,
-main:has(> .readerTop),
-.shelf:has(> .libraryHeading) {
-  --surface: color-mix(in srgb, var(--panel) 56%, var(--bg));
-  --hair: color-mix(in srgb, var(--ink) 13%, transparent);
-  --tint: color-mix(in srgb, var(--accent) 10%, transparent);
-}
 .prefHead {
   position: sticky;
   top: 0;
@@ -53,7 +45,7 @@ main .shelf .prefHead h1 {
 .prefNav button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--bg);
-  box-shadow: 0 2px 5px #061e221a;
+  box-shadow: 0 2px 5px #2419151a;
 }
 .prefNav i {
   position: absolute;
@@ -74,7 +66,7 @@ main .shelf .preferences .settings .box6 {
   border: 1px solid var(--hair);
   box-shadow:
     inset 0 1px #ffffff0a,
-    0 5px 18px #112a2810;
+    0 5px 18px #140f0910;
   padding: clamp(17px, 2cqi, 25px);
   border-radius: 20px;
 }
@@ -143,7 +135,7 @@ main .preferences .themeCard .themeStrip button:not(.primary):hover {
   border: 1px solid #88888842;
   box-shadow:
     inset 5px 0 #8181810e,
-    0 2px 4px #101d2210;
+    0 2px 4px #24191510;
 }
 .pageSample i {
   width: 69%;
@@ -299,7 +291,7 @@ main .preferences .customCard .sample {
 }
 .preferences .releases .about {
   background:
-    linear-gradient(90deg, #0b3336 10%, #0b3336cb 58%, #0b33363d),
+    linear-gradient(90deg, #38271e 10%, #38271ecb 58%, #38271e3d),
     url("/horizonte.svg") center 58% / cover;
   padding: 36px 26px;
   color: #fff7e6;
@@ -406,10 +398,10 @@ main .preferences .customCard .sample {
 }
 .profileBanner {
   overflow: hidden;
-  background: linear-gradient(112deg, #0d3436, #144b47);
+  background: linear-gradient(112deg, #38271e, #492d22);
   color: #fff9ec;
   border-radius: 21px;
-  box-shadow: 0 5px 18px #112a2814;
+  box-shadow: 0 5px 18px #140f0914;
 }
 .profileIdentity {
   display: flex;
@@ -417,7 +409,7 @@ main .preferences .customCard .sample {
   gap: clamp(16px, 2.5cqi, 30px);
   padding: clamp(23px, 3.7cqi, 42px);
   background:
-    linear-gradient(90deg, #0c3436 0%, #124743 44%, transparent 80%),
+    linear-gradient(90deg, #38271e 0%, #492d22 44%, transparent 80%),
     url("/horizonte.svg") right 37% / 56% auto no-repeat;
 }
 .profileIdentity > div {
@@ -432,9 +424,9 @@ main .preferences .customCard .sample {
   border-radius: 50%;
   font: 400 clamp(28px, 3.8cqi, 42px)/1 Georgia;
   background: linear-gradient(135deg, #ffedc8, #e5a667);
-  color: #163936;
+  color: #38271e;
   box-shadow:
-    0 0 0 4px #103f3e,
+    0 0 0 4px #38271e,
     0 0 0 5px #f8d59b78;
 }
 .profileIdentity small {
@@ -459,14 +451,14 @@ main .preferences .customCard .sample {
   flex-wrap: wrap;
   column-gap: 18px;
   font-size: 13px;
-  color: #def2e8;
+  color: #eddcca;
 }
 .readingSummary {
   margin: 0;
   display: grid;
   grid-template-columns: 1fr 1.3fr 1fr;
   padding: 16px 0;
-  background: #092d30aa;
+  background: #241915aa;
   border-top: 1px solid #faffff24;
 }
 .readingSummary div {
@@ -480,7 +472,7 @@ main .preferences .customCard .sample {
   gap: 8px;
   align-items: center;
   font-size: 13px;
-  color: #d8eae4;
+  color: #eddcca;
 }
 .readingSummary dt svg {
   color: #f1c18b;

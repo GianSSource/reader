@@ -1,0 +1,152 @@
+/* Superficies flotantes de Yachay */
+main {
+  --float-shadow: 0 16px 44px #140f0926, 0 3px 9px #140f0912, inset 0 1px #ffffff12;
+  --float-edge: color-mix(in srgb, var(--ink) 17%, var(--bg));
+}
+main dialog[open],
+main > nav.readerMenu,
+main > .editor,
+main .shelf :is(.choices, .viewMenu),
+main .sideSearch.floating {
+  box-shadow: var(--float-shadow);
+  border: 1px solid var(--float-edge);
+}
+main dialog[open]:not(.menu96) {
+  border-radius: 22px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent;
+}
+main dialog[open]:not(.menu96)::backdrop {
+  background: #140f0966;
+  backdrop-filter: blur(6px);
+}
+main dialog[open]:not(.import-progress, .menu96),
+main > .editor {
+  background: var(--bg);
+  color: var(--ink);
+}
+main dialog:is(.confirmRemoval, [aria-labelledby="link-note"]) :is(h2,h3),
+main dialog.smartDialog:not(.folioForm) h2 {
+  margin: 0;
+  font: 400 25px/1.16 Georgia, serif;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+main dialog.confirmRemoval {
+  width: min(420px, 92vw);
+  max-width: none;
+  padding: 26px;
+}
+main .confirmRemoval p {
+  font: 14px/1.55 "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+}
+main .confirmRemoval .tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 16px;
+  margin-top: 20px;
+  border-top: 1px solid var(--hair);
+}
+main .confirmRemoval .tools button {
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 12px;
+  background: var(--surface);
+}
+main .confirmRemoval .tools .primary {
+  background: #903927;
+  color: #fffaf5;
+}
+main .confirmRemoval .tools button:hover { filter: brightness(.92); }
+main dialog .candidate {
+  margin-top: 5px;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  font-size: 14px;
+}
+main dialog .candidate:hover { background: var(--tint); }
+main dialog.folioForm :is(.formHead,.formActions) {
+  background: var(--surface);
+  border-color: var(--hair);
+}
+main dialog.folioForm .formActions button:last-child,
+main dialog.smartDialog button.primary,
+main dialog.sheet96 .actions96 .primary {
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 12px;
+}
+main dialog.folioForm .formActions button:last-child:hover,
+main dialog.smartDialog button.primary:hover,
+main dialog.sheet96 .actions96 .primary:hover {
+  background: color-mix(in srgb, var(--ink) 84%, var(--bg));
+}
+main dialog.menu96,
+main .shelf :is(.viewMenu,.choices) {
+  background: var(--bg);
+  border-radius: 17px;
+  padding: 6px;
+  color: var(--ink);
+}
+main dialog.menu96 {
+  width: min(258px, 92vw);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+main .menu96 .menuTitle {
+  margin: 2px 6px 5px;
+  padding: 6px 5px 10px;
+  font: 18px/1.25 Georgia, serif;
+  letter-spacing: -.02em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-bottom: 1px solid var(--hair);
+}
+main .shelf :is(.choices,.viewMenu) button,
+main dialog.menu96 button {
+  border-radius: 11px;
+  min-height: 38px;
+  gap: 11px;
+  padding: 9px 12px;
+  font: 500 13.5px/1.4 "Segoe UI", sans-serif;
+  text-align: left;
+}
+main .shelf :is(.choices,.viewMenu) button:hover,
+main dialog.menu96 button:hover {
+  background: var(--tint);
+}
+main .shelf .viewMenu button[aria-checked="true"],
+main dialog.menu96 button.primary {
+  background: var(--ink);
+  color: var(--bg);
+}
+main dialog.menu96 button.primary:hover {
+  background: color-mix(in srgb, var(--ink) 85%, var(--bg));
+}
+main dialog.menu96 button:last-child {
+  margin-top: 5px;
+  border: 0;
+  color: var(--danger);
+}
+main dialog.menu96 button:last-child svg { color: inherit; }
+main dialog.menu96 button:last-child:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+main :is(dialog,.choices,.viewMenu) button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main dialog[open], main .shelf :is(.choices, .viewMenu) {
+    animation: yachay-reveal .16s ease-out;
+  }
+  @keyframes yachay-reveal {
+    from { opacity: 0; translate: 0 4px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}

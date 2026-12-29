@@ -1,18 +1,20 @@
-# Folio 1.0.0
+# Yachay 1.0.0
 
 Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
 
 ## Identidad y bienvenida
 
-El libro abierto y el sol de Folio identifican la aplicación en Windows, la barra lateral y la bienvenida. La ilustración y el icono están en `public/horizonte.svg` y `public/folio.svg`. Ejecuta `node icon.mjs` para regenerar el ICO en Windows con Edge.
+Yachay conserva el identificador interno de Folio, las preferencias y las rutas de sincronización e índices para mantener la compatibilidad con bibliotecas existentes.
 
-Al abrir Folio por primera vez puedes ir a Inicio o importar libros o carpetas. Pulsa Escape para cerrar la bienvenida y vuelve a abrirla desde **Configuración → Ver bienvenida**.
+El ratón del desierto de Yachay identifica la aplicación en Windows, la barra lateral y la bienvenida. La ilustración y el icono están en `public/horizonte.svg` y `public/yachay.svg`. Ejecuta `node icon.mjs` para regenerar el ICO en Windows con Edge.
+
+Al abrir Yachay por primera vez puedes ir a Inicio o importar libros o carpetas. Pulsa Escape para cerrar la bienvenida y vuelve a abrirla desde **Configuración → Ver bienvenida**.
 
 ## Actualizaciones desde GitHub
 
-En **Configuración → Buscar actualizaciones**, Folio compara su versión con las etiquetas estables `vX.Y.Z` de las primeras 100 etiquetas de [GianSSource/yachay-reader](https://github.com/GianSSource/yachay-reader). La consulta automática al iniciar es opcional. Los resultados válidos se guardan durante 24 horas. Se consulta la API pública de GitHub sin enviar libros, rutas ni datos del perfil. Puedes revisar una versión en GitHub o descargar su código fuente en ZIP.
+En **Configuración → Buscar actualizaciones**, Yachay compara su versión con las etiquetas estables `vX.Y.Z` de las primeras 100 etiquetas de [GianSSource/yachay-reader](https://github.com/GianSSource/yachay-reader). La consulta automática al iniciar es opcional. Los resultados válidos se guardan durante 24 horas. Se consulta la API pública de GitHub sin enviar libros, rutas ni datos del perfil. Puedes revisar una versión en GitHub o descargar su código fuente en ZIP.
 
-Para actualizar una copia Git en Windows, cierra Folio y abre PowerShell en el directorio del proyecto.
+Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el directorio del proyecto.
 
 ```powershell
 .\Actualizar.ps1 -SoloConsultar
@@ -20,14 +22,14 @@ Para actualizar una copia Git en Windows, cierra Folio y abre PowerShell en el d
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.0.0`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Folio no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.0.0`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
 ## Estabilidad y accesibilidad en 0.9.9
 
 - F6 alterna entre el menú lateral y la sección abierta. En el lector alterna entre la lectura y los controles. Mayús + F10 o la tecla de menú abren las acciones de un libro con el foco del teclado.
 - Si falla el acceso al catálogo o a un libro, restablece la conexión y pulsa Reintentar. Los avisos se pueden cerrar. Las fichas con formato inválido se apartan de la indexación en segundo plano y los libros siguen visibles por su título original.
 - El lector anuncia los cambios de página o capítulo. Los controles resaltan el foco y admiten contraste forzado y movimiento reducido.
-- Folio procesa hasta cuatro portadas visibles o próximas a la pantalla a la vez. La caché de cadenas reserva hasta 64 entradas y utiliza un presupuesto de 12 MiB. Los mapas de bits PDF se limitan a 6 megapíxeles por página, con un máximo de dos miniaturas en proceso. Estos límites no representan el consumo total de la aplicación.
+- Yachay procesa hasta cuatro portadas visibles o próximas a la pantalla a la vez. La caché de cadenas reserva hasta 64 entradas y utiliza un presupuesto de 12 MiB. Los mapas de bits PDF se limitan a 6 megapíxeles por página, con un máximo de dos miniaturas en proceso. Estos límites no representan el consumo total de la aplicación.
 - La búsqueda reutiliza el texto normalizado de las fichas. Los índices locales de SQLite ayudan a ordenar la biblioteca y el historial. El registro periódico del tiempo de lectura ya no vuelve a consultar la lista completa.
 
 ### Pruebas de estabilidad
@@ -38,8 +40,8 @@ Con las dependencias instaladas, ejecuta en orden `npm run check`, `npm run buil
 
 1. En cada equipo abre el mismo nombre de perfil e importa los mismos archivos. Las rutas pueden ser distintas. Comprueba que los relojes estén sincronizados.
 2. En Configuración, dentro de Sincronización multidispositivo, elige la misma carpeta privada del NAS. Por defecto solo se intercambian las páginas o capítulos en .folio-v1.
-3. Activa «Sincronizar también mi perfil» en los equipos que quieras vincular. La primera vez Folio calcula las huellas de los archivos, incluidos los audiolibros, y puede tardar.
-4. Vuelve a la biblioteca después de leer o escuchar. Pulsa «Actualizar ahora» y espera el resultado antes de cambiar de equipo. Repite la actualización en el segundo equipo. Folio también revisa la carpeta al inicio y periódicamente desde la biblioteca.
+3. Activa «Sincronizar también mi perfil» en los equipos que quieras vincular. La primera vez Yachay calcula las huellas de los archivos, incluidos los audiolibros, y puede tardar.
+4. Vuelve a la biblioteca después de leer o escuchar. Pulsa «Actualizar ahora» y espera el resultado antes de cambiar de equipo. Repite la actualización en el segundo equipo. Yachay también revisa la carpeta al inicio y periódicamente desde la biblioteca.
 
 El modo ampliado añade .folio-v2 con un JSON por dispositivo y perfil. Incluye anotaciones y citas, vínculos entre libros disponibles, valoraciones, colecciones manuales y reglas automáticas, punto de escucha, preferencias y estilos de lectura compatibles. El punto dentro del capítulo EPUB es proporcional y puede variar con el tamaño de pantalla. El PDF se reanuda por página. Las fuentes instaladas por el usuario, las voces locales, los archivos originales y las portadas no se copian.
 
@@ -111,7 +113,7 @@ Modelo local de representaciones multilingües sentence-transformers/paraphrase-
 
 Abre Cuaderno y pulsa Gráfico de libros para ver todos los libros con anotaciones del perfil. Arrastra los nodos o el fondo y usa la rueda o los controles de zoom. El color corresponde a la categoría. Las líneas continuas indican vínculos guardados. Las discontinuas conectan libros por #etiquetas compartidas en sus notas. Pulsa una etiqueta para consultar los pasajes. Si cambias la etiqueta, el gráfico se actualiza sin modificar tus vínculos.
 
-En Sugerencias, Folio compara localmente el vocabulario de notas y citas de distintos libros. Omite las etiquetas y palabras frecuentes. Muestra hasta 30 coincidencias destacadas con sus términos compartidos. El porcentaje mide similitud de vocabulario. Pulsa Vincular para guardar la relación en el cuaderno e incluirla en las exportaciones de Obsidian. Ocultar solo afecta la consulta actual.
+En Sugerencias, Yachay compara localmente el vocabulario de notas y citas de distintos libros. Omite las etiquetas y palabras frecuentes. Muestra hasta 30 coincidencias destacadas con sus términos compartidos. El porcentaje mide similitud de vocabulario. Pulsa Vincular para guardar la relación en el cuaderno e incluirla en las exportaciones de Obsidian. Ocultar solo afecta la consulta actual.
 
 
 En Cuaderno, pulsa Vincular y busca otra anotación por texto, título o autor. El vínculo se puede recorrer y quitar desde ambos extremos. El gráfico muestra las conexiones manuales entre libros del perfil. Selecciona un libro para explorar sus vecinos y ver los pasajes relacionados. Las conexiones dentro de un mismo libro se consultan en las tarjetas. Obsidian recibe enlaces entre las entradas incluidas en cada exportación.
@@ -124,9 +126,9 @@ El desplazamiento automático está disponible en EPUB vertical y PDF individual
 
 En Tipografía puedes importar fuentes TTF, OTF, WOFF y WOFF2 de hasta 16 MiB para EPUB. Se guardan en el perfil local, fuera de las copias SQLite. Los márgenes son mínimos en lectura vertical y se combinan con el ancho máximo. En doble página se limitan para mantener legibles las columnas. El modo de enfoque oculta los controles de ventana. Usa Esc o el botón superior para volver.
 
-Para leer sin NAS, instala o extrae Folio en el equipo local. En Editar ficha pulsa Guardar sin conexión. La sección Sin conexión reúne las copias de este perfil. Folio usa la copia primero y solo la renueva con Actualizar copia. Quitar copia local conserva el libro original y la ficha. Las copias ocupan espacio local, no están cifradas y no forman parte de la copia de seguridad. El modo portable guarda los datos junto al ejecutable.
+Para leer sin NAS, instala o extrae Yachay en el equipo local. En Editar ficha pulsa Guardar sin conexión. La sección Sin conexión reúne las copias de este perfil. Yachay usa la copia primero y solo la renueva con Actualizar copia. Quitar copia local conserva el libro original y la ficha. Las copias ocupan espacio local, no están cifradas y no forman parte de la copia de seguridad. El modo portable guarda los datos junto al ejecutable.
 
-En Configuración → Biblioteca y almacenamiento, Revisar biblioteca calcula huellas SHA-256 de los originales disponibles. Hazlo antes de reorganizar el NAS. La primera pasada requiere leer esos libros y puede tardar. Folio reutiliza las huellas mientras el tamaño y la fecha de modificación no cambien. La revisión automática detecta archivos nuevos o reubicados en carpetas supervisadas, conserva el identificador de un original ausente con coincidencia única y omite duplicados. El informe permite comparar rutas y volver a vincular manualmente un original. No se eliminan ni se mueven archivos de la biblioteca en el NAS.
+En Configuración → Biblioteca y almacenamiento, Revisar biblioteca calcula huellas SHA-256 de los originales disponibles. Hazlo antes de reorganizar el NAS. La primera pasada requiere leer esos libros y puede tardar. Yachay reutiliza las huellas mientras el tamaño y la fecha de modificación no cambien. La revisión automática detecta archivos nuevos o reubicados en carpetas supervisadas, conserva el identificador de un original ausente con coincidencia única y omite duplicados. El informe permite comparar rutas y volver a vincular manualmente un original. No se eliminan ni se mueven archivos de la biblioteca en el NAS.
 
 Las fichas se cargan sin las imágenes al iniciar. Las portadas se solicitan a SQLite cuando se aproximan a la zona visible y se reutilizan las 64 más recientes. La generación de fichas pendientes cede tiempo al lector y se reanuda al volver a la biblioteca.
 
@@ -140,15 +142,15 @@ Configuración y Estadísticas usan tarjetas adaptables. La actividad semanal in
 
 En Editar ficha, pulsa Buscar en Open Library para consultar el ISBN o el título y el autor visibles. Las consultas son manuales y usan curl de Windows. La portada se solicita por identificador público a Open Library y puede servirse desde Internet Archive. Revisa la edición, aplica datos o portada al borrador y pulsa Guardar ficha para confirmar. Cancelar descarta los cambios. El año de primera publicación de una obra no sustituye al año de tu edición.
 
-Al importar un libro, Folio lee sus metadatos locales. Al actualizar, vuelve a revisar una vez las fichas antiguas y conserva los campos ya guardados. Los campos disponibles dependen de cada archivo. En Editar ficha puedes recuperar los datos o la portada original y revisar el borrador antes de guardar. El buscador incluye ISBN, editorial, año y saga. Usa el orden Saga y volumen para agrupar series. Las rutas y los datos de tus lecturas permanecen en tu equipo salvo los datos que elijas compartir mediante la sincronización opcional.
+Al importar un libro, Yachay lee sus metadatos locales. Al actualizar, vuelve a revisar una vez las fichas antiguas y conserva los campos ya guardados. Los campos disponibles dependen de cada archivo. En Editar ficha puedes recuperar los datos o la portada original y revisar el borrador antes de guardar. El buscador incluye ISBN, editorial, año y saga. Usa el orden Saga y volumen para agrupar series. Las rutas y los datos de tus lecturas permanecen en tu equipo salvo los datos que elijas compartir mediante la sincronización opcional.
 
 La galería y la estantería adaptan el fondo a los colores de la portada. La galería muestra un extracto de la sinopsis cuando hay espacio.
 
-Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Folio y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Folio\1.0.0. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
+Windows x64 con WebView2. El instalador por usuario crea accesos directos en Inicio y el escritorio. Para quitarlo cierra Yachay y retira esos accesos y la carpeta %LOCALAPPDATA%\Programs\Yachay\1.0.0. La biblioteca permanece aparte. Para la edición portable extrae el ZIP completo en una carpeta local con permiso de escritura y conserva portable.flag. Datos contiene los perfiles y los datos de WebView2. Los libros se referencian por ruta absoluta.
 
-En Configuración puedes crear perfiles o restaurar una copia SQLite con un nombre nuevo. Folio se reinicia al cambiar de perfil. La biblioteca anterior queda en Principal. Las copias no incluyen libros, preferencias ni permisos de carpetas. Restaura solo copias de confianza.
+En Configuración puedes crear perfiles o restaurar una copia SQLite con un nombre nuevo. Yachay se reinicia al cambiar de perfil. La biblioteca anterior queda en Principal. Las copias no incluyen libros, preferencias ni permisos de carpetas. Restaura solo copias de confianza.
 
-Las carpetas supervisadas se revisan al iniciar, al volver del lector y cada minuto en la biblioteca. Solo se agregan archivos nuevos. Los archivos retirados desde Folio se omiten hasta su importación manual. Los cambios de ubicación no actualizan rutas automáticamente.
+Las carpetas supervisadas se revisan al iniciar, al volver del lector y cada minuto en la biblioteca. Solo se agregan archivos nuevos. Los archivos retirados desde Yachay se omiten hasta su importación manual. Los cambios de ubicación no actualizan rutas automáticamente.
 
 Consulta la sección de sincronización por NAS al principio de este documento.
 
@@ -158,7 +160,7 @@ Para distribuir ejecuta Compilar.ps1 y después Empaquetar.ps1 con PowerShell 7.
 
 ## Uso general
 
-Lector para Windows x64 con WebView2. Mantén WebView2Loader.dll y la carpeta models junto al ejecutable. Ejecuta Folio.exe y pulsa **Importar libros**. Puedes elegir varios PDF y EPUB locales o en una unidad de red. La biblioteca guarda referencias. Mantén disponibles las rutas originales. Quitar un libro elimina también sus anotaciones y progreso, pero conserva el archivo original.
+Lector para Windows x64 con WebView2. Mantén WebView2Loader.dll y la carpeta models junto al ejecutable. Ejecuta Yachay.exe y pulsa **Importar libros**. Puedes elegir varios PDF y EPUB locales o en una unidad de red. La biblioteca guarda referencias. Mantén disponibles las rutas originales. Quitar un libro elimina también sus anotaciones y progreso, pero conserva el archivo original.
 
 Las barras del lector se ocultan tras 2,8 segundos de inactividad. Mueve el ratón, toca la pantalla o pulsa Mayús para mostrarlas. Permanecen visibles al usar un panel o editar una anotación.
 
@@ -166,7 +168,7 @@ Usa las flechas izquierda y derecha para pasar de página o capítulo, Esc para 
 
 ## Vistas de la biblioteca
 
-Folio abre la vista Galería en la primera ejecución de esta versión. El botón **Cambiar vista**, junto a **Importar**, muestra el icono de la vista actual. Ábrelo para elegir Galería, Estantería, Cuadrícula o Lista. También puedes usar las flechas, Entrar y Esc. La vista se guarda en este dispositivo. La barra lateral comienza compacta si no hay una preferencia anterior.
+Yachay abre la vista Galería en la primera ejecución de esta versión. El botón **Cambiar vista**, junto a **Importar**, muestra el icono de la vista actual. Ábrelo para elegir Galería, Estantería, Cuadrícula o Lista. También puedes usar las flechas, Entrar y Esc. La vista se guarda en este dispositivo. La barra lateral comienza compacta si no hay una preferencia anterior.
 
 En Galería y Estantería usa las flechas, desliza en una pantalla táctil o selecciona un punto o lomo. Pulsa la portada central para abrir el libro. Los lomos se generan a partir del título, formato y portada de cada archivo. Conserva los filtros, la búsqueda y las opciones de edición en ambas vistas.
 
@@ -180,16 +182,16 @@ El indicador de carga compartido muestra 13 partículas en órbita y toma el col
 
 ## Barra lateral de la versión 0.6.5
 
-Pulsa la cabecera de Folio para contraer la barra. Pulsa el icono del libro para expandirla. El estado se conserva en el equipo. En modo compacto puedes pasar el cursor o usar Tab para consultar los nombres. El botón + abre el formulario para crear una colección.
+Pulsa la cabecera de Yachay para contraer la barra. Pulsa el icono del ratón para expandirla. El estado se conserva en el equipo. En modo compacto puedes pasar el cursor o usar Tab para consultar los nombres. El botón + abre el formulario para crear una colección.
 
 ## Novedades de la versión 0.6
 
-- En **Configuración** puedes cambiar el tema, elegir una voz de Windows, ajustar la velocidad y seleccionar el idioma del OCR. Folio usa voces de escritorio de Microsoft SAPI instaladas en este equipo.
+- En **Configuración** puedes cambiar el tema, elegir una voz de Windows, ajustar la velocidad y seleccionar el idioma del OCR. Yachay usa voces de escritorio de Microsoft SAPI instaladas en este equipo.
 - Abre **Voz, diccionario y OCR** en el lector para escuchar la página PDF o el capítulo EPUB. Puedes pausar, reanudar o detener la voz. Si seleccionas un fragmento, pulsa **Escuchar o consultar palabra**. La voz lee el fragmento completo y el diccionario busca su primera palabra.
 - El diccionario funciona sin Internet y admite consultas en español. Para consultar otra palabra, escríbela y pulsa Intro. Conserva los acentos. Las entradas dependen de Wikcionario.
 - En PDF, **Reconocer página (OCR)** analiza la imagen de la página actual con Tesseract en español o inglés. Revisa el texto reconocido, cópialo o escúchalo antes de cerrar el panel. El resultado es temporal. No se añade una capa de texto al PDF.
 - **Historial** muestra los días de lectura desde la v0.6. Pulsa un día para filtrar los libros y vuelve a pulsarlo para ver el mes. El tiempo anterior sigue figurando en Estadísticas sin fechas asignadas.
-- En **Configuración → Crear copia de seguridad**, selecciona una carpeta para crear una copia fechada y verificada de la base de datos SQLite. Incluye rutas, fichas, portadas, colecciones, progreso por página o capítulo, anotaciones, tiempos e historial. Conserva por separado los originales, que deben estar disponibles en las mismas rutas. Los ajustes de WebView2, el desplazamiento dentro de cada capítulo y los modelos quedan fuera de la copia. Para recuperar una copia manualmente, cierra todas las versiones de Folio, conserva la base actual con otro nombre y copia el archivo de respaldo como %LOCALAPPDATA%\app.gian.folio\biblioteca.sqlite.
+- En **Configuración → Crear copia de seguridad**, selecciona una carpeta para crear una copia fechada y verificada de la base de datos SQLite. Incluye rutas, fichas, portadas, colecciones, progreso por página o capítulo, anotaciones, tiempos e historial. Conserva por separado los originales, que deben estar disponibles en las mismas rutas. Los ajustes de WebView2, el desplazamiento dentro de cada capítulo y los modelos quedan fuera de la copia. Para recuperar una copia manualmente, cierra todas las versiones de Yachay, conserva la base actual con otro nombre y copia el archivo de respaldo como %LOCALAPPDATA%\app.gian.folio\biblioteca.sqlite.
 
 ### Fuentes locales
 
@@ -208,7 +210,7 @@ El traductor usa [Xenova/opus-mt-en-es](https://huggingface.co/Xenova/opus-mt-en
 ## Biblioteca en la versión 0.4
 
 - **Importar carpeta** recorre las subcarpetas. La biblioteca sigue vinculada a los originales, así que mantén las rutas disponibles. La importación compara archivos de igual tamaño por contenido, aunque tengan nombres diferentes. Omite rutas ya registradas y copias exactas disponibles. No elimina duplicados previos. Los archivos vacíos, demasiado grandes o inaccesibles y los puntos de reanálisis de Windows se omiten. La comprobación puede tardar en un NAS.
-- **Nueva colección** crea una colección. Desde el lápiz de cada libro, elige una o más colecciones y escribe una categoría. Puedes editar título, autor y portada (PNG, JPG o WebP hasta 16 MB). Pulsa **Guardar ficha**. Solo cambia la información local de Folio.
+- **Nueva colección** crea una colección. Desde el lápiz de cada libro, elige una o más colecciones y escribe una categoría. Puedes editar título, autor y portada (PNG, JPG o WebP hasta 16 MB). Pulsa **Guardar ficha**. Solo cambia la información local de Yachay.
 - Cambia entre cuadrícula y lista. Combina búsqueda, formato, estado y categoría. Ordena por lectura reciente, incorporación, título, autor o progreso. Llegar a la última página o capítulo no indica necesariamente que hayas terminado el libro.
 - **Estadísticas** muestra libros abiertos, anotaciones y tiempo con el lector en primer plano. El tiempo empieza a registrarse en la v0.4, incluye pausas con la ventana activa y se guarda periódicamente y al volver a la biblioteca. No recupera tiempos anteriores. Al quitar un libro se eliminan sus estadísticas.
 

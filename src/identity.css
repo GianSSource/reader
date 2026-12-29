@@ -1,17 +1,26 @@
-/* Folio — tinta, papel y cobre */
+/* Yachay — tinta, castaño, tierra y arena */
+main {
+  --surface: color-mix(in srgb, var(--panel) 56%, var(--bg));
+  --hair: color-mix(in srgb, var(--ink) 13%, transparent);
+  --tint: color-mix(in srgb, var(--accent) 10%, transparent);
+  --danger: #9a3928;
+}
+main.dark {
+  --danger: #ffb3a0;
+}
 main[data-theme="light"] {
-  --bg: #faf8f2;
-  --panel: #efeee6;
-  --ink: #153b38;
-  --accent: #176457;
-  --line: #254e4425;
+  --bg: #faf6ef;
+  --panel: #ede3d7;
+  --ink: #140f09;
+  --accent: #70452f;
+  --line: #50403125;
 }
 main[data-theme="dark"] {
-  --bg: #101e20;
-  --panel: #1a2c2d;
-  --ink: #f3f1e6;
-  --accent: #96dac5;
-  --line: #cce7dc24;
+  --bg: #140f09;
+  --panel: #2b211b;
+  --ink: #f6ebdc;
+  --accent: #e4b994;
+  --line: #edd8c424;
 }
 .shelf :is(h1, h2, h3) {
   text-wrap: pretty;
@@ -25,8 +34,8 @@ main .shelf > h1,
 }
 main .shelf .libraryHeading .plus {
   color: #fff7e2;
-  background: #195f55;
-  box-shadow: 0 3px 9px #082f361c;
+  background: #492d22;
+  box-shadow: 0 3px 9px #2419151c;
 }
 main .shelf .viewTrigger {
   border-radius: 12px;
@@ -34,17 +43,17 @@ main .shelf .viewTrigger {
   color: var(--ink);
 }
 main .shelf .libraryHeading .plus:hover {
-  background: #287967;
+  background: #754e38;
 }
 main .shelf :is(.grid .cover, .strip96 img) {
   box-shadow:
-    1px 2px 2px #0a272812,
-    0 9px 19px #081f251a;
+    1px 2px 2px #24191512,
+    0 9px 19px #2419151a;
 }
 main .shelf .tiles96 .hero96 {
   background:
     radial-gradient(ellipse at 14% 118%, #b47849, transparent 52%),
-    linear-gradient(125deg, #225b55, #0b3033 85%);
+    linear-gradient(125deg, #70452f, #281a14 85%);
   border: 1px solid #c69b6438;
 }
 main
@@ -61,7 +70,7 @@ main
   border-radius: 18px;
   background: color-mix(in srgb, var(--panel) 70%, var(--bg));
   border: 1px solid var(--line);
-  box-shadow: 0 4px 15px #11292705;
+  box-shadow: 0 4px 15px #24191505;
 }
 main .shelf :is(.tag96, .smart .eyebrow) {
   font: 600 11px "Segoe UI";
@@ -71,14 +80,14 @@ main .shelf .smartCard:hover {
   border-color: var(--accent);
 }
 main .shelf :is(.primary, .smartTabs button[aria-pressed="true"]) {
-  background: #195f55;
+  background: #492d22;
   color: #fffaf0;
 }
 main .shelf .primary:hover {
-  background: #21776a;
+  background: #78513b;
 }
 main :is(.sheet96, .smartDialog, .menu96, .choices) {
-  box-shadow: 0 20px 65px #041a2036;
+  box-shadow: 0 20px 65px #24191536;
 }
 main :is(.sheet96, .shelf, .smartDialog) {
   scrollbar-width: thin;

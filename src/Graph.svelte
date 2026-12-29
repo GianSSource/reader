@@ -615,7 +615,7 @@
     gap: 1px;
   }
   .node.authorNode {
-    border: 2px solid #328d89;
+    border: 2px solid #8c6f5d;
     border-radius: 9px;
   }
   .node.conceptNode {

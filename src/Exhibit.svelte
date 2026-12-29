@@ -400,7 +400,7 @@
     flex: 1 0 auto;
     min-height: 400px;
     overflow: hidden;
-    background: linear-gradient(142deg, #9aa9b9 0%, #738294 40%, #404c5e 85%);
+    background: linear-gradient(142deg, #cda78a 0%, #78513b 40%, #492d22 85%);
     box-shadow: 0 18px 45px -20px #18212b7a;
   }
   .exhibit button {
@@ -424,7 +424,7 @@
     display: flex;
     align-items: center;
     padding: clamp(60px, 9vh, 92px) 0 clamp(50px, 8vh, 80px) 4%;
-    background: linear-gradient(90deg, #27334548, transparent 75%);
+    background: linear-gradient(90deg, #38271e48, transparent 75%);
   }
   .folio-index,
   .steps {
@@ -586,7 +586,7 @@
   .facts {
     min-width: 0;
     width: 25%;
-    background: #26303f55;
+    background: #24191555;
     border-left: 1px solid #ffffff26;
     display: flex;
     flex-direction: column;
@@ -605,7 +605,7 @@
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    background: #121c2a44;
+    background: #24191544;
     padding: 9px;
     flex-shrink: 0;
   }
@@ -779,7 +779,7 @@
   .exhibit .play, .exhibit .read-link {
     margin-block-end: 4px;
     background: #fff1d9;
-    color: #123837;
+    color: #38271e;
     padding: 11px 19px;
     border-radius: 24px;
     font: 600 13px "Segoe UI";
@@ -787,7 +787,7 @@
     text-transform: none;
   }
   .exhibit .play {margin-top: 5px}
-  .exhibit :is(.play, .read-link):hover {background: white; color: #103638}
+  .exhibit :is(.play, .read-link):hover {background: white; color: #321f18}
   .film-caption .arrows button, .operations button, .stage .arrows button {
     border-radius: 50%;
     background: #ffffff12;
@@ -909,7 +909,7 @@
 
   .exhibit {
     border-radius: 20px;
-    background: #103638;
+    background: #321f18;
     box-shadow:
       0 24px 48px -22px #101827ab,
       inset 0 0 0 1px #ffffff29;
@@ -921,16 +921,16 @@
     z-index: -1;
     background:
       radial-gradient(ellipse at 55% 40%,color-mix(in srgb,var(--tone) 63%,#e7cb9d),transparent 59%),
-      linear-gradient(120deg,#1c5851,#0b262a);
+      linear-gradient(120deg,#623d2c,#241915);
   }
   .exhibit.cinema::before {
-    background: radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--tone) 46%,#524a36),#122c2b 73%,#102324);
+    background: radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--tone) 46%,#524a36),#241915 73%,#241915);
   }
   .stage {
-    background: linear-gradient(90deg, #0a302fef, #0d302dc2 32%,transparent 70%);
+    background: linear-gradient(90deg, #241915ef, #241915c2 32%,transparent 70%);
   }
   .facts {
-    background: #081f22a3;
+    background: #241915a3;
   }
   .plate :global(svg) {background:#ffffff17;color:#ffdbab}
   .facts dd,
@@ -1001,11 +1001,11 @@
   }
   .exhibit.flow3d {
     flex-direction:column;
-    background:#0f282b;
+    background:#241915;
   }
   .exhibit.flow3d::before {
-    background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tone) 60%,#5c8174),transparent 70%),
-      linear-gradient(155deg,#26534f,#0b2226 78%);
+    background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tone) 60%,#78513b),transparent 70%),
+      linear-gradient(155deg,#492d22,#241915 78%);
   }
   .flowTrack {
     flex:1;

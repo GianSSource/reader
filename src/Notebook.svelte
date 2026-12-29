@@ -374,7 +374,7 @@
           );
       }
       const files: [number, string][] = [];
-      let index = "# Cuaderno de Folio\n\n";
+      let index = "# Cuaderno de Yachay\n\n";
       for (const [id, body] of grouped) {
         index +=
           "- [[{{FOLIO_FOLDER}}/Libro-" +
@@ -685,6 +685,7 @@
     </div>
   {/key}
   <dialog
+    aria-labelledby="link-note"
     bind:this={dialog}
     onclose={() => (source = null)}
     oncancel={(e) => {
@@ -692,7 +693,7 @@
     }}
   >
     <header>
-      <h3>Vincular anotación</h3>
+      <h3 id="link-note">Vincular anotación</h3>
       <button disabled={working} onclick={() => dialog.close()}>Cerrar</button>
     </header>
     {#if source}<p>{summary(source)}</p>{/if}
@@ -874,7 +875,7 @@
     border-radius: 20px;
     background: var(--surface);
     border-color: var(--hair);
-    box-shadow: inset 0 1px #ffffff0a, 0 5px 18px #112a2810;
+    box-shadow: inset 0 1px #ffffff0a, 0 5px 18px #140f0910;
   }
   .noteMeta {
     display: flex;

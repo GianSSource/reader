@@ -141,7 +141,7 @@
     />
   </label>
   <button
-    onclick={() => say("speak", "Esta es la voz que escucharás en Folio.")}
+    onclick={() => say("speak", "Esta es la voz que escucharás en Yachay.")}
   >
     Probar voz
   </button>

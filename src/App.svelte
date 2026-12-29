@@ -1943,8 +1943,8 @@
       }}
     />
   {/if}
-  <dialog bind:this={confirmation}>
-    <h3>¿Quitar de la biblioteca?</h3>
+  <dialog class="confirmRemoval" bind:this={confirmation} aria-labelledby="remove-book">
+    <h3 id="remove-book">¿Quitar de la biblioteca?</h3>
     {#if removing}<p>{info[removing.id]?.title || removing.title}</p>{/if}
     <p>
       Se borrarán el progreso, los marcadores, las notas y la copia local de

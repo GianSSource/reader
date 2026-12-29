@@ -129,7 +129,7 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: #21594d;
+    background: #623d2c;
     color: #fff;
     box-shadow: 0 3px 8px #0c382222;
   }
@@ -142,7 +142,7 @@
     transform: rotate(45deg);
   }
   .import-wrap .plus:hover {
-    background: #307866;
+    background: #78513b;
   }
   .choices {
     position: absolute;
@@ -154,7 +154,7 @@
     border: 1px solid var(--line);
     border-radius: 14px;
     background: var(--bg);
-    box-shadow: 0 12px 36px #10272029;
+    box-shadow: 0 12px 36px #24191529;
   }
   .choices button {
     width: 100%;
@@ -167,15 +167,15 @@
     padding: 32px 36px 26px;
     text-align: center;
     background:
-      linear-gradient(110deg, #103638, #154943f5 55%, #103638b8),
-      url("/horizonte.svg") right center / 55% auto no-repeat, #103638;
+      linear-gradient(110deg, #321f18, #492d22f5 55%, #321f18b8),
+      url("/horizonte.svg") right center / 55% auto no-repeat, #321f18;
     color: #f0f9ff;
     border-radius: 22px;
     border: 1px solid var(--line);
-    box-shadow: 0 20px 60px #001b2444;
+    box-shadow: 0 20px 60px #24191544;
   }
   .import-progress::backdrop {
-    background: #0c1b2466;
+    background: #24191566;
     backdrop-filter: blur(4px);
   }
   .import-progress p {
@@ -203,7 +203,7 @@
   .import-progress small {
     background: transparent;
     opacity: 1;
-    color: #d8ede5;
+    color: #eddcca;
     display: block;
     white-space: nowrap;
     overflow: hidden;

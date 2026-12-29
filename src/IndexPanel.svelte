@@ -127,7 +127,7 @@
   </summary>
   <div class="inside">
     <p>
-      Elige una carpeta privada del NAS. Folio guarda los fragmentos y sus
+      Elige una carpeta privada del NAS. Yachay guarda los fragmentos y sus
       vectores sin cifrar, separados por perfil. Cambiar de carpeta conserva el
       índice anterior en su ubicación.
     </p>

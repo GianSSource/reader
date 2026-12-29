@@ -192,7 +192,7 @@ fn write_notebook(root: &std::path::Path, files: Vec<(i64, String)>) -> Result<P
     use std::{fs, io::Write};
     let mut i = 1;
     let path = loop {
-        let p = root.join(format!("Folio-{i:03}"));
+        let p = root.join(format!("Yachay-{i:03}"));
         match fs::create_dir(&p) {
             Ok(()) => break p,
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => i += 1,
@@ -207,7 +207,7 @@ fn write_notebook(root: &std::path::Path, files: Vec<(i64, String)>) -> Result<P
         };
         let data = body.replace(
             "[[{{FOLIO_FOLDER}}/Libro-",
-            &format!("[[Folio-{i:03}/Libro-"),
+            &format!("[[Yachay-{i:03}/Libro-"),
         );
         fs::OpenOptions::new()
             .write(true)
@@ -240,10 +240,10 @@ fn separate_notebooks() {
         )
         .unwrap();
         for (file, expected) in [
-            ("Índice.md", format!("[[Folio-{n:03}/Libro-3]]")),
+            ("Índice.md", format!("[[Yachay-{n:03}/Libro-3]]")),
             (
                 "Libro-3.md",
-                format!("Café [[Folio-{n:03}/Libro-4#Nota 2]]"),
+                format!("Café [[Yachay-{n:03}/Libro-4#Nota 2]]"),
             ),
         ] {
             let p = dir.join(file);
@@ -252,7 +252,7 @@ fn separate_notebooks() {
         }
     }
     for n in 1..=2 {
-        fs::remove_dir(root.join(format!("Folio-{n:03}"))).unwrap();
+        fs::remove_dir(root.join(format!("Yachay-{n:03}"))).unwrap();
     }
     fs::remove_dir(root).unwrap();
 }
@@ -385,7 +385,7 @@ async fn backup(home: State<'_, Home>) -> Result<String> {
             .map_err(err)?;
         let name: String = db
             .query_row(
-                "SELECT strftime('Folio-%Y%m%d-%H%M%S.sqlite','now','localtime')",
+                "SELECT strftime('Yachay-%Y%m%d-%H%M%S.sqlite','now','localtime')",
                 [],
                 |r| r.get(0),
             )
@@ -508,7 +508,7 @@ fn main() {
             forget
         ])
         .run(tauri::generate_context!())
-        .expect("Folio");
+        .expect("Yachay");
 }
 
 #[test]

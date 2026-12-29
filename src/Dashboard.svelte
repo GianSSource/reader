@@ -203,7 +203,7 @@
             onclick={() =>
               speech(
                 "speak",
-                "Bienvenido a Folio. Elige tu próxima lectura.",
+                "Bienvenido a Yachay. Elige tu próxima lectura.",
               ).catch((e) => (status = String(e)))}
           >
             <Play size={14} />Probar voz
