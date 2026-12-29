@@ -153,7 +153,6 @@ main .shelf .filters select:is(:hover, :focus-visible) {
 .prefs6 .box6:last-child {
   grid-column: span 2;
 }
-.prefs6 .profile,
 .prefs6 .storage {
   grid-column: span 3;
 }
@@ -247,7 +246,6 @@ main .shelf .filters select:is(:hover, :focus-visible) {
   border-radius: 14px;
   text-align: center;
 }
-.prefs6 .profile,
 .insights .featured {
   background:
     radial-gradient(circle at 95% 5%, #ffffff14, transparent 55%),

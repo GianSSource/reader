@@ -503,6 +503,16 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   console.log("OK consulta voluntaria, error de red, aviso de actualización y enlaces");
   await hit("Ir a Mi perfil");
   await page.getByRole("heading",{name:"Mi perfil",exact:true}).waitFor();
+  assert.equal(await page.locator(".readingSummary dd").first().innerText(),"17");
+  for (const width of [760,1160]) {
+    await page.setViewportSize({width,height:width===760?540:780});
+    await page.waitForTimeout(350);
+    assert(await page.locator(".shelf").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    const avatar = await page.locator(".profileAvatar").boundingBox();
+    assert(Math.abs(avatar.width-avatar.height)<1);
+    assert.equal(await page.locator(".readingSummary dd").last().innerText(),"51");
+    await page.screenshot({path:"docs/v1.0.0/perfil-oscuro-"+width+".png"});
+  }
   await hit("Configuración");
   await hit("Biblioteca y NAS");
   const sync = page.getByRole("checkbox",{name:"Sincronizar también mi perfil"});

@@ -3,6 +3,11 @@
   import Storage from "./Storage.svelte";
   import {
     UserRound,
+    Users,
+    Clock3,
+    BookOpen,
+    NotebookPen,
+    HardDrive,
     UserPlus,
     ArchiveRestore,
     FolderOpen,
@@ -19,14 +24,17 @@
     reload,
   } from "./workspace";
   import { invoke } from "@tauri-apps/api/core";
-  let { profile }: { profile: boolean } = $props();
+  let {
+    profile,
+  }: { profile: false | { count: number; time: string; notes: number } } =
+    $props();
   let restoring = $state(false),
     target = $state("");
   let initials = $derived(
     $config.name
       .split(/\s+/)
       .slice(0, 2)
-      .map((s) => s[0])
+      .map((s) => Array.from(s)[0])
       .join("")
       .toUpperCase(),
   );
@@ -58,38 +66,74 @@
   watchLoading(() => pending && "Actualizando configuración…");
 </script>
 
-{#if profile}<div class="box6 profile">
-    <div class="identity">
-      <span class="monogram" aria-hidden="true">{initials}</span>
+{#if profile}
+  <div class="prefHead">
+    <h1>Mi perfil</h1>
+    {#if $config.profiles.length > 1}
+      <fieldset class="switcher" disabled={pending || $working}>
+        <select aria-label="Cambiar de perfil" bind:value={target}>
+          <option value="">Elegir otro perfil</option>
+          {#each $config.profiles.filter((p) => p !== $config.name) as other}
+            <option value={other}>{other}</option>
+          {/each}
+        </select>
+        <button disabled={!target} onclick={() => action("open", target)}>
+          <UserRound size={15} /> Cambiar
+        </button>
+      </fieldset>
+    {/if}
+    {#if error && failedAction === "open"}<span
+        class="switchError"
+        role="alert"
+      >
+        {error}
+      </span>{/if}
+  </div>
+  <section class="profileBanner" aria-label="Perfil activo">
+    <div class="profileIdentity">
+      <span class="profileAvatar" aria-hidden="true">{initials}</span>
       <div>
         <small>Perfil activo</small>
-        <h3>{$config.name}</h3>
-        <span class="location">
-          {$config.portable ? "Portable" : "En este equipo"} · {$config.sync
-            ? "Avance sincronizable"
-            : "Solo local"}
+        <h2>{$config.name}</h2>
+        <span class="profileLocation">
+          <span>
+            <HardDrive size={14} />{$config.portable
+              ? "Portable"
+              : "En este equipo"}
+          </span>
+          <span>
+            <RefreshCw size={14} />{$config.sync
+              ? $expanded
+                ? "Progreso y perfil en NAS"
+                : "Progreso en NAS"
+              : "Solo local"}
+          </span>
         </span>
       </div>
     </div>
+    <dl class="readingSummary">
+      <div>
+        <dt><BookOpen size={17} />Libros</dt>
+        <dd>{profile.count}</dd>
+      </div>
+      <div>
+        <dt><Clock3 size={17} />Tiempo de lectura</dt>
+        <dd>{profile.time}</dd>
+      </div>
+      <div>
+        <dt><NotebookPen size={17} />Anotaciones</dt>
+        <dd>{profile.notes}</dd>
+      </div>
+    </dl>
+  </section>
+  <section class="box6 profile">
+    <h3><Users />Gestionar perfiles</h3>
     <fieldset disabled={pending || $working}>
-      {#if $config.profiles.length > 1}
-        <div class="switcher">
-          <select aria-label="Cambiar de perfil" bind:value={target}>
-            <option value="">Elegir otro perfil</option>
-            {#each $config.profiles.filter((p) => p !== $config.name) as profile}<option
-                value={profile}
-              >
-                {profile}
-              </option>{/each}
-          </select><button
-            disabled={!target}
-            onclick={() => action("open", target)}
-          >
-            <UserRound size={15} /> Cambiar
-          </button>
-        </div>
-      {/if}
-      <div class="profileModes">
+      <div
+        class="prefNav profileModes"
+        role="group"
+        aria-label="Acciones de perfil"
+      >
         <button
           aria-pressed={!restoring}
           onclick={() => {
@@ -110,32 +154,35 @@
         </button>
       </div>
       <label>
-        Nombre del nuevo perfil<input
+        Nombre del nuevo perfil
+        <input
           maxlength="40"
           placeholder="Ej. Lecturas de casa"
           aria-label="Nombre del nuevo perfil"
+          aria-invalid={duplicate}
           bind:value={name}
         />
       </label>
       {#if duplicate}<p role="alert">
           Ya existe ese perfil. Elige otro nombre.
         </p>{/if}
-      <button
-        class="confirmProfile"
-        disabled={!name.trim() || duplicate}
-        onclick={() => action(restoring ? "restore" : "new", name)}
-      >
-        {restoring ? "Restaurar copia en perfil nuevo" : "Crear perfil"}
-      </button>
       <p>
         {restoring
-          ? "Elige una copia SQLite. Tu perfil actual se conserva."
+          ? "Elige una copia SQLite para restaurarla en otro perfil. El actual se conserva."
           : "Cada perfil tiene su propia biblioteca y preferencias."} Folio se reinicia
         al cambiar de perfil.
       </p>
+      <button
+        class="primary"
+        disabled={!name.trim() || duplicate}
+        onclick={() => action(restoring ? "restore" : "new", name)}
+      >
+        {#if restoring}<ArchiveRestore size={16} />Restaurar copia en perfil
+          nuevo{:else}<Plus size={16} />Crear perfil{/if}
+      </button>
+      {#if error && failedAction !== "open"}<p role="alert">{error}</p>{/if}
     </fieldset>
-    {#if error}<p role="alert">{error}</p>{/if}
-  </div>
+  </section>
 {:else}
   <div class="libraryStack">
     <div class="box6 folders">

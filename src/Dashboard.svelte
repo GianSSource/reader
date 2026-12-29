@@ -10,6 +10,9 @@
   import { speech } from "./access";
   import {
     Archive,
+    ShieldCheck,
+    FileMinus,
+    Download,
     ChevronLeft,
     ChevronRight,
     BookOpen,
@@ -34,7 +37,7 @@
     setTheme,
   }: {
     history: boolean;
-    profile: boolean;
+    profile: false | { count: number; time: string; notes: number };
     openProfile: () => void;
     openBook: (id: number) => void;
     name: (id: number) => string;
@@ -183,19 +186,34 @@
     </div>
   </div>
 {:else if profile}
-  <h1>Mi perfil</h1>
-  <div class="prefs6 account">
-    <Workspace {profile} />
-    <div class="box6">
-      <h3><Archive /> Copia de seguridad</h3>
-      <p>
-        Guarda la biblioteca, las fichas, el progreso, las anotaciones y el
-        historial en una base SQLite. Los archivos originales y las preferencias
-        del dispositivo quedan fuera de la copia.
-      </p>
-      <button class="primary" disabled={saving} onclick={backup}>
-        {saving ? "Verificando…" : "Crear copia de seguridad"}
-      </button>
+  <div class="preferences">
+    <div class="prefs6 settings account">
+      <Workspace {profile} />
+      <section class="box6 backupCard">
+        <h3><Archive />Copia de seguridad</h3>
+        <div class="backupInfo">
+          <ShieldCheck size={18} />
+          <div>
+            <strong>Se guarda en SQLite</strong>
+            <p>
+              Biblioteca, fichas, progreso, anotaciones e historial de lectura.
+            </p>
+          </div>
+        </div>
+        <div class="backupInfo">
+          <FileMinus size={18} />
+          <div>
+            <strong>Queda fuera de la copia</strong>
+            <p>Archivos originales y preferencias del dispositivo.</p>
+          </div>
+        </div>
+        <button class="primary" disabled={saving} onclick={backup}>
+          <Download size={16} />{saving
+            ? "Verificando…"
+            : "Crear copia de seguridad"}
+        </button>
+        {#if status}<p role="status">{status}</p>{/if}
+      </section>
     </div>
   </div>
 {:else}
@@ -352,4 +370,6 @@
     </div>
   </div>
 {/if}
-{#if status}<p role="status" style="overflow-wrap:anywhere">{status}</p>{/if}
+{#if !profile && status}<p role="status" style="overflow-wrap:anywhere">
+    {status}
+  </p>{/if}

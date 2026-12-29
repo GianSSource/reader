@@ -685,7 +685,10 @@
   {:else if mode === "history" || mode === "prefs" || mode === "profile"}
     {#key mode}<Dashboard
         history={mode === "history"}
-        profile={mode === "profile"}
+        profile={mode === "profile" && {
+          count: books.length, time: duration(totalTime),
+          notes: books.reduce((sum, book) => sum + (book.notes || 0), 0),
+        }}
         openProfile={() => switchTo("profile")}
         {theme}
         {setTheme}
