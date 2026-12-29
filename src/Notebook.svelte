@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { revealOnChange } from "./sectionMotion.svelte";
   import { watchLoading } from "./loading.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import Explore from "./Explore.svelte";
@@ -404,7 +405,7 @@
   );
 </script>
 
-<div class="journal preferences">
+<div class="journal preferences" {@attach revealOnChange(() => view, ".journalContent")}>
   <div class="journalBar">
     <header class="prefHead">
       <h1>Cuaderno</h1>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { revealOnChange } from "./sectionMotion.svelte";
   import { oppositeTheme } from "./themes";
   import { bookWheel } from "./bookWheel";
   import { watchLoading } from "./loading.svelte";
@@ -685,6 +686,7 @@
   aria-keyshortcuts="F6"
   aria-label={"Sección · "+(sections.find(s=>s.id===mode)?.label||shelf||(mode==="prefs"?"Configuración":"Perfil"))}
   {@attach context}
+  {@attach revealOnChange(() => [mode, shelf, layout])}
   class={{
     shelf: true,
     showroom:

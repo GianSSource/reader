@@ -146,6 +146,21 @@ try {
   await page.locator(".hero96 .jacket96").waitFor();
   assert.equal(await welcome.count(),0);
   console.log("OK bienvenida adaptable y primera ejecución");
+  const navigation = page.locator(".shelf");
+  const transitionCount = () => navigation.evaluate(el =>
+    el.getAnimations().filter(a => a.id === "yachay-section").length);
+  assert.equal(await transitionCount(), 0);
+  await hit("Estadísticas");
+  assert.equal(await transitionCount(), 1);
+  await hit("Inicio");
+  assert.equal(await transitionCount(), 1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForFunction(() => !document.querySelector(".shelf").getAnimations().some(a => a.id === "yachay-section"));
+  await hit("Estadísticas");
+  assert.equal(await transitionCount(), 0);
+  await hit("Inicio");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  console.log("OK navegación rápida, cancelación y movimiento reducido");
   assert.equal(await page.locator(".shelf").evaluate(el=>getComputedStyle(el).scrollbarWidth),"none");
   assert.equal(await page.getByLabel("Minutos diarios").evaluate(el=>getComputedStyle(el.selectedOptions[0],"::checkmark").display),"none");
   await page.getByLabel("Minutos diarios").selectOption("30");

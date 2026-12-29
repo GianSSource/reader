@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { revealOnChange } from "./sectionMotion.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
   import {
@@ -254,6 +255,7 @@
 <div
   class="smart preferences"
   bind:this={catalog}
+  {@attach revealOnChange(() => [tab, key])}
   style:--catalog-top={headHeight + "px"}
 >
   <div class="catalogHead" bind:offsetHeight={headHeight}>

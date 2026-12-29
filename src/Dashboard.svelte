@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { revealOnChange } from "./sectionMotion.svelte";
   import { rangeFill } from "./slider";
   import { watchLoading } from "./loading.svelte";
   import { invoke } from "@tauri-apps/api/core";
@@ -104,7 +105,7 @@
     </div>
   </div>
 {:else}
-  <div class="preferences">
+  <div class="preferences" {@attach revealOnChange(() => section, ":scope > div:not([hidden], .prefHead)")}>
     <div class="prefHead">
       <h1>Configuración</h1>
       <div class="prefNav" role="group" aria-label="Secciones de configuración">
