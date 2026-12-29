@@ -66,18 +66,17 @@ main label > input[type="search"]:focus-visible {
   box-shadow: none;
 }
 main :is(.rail, .librarySearch) label.sideSearch {
-  --field-edge: #ffffff23;
-  --field-focus: #f5c486;
-  background: #ffffff0d;
-  color: #f4faf7;
+  --field-edge: color-mix(in srgb, var(--ink) 17%, transparent);
+  --field-focus: var(--accent);
+  background: var(--bg);
+  color: var(--ink);
   font-size: 13px;
   padding: 0 9px;
   min-height: 36px;
   flex-shrink: 0;
   gap: 8px;
-  border-radius: 9px;
-  margin-bottom: 10px;
-  color-scheme: dark;
+  border-radius: 12px;
+  margin-bottom: 0;
 }
 main .librarySearch {
   flex: 1 1 0;
@@ -85,7 +84,7 @@ main .librarySearch {
 }
 main .librarySearch label.sideSearch.floating {
   margin: 0;
-  background: #143638;
+  background: var(--surface);
   width: min(100%, 300px);
 }
 .sideSearch kbd {
@@ -93,9 +92,9 @@ main .librarySearch label.sideSearch.floating {
   white-space: nowrap;
   font: 500 10px/16px "Segoe UI", sans-serif;
   padding: 0 5px;
-  color: #c7dcd7;
-  background: #ffffff0a;
-  border: 1px solid #ffffff21;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--hair);
   border-radius: 5px;
 }
 .sideSearch:focus-within kbd {

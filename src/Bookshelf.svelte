@@ -369,7 +369,7 @@
   function railKey(event: KeyboardEvent) {
     if(event.key==="F6"&&!document.querySelector("dialog[open]")){
       event.preventDefault();
-      const target=rail.contains(document.activeElement)?document.querySelector<HTMLElement>(mode === "notebook" ? ".journalContent" : ".shelf"):rail.querySelector<HTMLElement>('[aria-current="page"],.rail-brand');
+      const target=rail.contains(document.activeElement)?document.querySelector<HTMLElement>(mode === "notebook" ? ".journalContent" : ".shelf"):rail.querySelector<HTMLElement>('[aria-current="page"]') ?? rail.querySelector<HTMLElement>(".rail-brand");
       target?.focus({preventScroll:true});
       return;
     }
@@ -426,19 +426,26 @@
     localStorage.folioSidebar = value ? "compact" : "expanded";
     hint = null;
   }
+  function showHint(el: HTMLButtonElement) {
+    if (!compact) return;
+    const rect = el.getBoundingClientRect();
+    hint = {
+      text: el.getAttribute("aria-label") || "",
+      x: rail.getBoundingClientRect().right + 8,
+      y: Math.max(24, Math.min(window.innerHeight - 24, rect.top + rect.height / 2)),
+    };
+  }
+  function syncHint(event: Event) {
+    const area = event.currentTarget as HTMLElement;
+    const hovered = area.querySelector<HTMLButtonElement>("button:hover");
+    if (hovered && compact) showHint(hovered);
+    else hint = null;
+  }
   function hintFor(el: HTMLButtonElement) {
     const hide = () => {
       hint = null;
     };
-    const show = () => {
-      if (!compact) return;
-      const rect = el.getBoundingClientRect();
-      hint = {
-        text: el.getAttribute("aria-label") || "",
-        x: rect.right + 5,
-        y: rect.top + rect.height / 2,
-      };
-    };
+    const show = () => showHint(el);
     el.addEventListener("mouseenter", show);
     el.addEventListener("focus", show);
     el.addEventListener("mouseleave", hide);
@@ -514,7 +521,6 @@
   class={{ rail: true, compact }}
   aria-label="Navegación principal"
   bind:this={rail}
-  onscroll={() => (hint = null)}
 >
   <button
     class="rail-brand"
@@ -527,7 +533,6 @@
       Folio
     </span><span class="rail-fold"><ChevronLeft /></span>
   </button>
-  <div class="rail-rule"></div>
   {#if compact}
     <button
       class={{ "rail-find": true, selected: !!query }}
@@ -540,112 +545,120 @@
     </button>
   {/if}
   {#if !compact}{@render librarySearch()}{/if}
-  <div class="rail-heading">General</div>
-  <div class="rail-links">
-    {#each sections as item}
-      <button
-        class={{ selected: mode === item.id }}
-        aria-label={item.label}
-        aria-current={mode === item.id ? "page" : undefined}
-        {@attach hintFor}
-        onclick={() => switchTo(item.id)}
-      >
-        <item.icon /><span class="rail-text">{item.label}</span>
-      </button>
-    {/each}
+  <div class="rail-scroll" onscroll={syncHint}>
+    <div class="rail-heading">General</div>
+    <div class="rail-links">
+      {#each sections as item}
+        {#if item.id === "notebook"}<div class="rail-heading">Actividad</div>{/if}
+        <button
+          class={{ selected: mode === item.id }}
+          aria-label={item.label}
+          aria-current={mode === item.id ? "page" : undefined}
+          {@attach hintFor}
+          onclick={() => switchTo(item.id)}
+        >
+          <item.icon /><span class="rail-text">{item.label}</span>
+        </button>
+      {/each}
+    </div>
+    <div class="rail-rule"></div>
     <button
+      class={{ "rail-group": true, selected: !!shelf && !collectionsOpen }}
+      aria-label="Colecciones"
+      aria-expanded={collectionsOpen}
+      {@attach hintFor}
+      onclick={() => (collectionsOpen = !collectionsOpen)}
+    >
+      <FolderOpen /><span class="rail-text">Colecciones</span><ChevronRight />
+    </button>
+    {#if collectionsOpen}
+      <div class="rail-box">
+        <div class="rail-shelves">
+          {#each shelves as name, i}
+            <button
+              class={{ selected: shelf === name }}
+              aria-current={shelf === name ? "page" : undefined}
+              title={compact ? undefined : name}
+              aria-label={name}
+              {@attach hintFor}
+              onclick={() => switchTo("collection", name)}
+            >
+              <span
+                class="rail-monogram"
+                style:background={["#75564e", "#45635b", "#60526b", "#455568"][
+                  i % 4
+                ]}
+              >
+                {initials(name)}
+              </span>
+              <span class="rail-text">{name}</span>
+            </button>
+          {:else}
+            <div class="rail-empty">
+              <FolderOpen /><span class="rail-text">Sin colecciones</span>
+            </div>
+          {/each}
+        </div>
+        {#if !editing}
+          {#if adding && !compact}
+            <div class="rail-create">
+              {@render creator()}<button
+                aria-label="Cancelar nueva colección"
+                onclick={() => {
+                  adding = false;
+                  newName = "";
+                }}
+              >
+                <X />
+              </button>
+            </div>
+          {:else}
+            <button
+              class="rail-add"
+              aria-label="Nueva colección"
+              {@attach hintFor}
+              onclick={async () => {
+                collapse(false);
+                adding = true;
+                await tick();
+                rail
+                  .querySelector<HTMLInputElement>(".rail-create input")
+                  ?.focus();
+              }}
+            >
+              <Plus /><span class="rail-text">Nueva colección</span>
+            </button>
+          {/if}
+        {/if}
+      </div>
+    {/if}
+  </div>
+  <div class="rail-utilities">
+    <button
+      class="rail-theme"
+      title={compact ? undefined : dark ? "Tema claro" : "Tema oscuro"}
       aria-label={dark ? "Tema claro" : "Tema oscuro"}
       {@attach hintFor}
       onclick={() => setTheme(dark ? "light" : "dark")}
     >
-      {#if dark}<Sun />{:else}<Moon />{/if}<span class="rail-text">
-        {dark ? "Tema claro" : "Tema oscuro"}
+      {#if dark}<Sun />{:else}<Moon />{/if}
+    </button>
+    <button
+      class={{ "rail-bottom": true, updateReady: $release?.available, selected: mode === "prefs" }}
+      aria-label="Configuración"
+      aria-current={mode === "prefs" ? "page" : undefined}
+      {@attach hintFor}
+      onclick={() => switchTo("prefs")}
+    >
+      <span class="rail-gear"><Settings /></span><span class="rail-text">
+        Configuración
       </span>
     </button>
   </div>
-  <div class="rail-rule"></div>
-  <button
-    class="rail-group"
-    aria-label="Colecciones"
-    aria-expanded={collectionsOpen}
-    {@attach hintFor}
-    onclick={() => (collectionsOpen = !collectionsOpen)}
-  >
-    <FolderOpen /><span class="rail-text">Colecciones</span><ChevronRight />
-  </button>
-  {#if collectionsOpen}
-    <div class="rail-box">
-      <div class="rail-shelves" onscroll={() => (hint = null)}>
-        {#each shelves as name, i}
-          <button
-            class={{ selected: shelf === name }}
-            aria-label={name}
-            {@attach hintFor}
-            onclick={() => switchTo("collection", name)}
-          >
-            <span
-              class="rail-monogram"
-              style:background={["#75564e", "#45635b", "#60526b", "#455568"][
-                i % 4
-              ]}
-            >
-              {initials(name)}
-            </span>
-            <span class="rail-text">{name}</span>
-          </button>
-        {:else}
-          <div class="rail-empty">
-            <FolderOpen /><span class="rail-text">Sin colecciones</span>
-          </div>
-        {/each}
-      </div>
-      {#if !editing}
-        {#if adding && !compact}
-          <div class="rail-create">
-            {@render creator()}<button
-              aria-label="Cancelar nueva colección"
-              onclick={() => {
-                adding = false;
-                newName = "";
-              }}
-            >
-              <X />
-            </button>
-          </div>
-        {:else}
-          <button
-            class="rail-add"
-            aria-label="Nueva colección"
-            {@attach hintFor}
-            onclick={async () => {
-              collapse(false);
-              adding = true;
-              await tick();
-              rail
-                .querySelector<HTMLInputElement>(".rail-create input")
-                ?.focus();
-            }}
-          >
-            <Plus /><span class="rail-text">Nueva colección</span>
-          </button>
-        {/if}
-      {/if}
-    </div>
-  {/if}
-  <button
-    class={{ "rail-bottom": true, updateReady: $release?.available, selected: mode === "prefs" }}
-    aria-label="Configuración"
-    aria-current={mode === "prefs" ? "page" : undefined}
-    {@attach hintFor}
-    onclick={() => switchTo("prefs")}
-  >
-    <span class="rail-gear"><Settings /></span><span class="rail-text">
-      Configuración
-    </span>
-  </button>
   <button
     class={{ "rail-user": true, selected: mode === "profile" }}
     aria-current={mode === "profile" ? "page" : undefined}
+    title={compact ? undefined : $config.name}
     aria-label={"Perfil · " + $config.name}
     {@attach hintFor}
     onclick={() => switchTo("profile")}

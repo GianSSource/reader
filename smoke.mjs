@@ -651,6 +651,28 @@ try {
       path: process.env.FOLIO_PREVIEW + "/abierta.png",
       animations: "disabled",
     });
+  async function checkRail(state, width, height) {
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(350);
+    const geometry = await rail.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const inside = [...el.querySelectorAll(".rail-user,.rail-bottom,.rail-brand,.rail-theme")].every(button => {
+        const rect = button.getBoundingClientRect();
+        return rect.top >= box.top && rect.bottom <= box.bottom;
+      });
+      const aligned = !el.classList.contains("compact") || [...el.querySelectorAll("button")].every(button => {
+        const icon = button.querySelector("svg,img,.avatar,.rail-monogram");
+        if(!icon) return true;
+        const bounds = icon.getBoundingClientRect();
+        return Math.abs(bounds.x + bounds.width/2 - box.x - box.width/2) < 1;
+      });
+      return {inside,aligned};
+    });
+    assert.deepEqual(geometry,{inside:true,aligned:true});
+    if (process.env.BENTO) await rail.screenshot({path:"docs/v1.0.0/barra-"+state+"-"+width+".png"});
+  }
+  await checkRail("expandida",760,540);
+  await checkRail("expandida",1160,780);
   const libraryIcon = rail.locator('[aria-label="Biblioteca"] svg');
   const expandedX = (await libraryIcon.boundingBox()).x;
   await btn("Contraer barra lateral");
@@ -658,6 +680,8 @@ try {
     () => document.querySelector(".rail").offsetWidth === 60,
   );
   assert.ok(Math.abs((await libraryIcon.boundingBox()).x - expandedX) <= 1);
+  await checkRail("compacta",760,540);
+  await checkRail("compacta",1160,780);
   await checkLibraryHeading("compacta");
   await btn("Buscar libros");
   await page.locator(".sideSearch.floating input").fill("faro");

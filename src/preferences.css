@@ -8,6 +8,7 @@ main .shelf:has(.preferences) {
   margin: 0 auto;
 }
 .preferences,
+.rail,
 main:has(> .readerTop),
 .shelf:has(> .libraryHeading) {
   --surface: color-mix(in srgb, var(--panel) 56%, var(--bg));

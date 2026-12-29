@@ -1,222 +1,167 @@
-/* Navegación compacta */
-main:has(.shelf) {
-  --rail-motion: 240ms cubic-bezier(0.22, 0.75, 0.23, 1);
+/* Navegación de biblioteca */
+main > aside.rail {
+  --rail-muted: color-mix(in srgb, var(--ink) 72%, var(--bg));
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: 20px;
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px #ffffff12,
+    0 5px 18px #112a2810;
 }
-main:has(.shelf) aside.rail {
-  inset: 6px auto 6px 6px;
-  --rail-width: 202px;
-  --copper: #c7bcff;
-  background: #0e0d14;
-  color: #dbd9e4;
-  border: 1px solid #ffffff10;
-  border-radius: 14px;
-  padding: 12px 10px 9px;
-  box-shadow: none;
-  scrollbar-width: none;
+.rail button {
+  border-radius: 11px;
+  color: var(--ink);
 }
-main:has(.shelf) aside.rail.compact {
-  --rail-width: 60px;
+.rail button svg,
+.rail-empty svg {
+  color: var(--rail-muted);
 }
-main aside.rail ~ section.shelf {
-  margin-left: 208px;
-  --shelf-inset: clamp(15px, 2vw, 36px);
-  padding-inline: var(--shelf-inset);
+.rail button:hover:not(:disabled) {
+  background: var(--tint);
 }
-main aside.rail.compact ~ section.shelf {
-  margin-left: 66px;
+.rail button:hover svg,
+.rail .rail-add,
+.rail .rail-add svg {
+  color: var(--accent);
 }
-main .rail button {
-  border-radius: 8px;
-  min-height: 35px;
-  font-size: 13px;
-  gap: 10px;
-  padding: 0 10px;
+.rail button.selected,
+.rail button.selected:hover {
+  color: var(--bg);
+  background: var(--ink);
+  box-shadow: 0 3px 8px #061e2217;
 }
-main .rail .rail-links button,
-main .rail .rail-add {
-  width: 100%;
-}
-main .rail .rail-brand {
-  padding: 0 2px;
-  color: #fff;
-  font-size: 17px;
-}
-main .rail .rail-logo,
-main .rail .rail-fold {
-  background: #262334;
-  color: #f3edff;
-  border-radius: 8px;
-}
-main .rail .rail-logo svg {
-  color: #e6ddff !important;
-}
-main .rail .rail-rule {
-  margin: 11px 4px;
-}
-main .rail button.selected,
-main .rail button.selected:hover,
-main .rail button:hover {
-  background: #23212e;
-  color: white;
-  box-shadow: inset 0 0 0 1px #ffffff0e;
+.rail button.selected svg {
+  color: inherit;
 }
 main .rail button:focus-visible {
-  outline: 2px solid #b6a2fa;
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
+  box-shadow: inset 0 0 0 3px var(--bg);
 }
-main .rail .rail-links {
-  gap: 3px;
+.rail .rail-brand,
+.rail .rail-brand:hover {
+  background:
+    linear-gradient(105deg, #103638, #154943ed 55%, #10363980),
+    url("/horizonte.svg") right 52% / 62% auto no-repeat,
+    #103638;
+  color: #fff7e5;
+  font:
+    400 25px Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  border-radius: 14px;
 }
-main .rail .rail-heading {
-  margin: 0 8px 6px;
-  color: #9896a6;
-  font-size: 11px;
-  text-transform: none;
-  letter-spacing: 0;
+.rail.compact .rail-brand,
+.rail.compact .rail-brand:hover {
+  background: #103638;
 }
-main .rail .rail-find {
-  background: #1d1b25;
-  color: #bab6c9;
-  margin-bottom: 15px;
+.rail .rail-brand:hover {
+  box-shadow: inset 0 0 0 1px #f4cd94aa;
 }
-.rail-find kbd {
-  margin-left: auto;
-  font: 11px "Segoe UI";
-  background: #302e39;
-  border-radius: 4px;
-  padding: 3px 5px;
+.rail-fold {
+  width: 25px;
+  height: 25px;
+  border-radius: 9px;
+  background: #ffffff14;
 }
-main .rail .rail-group {
-  font-weight: 500;
+.rail .rail-brand .rail-fold svg {
+  color: #fff7e5;
 }
-main .rail .rail-group[aria-expanded="true"] svg:last-child {
-  transform: rotate(90deg);
+.rail .rail-find {
+  background: var(--bg);
+  border: 1px solid var(--hair);
 }
-main .rail .rail-group svg:last-child {
-  margin-left: auto;
+.rail .rail-find svg {
+  color: var(--accent);
 }
-main .rail .rail-box {
-  margin: 4px 0 10px;
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
-  flex: 1 1 160px;
-  min-height: 76px;
-  max-height: none;
-  gap: 4px;
-  border-radius: 0;
+.rail-heading {
+  font: 600 10px "Segoe UI";
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--rail-muted);
 }
-main .rail .rail-shelves {
-  gap: 2px;
-  scrollbar-width: none;
+.rail-rule {
+  background: var(--hair);
 }
-main .rail .rail-monogram {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  border: 0;
+.rail .rail-group {
+  font-weight: 600;
+}
+.rail .rail-monogram {
+  color: #fff9ec;
   font-size: 10px;
+  font-weight: 600;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px #ffffff30;
 }
-main .rail .rail-add {
-  position: static;
-  background: transparent;
-  color: #c7b9ff;
-  box-shadow: none;
-  flex: none;
-  align-self: start;
+.rail .rail-empty {
+  color: var(--rail-muted);
   font-size: 12px;
 }
-main .rail .rail-create {
-  bottom: 0;
-  position: static;
-  flex-shrink: 0;
-  padding: 0;
-  background: #201f28;
+.rail .rail-add {
+  font-size: 12px;
 }
-main .rail .rail-create button {
-  padding: 0 4px;
+.rail .rail-create input:focus-visible {
+  outline-offset: -2px;
 }
-main .rail .rail-bottom {
-  margin-top: auto;
-  padding-inline: 10px;
-  align-items: center;
+.rail .rail-user {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  border-radius: 13px;
 }
-main .rail.compact .rail-bottom {
-  padding-inline: 0;
-  justify-content: center;
-}
-main .rail .rail-gear {
-  background: none;
-  border: 0;
-  width: 17px;
-  height: 17px;
-}
-main .rail .rail-gear svg {
-  color: #dbd9e4 !important;
-}
-main .rail .rail-user {
-  margin-top: 8px;
-  min-height: 49px;
-  padding: 5px 3px;
-  background: #16151e;
-  box-shadow: inset 0 0 0 1px #ffffff12;
-}
-.rail-user .avatar {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  border-radius: 9px;
-  background: linear-gradient(135deg, #d1c1fa, #88b5bc);
-  color: #222134;
-  font: 600 12px "Segoe UI";
+.rail .avatar {
+  background: linear-gradient(135deg, #ffe3b3, #e6a56c);
+  color: #173534;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: inset 0 1px #fff6;
 }
 .rail-user small {
-  display: block;
   font-size: 11px;
-  color: #aeaabd;
-  margin-top: 2px;
+  font-weight: 400;
+  opacity: 0.74;
 }
-.rail-user svg {
-  margin-left: auto;
+.rail-bottom.updateReady::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  top: 5px;
+  left: 25px;
+  background: #d38b4d;
+  box-shadow: 0 0 0 2px var(--surface);
 }
-main .rail.compact button {
-  justify-content: flex-start;
-  width: 100%;
-  gap: 0;
-}
-main .rail .rail-shelves button {
-  padding-inline: 7px;
-}
-main .rail .rail-find {
-  width: 100%;
-  margin-bottom: 10px;
-}
-main .rail .rail-heading {
-  overflow: hidden;
-  max-height: 18px;
-  white-space: nowrap;
-}
-main .rail.compact .rail-heading {
-  max-height: 0;
-  opacity: 0;
-  margin-bottom: 0;
+.rail-tip {
+  padding: 8px 13px;
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 5px 18px #071d2330;
+  border-radius: 10px;
+  font:
+    500 13px "Segoe UI",
+    sans-serif;
 }
 @media (prefers-reduced-motion: no-preference) {
-  main .rail .rail-heading {
+  .rail button {
     transition:
-      max-height var(--rail-motion),
-      margin-bottom var(--rail-motion),
-      opacity 140ms;
+      background-color 150ms,
+      color 150ms,
+      box-shadow 150ms;
   }
-  main
-    .rail:not(.compact)
-    :is(.rail-text, .rail-fold, .sideSearch input, .sideSearch kbd) {
-    animation: rail-reveal 160ms ease-out 65ms backwards;
-  }
-  main .rail .rail-group svg:last-child {
+  .rail .rail-group svg:last-child {
     transition: transform var(--rail-motion);
+  }
+  .rail:not(.compact)
+    :is(
+      .rail-text,
+      .rail-fold,
+      .sideSearch input,
+      .sideSearch kbd,
+      .rail-heading
+    ) {
+    animation: rail-reveal 145ms ease-out 75ms backwards;
   }
   @keyframes rail-reveal {
     from {
@@ -227,54 +172,5 @@ main .rail.compact .rail-heading {
       opacity: 1;
       transform: translateX(0);
     }
-  }
-}
-main .rail.compact .rail-user {
-  background: none;
-  box-shadow: none;
-}
-.rail.compact .rail-group svg:last-child,
-.rail.compact .rail-user svg {
-  display: none;
-}
-main .rail-tip {
-  background: #292735;
-  color: #f5f2ff;
-  padding: 8px 12px;
-}
-@media (max-width: 960px) {
-  main:has(.shelf) aside.rail:not(.compact) {
-    --rail-width: 182px;
-  }
-  main aside.rail:not(.compact) ~ section.shelf {
-    margin-left: 188px;
-  }
-}
-@media (max-height: 650px) {
-  main:has(.shelf) aside.rail {
-    padding-block: 6px;
-  }
-  main .rail .rail-rule {
-    margin: 5px;
-  }
-  main .rail .rail-heading {
-    display: none;
-  }
-  main .rail .rail-find,
-  main .rail.compact .rail-find {
-    margin-bottom: 5px;
-  }
-  main .rail .rail-links {
-    gap: 1px;
-  }
-  main .rail button {
-    min-height: 32px;
-  }
-  main .rail .rail-user {
-    min-height: 40px;
-    margin-top: 3px;
-  }
-  main .rail .rail-box {
-    margin-bottom: 4px;
   }
 }
