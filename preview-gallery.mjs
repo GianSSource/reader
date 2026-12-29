@@ -154,6 +154,7 @@ try {
   await hit("Valorar con 4");
   await page.locator('.stars96 [aria-pressed=true]').waitFor();
   assert.deepEqual(await page.evaluate(()=>window.updated),{ids:[1],fields:{rating:"4"}});
+  await page.waitForFunction(() => document.querySelector(".sheet96 .jacket96 img")?.naturalWidth > 0);
   await page.screenshot({path:"docs/v1.0.0/ficha.png"});
   await page.keyboard.press("Escape");
   await page.locator(".hero96 .jacket96").click();
@@ -373,6 +374,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await page.setViewportSize({width:760,height:540});
   await page.waitForTimeout(500);
   await page.screenshot({path:"docs/v1.0.0/flow-compact.png"});
+  assert(await page.locator(".flow3d").evaluate(el => el.scrollHeight <= el.clientHeight + 1));
   await page.setViewportSize({width:1160,height:780});
   const press=name=>page.getByRole("button",{name,exact:true}).click();
   await press("Biblioteca inteligente");
@@ -441,6 +443,9 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     await page.setViewportSize({ width, height: 780 });
     await page.waitForTimeout(420);
     assert.ok(await card.evaluate(el => el.scrollWidth <= el.clientWidth));
+    const firstBook = page.locator(".grid .card").first();
+    assert.equal(await firstBook.locator(".bookLabel").innerText(), "EPUB");
+    assert(await firstBook.locator(".caption").evaluate(el => el.scrollHeight <= el.clientHeight + 1));
     const firstCover = await page.locator(".grid .cover").first().boundingBox();
     const banner = await card.boundingBox();
     assert.ok(firstCover.y - banner.y - banner.height >= 16);
@@ -501,6 +506,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await testScroll("cuadricula");
   await selectView("Lista");
   await page.locator(".rows .card").first().waitFor();
+  assert.equal(await page.locator(".rows .bookLabel").first().innerText(), "EPUB");
   assert.match(await card.innerText(), /La casa de las aves/);
   await previous.press("ArrowLeft");
   assert.match(await card.innerText(), /El atlas de las mareas/);

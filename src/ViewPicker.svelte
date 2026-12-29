@@ -150,13 +150,6 @@
     border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
     box-shadow: 0 12px 32px #091b2933;
   }
-  :global(.showroom) .viewMenu {
-    background: #252933;
-    color: #f6f7fa;
-  }
-  :global(.theater) .viewMenu {
-    background: #262628;
-  }
   .viewMenu button {
     padding: 10px 12px;
     font-size: 14px;
@@ -170,8 +163,8 @@
     background: color-mix(in srgb, currentColor 9%, transparent);
   }
   .viewMenu button[aria-checked="true"] {
-    color: white;
-    background: #254a98;
+    color: var(--bg);
+    background: var(--ink);
   }
   .viewMenu button:focus-visible {
     outline: 1px solid currentColor;

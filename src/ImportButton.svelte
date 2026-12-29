@@ -166,7 +166,9 @@
     width: min(375px, 90vw);
     padding: 32px 36px 26px;
     text-align: center;
-    background: #171a22;
+    background:
+      linear-gradient(110deg, #103638, #154943f5 55%, #103638b8),
+      url("/horizonte.svg") right center / 55% auto no-repeat, #103638;
     color: #f0f9ff;
     border-radius: 22px;
     border: 1px solid var(--line);
@@ -175,6 +177,14 @@
   .import-progress::backdrop {
     background: #0c1b2466;
     backdrop-filter: blur(4px);
+  }
+  .import-progress p {
+    font: 400 23px/1.15 Georgia, serif;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+  }
+  .import-progress progress::-webkit-progress-bar {
+    background: #ffffff30;
   }
   .numbers {
     display: flex;
@@ -188,12 +198,12 @@
     overflow: hidden;
   }
   .import-progress progress::-webkit-progress-value {
-    background: #3269ef;
+    background: #f4cd94;
   }
   .import-progress small {
     background: transparent;
     opacity: 1;
-    color: #c8d0df;
+    color: #d8ede5;
     display: block;
     white-space: nowrap;
     overflow: hidden;

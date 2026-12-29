@@ -206,7 +206,7 @@
         </div>
         {#if error}<p role="alert">{error}</p>{/if}
         {#if book.total}<div class="meter96">
-            <progress max={book.total} value={book.pos + 1}
+            <progress aria-label="Avance del libro" max={book.total} value={book.pos + 1}
             ></progress>{Math.round((100 * (book.pos + 1)) / book.total)}% · {duration(
               book.seconds || 0,
             )} leídos{#if book.pos >= 1 && book.pos + 1 < book.total && (book.seconds || 0) >= 60}<span

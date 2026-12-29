@@ -1,7 +1,6 @@
 /* Controles de selección */
 main select,
-main .filters select,
-main .showroom .filters select {
+main .filters select {
   appearance: none;
   cursor: pointer;
   border-radius: 11px;
@@ -33,15 +32,6 @@ main .filters select {
 main .filters select:last-of-type {
   flex-basis: 145px;
 }
-main .shelf.showroom .filters {
-  gap: 8px;
-}
-main .shelf.showroom .filters select {
-  border: 1px solid #ffffff42;
-  border-radius: 11px;
-  background-color: #121a2838;
-  color: white;
-}
 main select:is(:hover, :focus-visible),
 main .shelf .filters select:is(:hover, :focus-visible) {
   border-color: currentColor;
@@ -51,13 +41,11 @@ main .shelf .filters select:is(:hover, :focus-visible) {
 @supports (appearance: base-select) {
   main select,
   main .filters select,
-  main .showroom .filters select,
   main select::picker(select) {
     appearance: base-select;
   }
   main select,
-  main .filters select,
-  main .showroom .filters select {
+  main .filters select {
     background-image: none;
     padding-right: 12px;
     align-items: center;
@@ -91,13 +79,7 @@ main .shelf .filters select:is(:hover, :focus-visible) {
     max-width: 90vw;
     overscroll-behavior: contain;
   }
-  main .showroom select::picker(select) {
-    background: #252933;
-    color: #fff;
-    border-color: #ffffff30;
-  }
-  main select option,
-  main .shelf.showroom .filters select option {
+  main select option {
     border-radius: 9px;
     background: transparent;
     color: inherit;
@@ -112,12 +94,7 @@ main .shelf .filters select:is(:hover, :focus-visible) {
     content: none;
     display: none;
   }
-  main select option:is(:checked, :focus-visible, :hover),
-  main
-    .shelf.showroom
-    .filters
-    select
-    option:is(:checked, :focus-visible, :hover) {
+  main select option:is(:checked, :focus-visible, :hover) {
     background: color-mix(in srgb, currentColor 10%, transparent);
   }
   main select option:checked {

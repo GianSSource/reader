@@ -93,18 +93,12 @@ main .shelf .libraryHeading .plus {
   box-shadow: 0 3px 9px #082f361c;
 }
 main .shelf .viewTrigger {
-  border-radius: 50%;
-  background: var(--panel);
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--ink);
 }
 main .shelf .libraryHeading .plus:hover {
   background: #287967;
-}
-main .shelf .grid.rows .card {
-  border-bottom: 1px solid var(--line);
-}
-main .shelf .grid.rows .card:hover {
-  background: color-mix(in srgb, var(--panel) 76%, transparent);
 }
 main .shelf :is(.grid .cover, .strip96 img) {
   box-shadow:

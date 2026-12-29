@@ -346,6 +346,39 @@ dialog.sheet96 {
   backdrop-filter: blur(8px);
   background: #07151677;
 }
+.sheet96 {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 27%, transparent) transparent;
+}
+.sheet96 .jacket96 {
+  max-width: 164px;
+}
+.sheet96 .copy96 {
+  overflow-wrap: anywhere;
+}
+.sheet96 .meter96 progress {
+  border-radius: 6px;
+  overflow: hidden;
+}
+.sheet96 .meter96 progress::-webkit-progress-value {
+  background: #f4cd94;
+}
+.sheet96 .meter96 progress::-webkit-progress-bar {
+  background: #ffffff35;
+}
+.sheet96 .actions96 button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.sheet96 .actions96 button:not(.primary):hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.sheet96 .actions96 + p:not(:empty) {
+  font-size: 13px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  opacity: .8;
+}
 .banner96 {
   padding-right: 8%;
   border-radius: 0;
@@ -357,6 +390,7 @@ dialog.sheet96 {
   height: 100%;
   object-fit: cover;
   filter: blur(48px) brightness(0.52);
+  opacity: .45;
   transform: scale(1.4);
   z-index: -1;
 }

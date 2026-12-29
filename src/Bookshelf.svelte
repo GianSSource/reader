@@ -676,7 +676,6 @@
     showroom:
       ["gallery", "cinema", "flow3d"].includes(layout) &&
       !["notebook", "stats", "history", "prefs", "profile", "smart", "home", "audio"].includes(mode),
-    theater: layout === "cinema" || layout === "flow3d",
   }}
 >
   {#if mode === "audio"}
@@ -930,17 +929,19 @@
                 </span><BookOpen />{/if}
             </button>
             <div class="metadata">
+              <div class="bookLabel">
+                {b.kind.toUpperCase()}
+                {#if Number(info[b.id]?.rating) > 0}<span aria-label={"Valoración " + info[b.id].rating + " de 5"}>★ {info[b.id].rating}</span>{/if}
+              </div>
               <button class="caption detail96" title={"Ver ficha de "+title(b)} onclick={()=>sheet.show(b)}>{title(b)}</button>
               <small class="byline">
-                {author(b) || b.kind.toUpperCase()}{info[b.id]?.category
-                  ? " · " + info[b.id].category
-                  : ""}
+                {[author(b), info[b.id]?.category].filter(Boolean).join(" · ") || "Autor desconocido"}
               </small>
               <progress aria-label="Progreso" value={ratio(b)} max="1"
               ></progress>
             </div>
             <div class="row">
-              {b.total ? Math.round(ratio(b) * 100) + "%" : "Sin abrir"}
+              <span>{b.total ? Math.round(ratio(b) * 100) + "%" : "Sin abrir"}</span>
               <button
                 aria-label="Favorito" aria-pressed={b.fav}
                 disabled={busy}
@@ -966,18 +967,25 @@
             </div>
           </div>
         {:else}<div class="empty">
-            <BookOpen size={46} />
+            {#if mode === "fav"}<Heart size={40} />{:else}<BookOpen size={40} />{/if}
             <h2>
-              {shelf
-                ? "Colección vacía"
-                : books.length
-                  ? "Sin resultados"
-                  : "Tu primera lectura"}
+              {query || progress || category || format ? "Sin resultados"
+                : shelf ? "Colección vacía"
+                : mode === "fav" ? "Sin favoritos"
+                : mode === "offline" ? "Sin libros descargados"
+                : "Tu primera lectura"}
             </h2>
-            {#if mode === "offline"}Abre Editar ficha y pulsa Guardar sin
-              conexión para llevar un libro contigo.{:else if shelf}Usa el lápiz
-              de cada libro en Biblioteca para añadirlo a esta colección.{:else if !books.length}Importa
-              libros o una carpeta desde tu equipo o NAS.{/if}
+            {#if query || progress || category || format}
+              <button onclick={reset}><ListRestart size={16}/> Limpiar filtros</button>
+            {:else if mode === "offline"}
+              Abre Editar ficha y pulsa Guardar sin conexión para llevar un libro contigo.
+            {:else if mode === "fav"}
+              Pulsa el corazón de un libro para encontrarlo aquí.
+            {:else if shelf}
+              Usa el lápiz de cada libro en Biblioteca para añadirlo a esta colección.
+            {:else}
+              Importa libros o una carpeta desde tu equipo o NAS.
+            {/if}
           </div>{/each}
       </div>{/if}
   {/if}
@@ -1113,32 +1121,6 @@
     height: 5px;
   }
 
-  :global(main:has(.showroom)) {
-    --library-surface: linear-gradient(135deg, #99a8ba, #626e80 55%, #3f4959);
-    background: var(--library-surface);
-    color: #fff;
-  }
-  :global(main:has(.showroom.theater)) {
-    --library-surface: #1d1d1e;
-  }
-  :global(main:has(.showroom) .rail) {
-    background: #26303f47;
-    border-color: #ffffff28;
-    box-shadow: none;
-    backdrop-filter: none;
-  }
-  :global(main:has(.showroom.theater) .rail) {
-    background: #141415;
-  }
-  :global(main:has(.showroom) .rail-links button:not(.selected) svg) {
-    color: #fff;
-  }
-  :global(main:has(.showroom) .rail-heading) {
-    color: #eef0f3;
-  }
-  :global(main:has(.showroom) .rail-box) {
-    background: #171d2944;
-  }
   :global(main) > section.shelf.showroom {
     --shelf-inset: clamp(10px, 1.2vw, 22px);
     padding-bottom: 12px;
@@ -1153,58 +1135,24 @@
   .showroom > .heading.libraryHeading {
     padding-block: 10px;
   }
-  .showroom .notice {
-    background: #ffffff16;
-  }
-  .showroom .filters {
-    gap: 0;
-    padding: 0 0 18px;
-    margin: 0;
-    border: 0;
-  }
-  .showroom .filters select {
-    color: #fff;
-    background: transparent;
-    border: 1px solid #ffffff52;
-    border-radius: 0;
-    padding: 6px 10px;
-    font-size: 12px;
-  }
-
-  .showroom .filters option {
-    color: #fff;
-    background: #303744;
-  }
-  .showroom.theater .filters option {
-    background: #222;
-  }
-  .showroom :global(.import-wrap .plus) {
-    background: #ffffffed;
-    color: #242b38;
-  }
-  .showroom :global(.import-wrap .choices) {
-    color: var(--ink);
-  }
-  .showroom .empty {
-    color: white;
-  }
   .readingCard {
     position: relative;
     isolation: isolate;
     overflow: hidden;
     width: 100%;
-    margin-block: 8px 22px;
+    margin-block: 0 18px;
     display: flex;
     align-items: center;
     gap: clamp(8px, 1.5vw, 22px);
     padding: 0 clamp(10px, 1.5vw, 24px);
     text-align: left;
     color: #fffaf2;
-    background: radial-gradient(ellipse at 100% 0%, #43547a, transparent 64%),
-      linear-gradient(110deg, #151b2b, #273551);
-    border: 1px solid #879aba38;
-    border-radius: 17px;
-    box-shadow: 0 7px 18px -10px #11182e55;
+    background:
+      linear-gradient(100deg, #103638, #154943 52%, #123c39da 78%, #10363950),
+      url("/horizonte.svg") right center / 33% auto no-repeat, #103638;
+    border: 1px solid #c69b6438;
+    border-radius: 20px;
+    box-shadow: 0 5px 18px #112a2810;
     container-type: inline-size;
   }
   .readingCard .readingSlide {
@@ -1235,22 +1183,12 @@
     letter-spacing: .03em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    color: #d5def0;
-  }
-  .readingCard::before {
-    content: "";
-    pointer-events: none;
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    background: repeating-radial-gradient(ellipse 32% 150% at 86% 139%,
-      transparent 0 12px, #eed9b523 12px 13px);
-    mask-image: linear-gradient(90deg, transparent 46%, black);
+    color: #d8ede5;
   }
   .jacket {
     display: grid;
     place-items: center;
-    background: #344461;
+    background: #20554f;
     color: #eed7ae;
     width: 84px;
     aspect-ratio: 2/3;
@@ -1288,7 +1226,7 @@
     letter-spacing: .06em;
     border: 1px solid #ffffff4d;
     border-radius: 4px;
-    color: #e1e7fa;
+    color: #e1eee5;
   }
   .readingInfo .byline, .readingInfo strong {
     white-space: nowrap;
@@ -1299,7 +1237,7 @@
     font: 500 clamp(22px, 3cqi, 32px)/1.2 Georgia;
   }
   .readingInfo .byline {
-    color: #d5def0;
+    color: #d8ede5;
     font-size: 14px;
   }
   .readingPosition, .readingInfo progress {
@@ -1328,7 +1266,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    color: #1c2941;
+    color: #103638;
     background: #f7ebd9;
     padding: 11px 18px;
     font: 600 14px "Segoe UI";

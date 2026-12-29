@@ -6,7 +6,7 @@ main > section.shelf:has(> .heading.libraryHeading) {
 /* Evita que la cabecera tape los libros al navegar con el teclado. */
 .shelf > .libraryHeading ~ button,
 .shelf > .libraryHeading ~ * button {
-  scroll-margin-top: 74px;
+  scroll-margin-top: 86px;
 }
 main .shelf .libraryHeading {
   container: library / inline-size;
@@ -16,7 +16,7 @@ main .shelf .libraryHeading {
   gap: 10px;
   margin-inline: calc(-1 * var(--shelf-inset));
   padding: 18px var(--shelf-inset);
-  background: var(--library-surface, var(--bg)) fixed;
+  background: var(--bg);
 }
 main .shelf .libraryHeading h1,
 .libraryHeading .viewActions {
@@ -66,22 +66,17 @@ main .shelf .heading .choices button {
   opacity: 1;
 }
 main .shelf .searchDock header.filters.segmented {
-  --edge: color-mix(in srgb, currentColor 35%, transparent);
   display: grid;
   grid-template-columns: 68px 1fr 0.9fr 1.15fr 1.1fr;
-  gap: 0;
-  padding: 0;
+  gap: 2px;
+  padding: 4px;
   margin: 0 auto;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
   width: 100%;
   font-size: 13px;
-  background: var(--panel);
+  background: var(--surface);
   color: var(--ink);
-}
-main .shelf.showroom .searchDock header.filters.segmented {
-  background: #14192252;
-  color: #fff;
 }
 main .shelf .searchDock .segmented:is(header) :is(label, select, button) {
   display: flex;
@@ -94,29 +89,24 @@ main .shelf .searchDock .segmented:is(header) :is(label, select, button) {
   height: 36px;
   margin: 0;
   border: none;
-  border-left: 1px solid var(--edge);
-  border-radius: 0;
-  padding: 0 10px;
+  border-radius: 10px;
+  padding: 0 7px;
   color: inherit;
   font-size: 12px;
   background-color: transparent;
   box-shadow: none;
 }
 main .shelf .searchDock header.segmented button {
-  border-left: 0;
-  border-radius: 5px 0 0 5px;
   justify-content: center;
-}
-main .shelf .searchDock header.segmented .filterField:last-child select {
-  border-radius: 0 5px 5px 0;
 }
 main .shelf .searchDock header.segmented :is(select, button, label):hover {
   background-color: color-mix(in srgb, currentColor 12%, transparent);
 }
 main .shelf .searchDock header.segmented :is(select, button).chosen,
 main .shelf .searchDock header.segmented select:open {
-  color: white;
-  background-color: #254a98;
+  color: var(--bg);
+  background-color: var(--ink);
+  box-shadow: 0 2px 5px #061e221a;
 }
 main
   .shelf
@@ -128,7 +118,7 @@ main
 }
 @container library (width < 968px) {
   main .shelf .searchDock header.segmented select {
-    padding-inline: 6px;
+    padding-inline: 4px;
     gap: 4px;
   }
   .libraryHeading .viewActions {
@@ -150,7 +140,7 @@ main
     height: 17px;
   }
   .searchDock .filterField:has(select.chosen, select:open) svg {
-    color: white;
+    color: var(--bg);
   }
   main .shelf .searchDock header.segmented select {
     font-size: 0;
@@ -213,5 +203,175 @@ main .shelf .prefs6:is(.account, .settings) .box6 {
 @container (max-width:650px) {
   main .shelf .prefs6:is(.account, .settings) .box6 {
     grid-column: 1/-1;
+  }
+}
+
+/* Portadas, metadatos y acciones de la biblioteca */
+.shelf > .grid:not(.rows) {
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 16px;
+}
+.shelf > .grid.rows {
+  gap: 10px;
+}
+.shelf > .grid .card,
+.shelf > .grid .empty,
+.shelf > .notice,
+.shelf > .cover-progress {
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px #ffffff0a,
+    0 5px 18px #112a2810;
+  padding: 14px;
+}
+.shelf > .grid .card:hover,
+.shelf > .grid .card:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 58%, transparent);
+}
+.shelf > .grid .cover {
+  aspect-ratio: 2/3;
+  border-radius: 4px 9px 9px 4px;
+}
+.shelf > .grid .cover img {
+  background: var(--surface);
+}
+.shelf > .grid .metadata .caption {
+  font:
+    400 20px/1.2 Georgia,
+    serif;
+  letter-spacing: -0.025em;
+  margin: 4px 0;
+}
+.shelf > .grid:not(.rows) .card {
+  display: flex;
+  flex-direction: column;
+}
+.grid:not(.rows) .metadata {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.grid:not(.rows) .metadata .caption {
+  display: -webkit-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.grid:not(.rows) .metadata .byline {
+  margin-top: auto;
+}
+.shelf > .grid .metadata .byline {
+  font-size: 13px;
+  opacity: 0.75;
+}
+.shelf > .grid .metadata progress {
+  display: block;
+  height: 4px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 12px 0 4px;
+}
+.shelf > .grid .metadata progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.bookLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 10px "Segoe UI";
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+.bookLabel span {
+  padding-left: 10px;
+  border-left: 1px solid var(--hair);
+  color: var(--ink);
+}
+.grid:not(.rows) .bookLabel {
+  margin-top: 15px;
+}
+.shelf > .grid .card .row {
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.grid .card .row span {
+  margin-right: auto;
+}
+.grid .card .row button {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 9px;
+}
+.grid .card .row button svg {
+  width: 16px;
+  height: 16px;
+}
+.grid .card .row button:is(:hover, [aria-pressed="true"]) {
+  color: var(--accent);
+  background: var(--tint);
+}
+.grid .card .row button:last-child:hover {
+  color: var(--ink);
+  background: #d87b6736;
+}
+.shelf > .grid.rows .card {
+  padding: 12px 18px;
+  gap: 18px;
+}
+.grid.rows .card .cover {
+  width: 55px;
+  height: 82px;
+}
+.grid.rows .metadata progress {
+  max-width: 365px;
+}
+.grid.rows .card .row {
+  min-width: 158px;
+}
+.grid.rows .card .row button {
+  padding: 8px;
+}
+.shelf > .grid .empty {
+  margin: 0;
+  padding: clamp(36px, 8vh, 110px) 16px;
+  border-style: dashed;
+  font-size: 14px;
+}
+.grid .empty > svg {
+  color: var(--accent);
+}
+.grid .empty h2 {
+  font: 400 29px Georgia;
+  letter-spacing: -0.035em;
+}
+.grid .empty button {
+  margin: auto;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+}
+.shelf .viewMenu button,
+.shelf .choices button,
+dialog.menu96 button {
+  gap: 10px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.shelf .choices button:hover,
+dialog.menu96 button:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.shelf .choices button svg,
+dialog.menu96 button:not(.primary) svg {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shelf > .grid .card {
+    transition: border-color 0.18s ease;
   }
 }

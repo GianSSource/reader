@@ -184,6 +184,13 @@
     </button>
   </div>
 {/snippet}
+{#snippet shelfHeader()}
+  <div class="film-top">
+    <span>{current.kind.toUpperCase()} · {details?.category || "Biblioteca"}</span>
+    {#if Number(details?.rating) > 0}<span>★ {details?.rating} / 5</span>{/if}
+    {#if flow3d}<span>{index + 1} / {books.length}</span>{/if}
+  </div>
+{/snippet}
 {#snippet cover()}
   <button
     class="volume"
@@ -233,10 +240,7 @@
   }}
 >
   {#if flow3d}
-    <div class="flowHead">
-      <span>{current.kind.toUpperCase()} · {details?.category || "Biblioteca"}</span>
-      <span>{index + 1} / {books.length}</span>
-    </div>
+    {@render shelfHeader()}
     <div class="flowTrack">
       {#each neighbors.filter(item => Math.abs(item.offset) <= 5) as item (item.book.id)}
         <button data-book={item.book.id} class={{ flowCover: true, front: item.offset === 0 }}
@@ -266,9 +270,7 @@
     </div>
     <div class="film-bottom"><span>{[details?.series,details?.volume].filter(Boolean).join(" · ")}</span>{@render actions()}</div>
   {:else if cinema}
-    <div class="film-top">
-      <span>FOLIO &nbsp; / &nbsp; {current.kind.toUpperCase()}</span>
-    </div>
+    {@render shelfHeader()}
     <div class="rack" style:--count={count}>
       {#each neighbors as item (item.book.id)}
         {#if item.offset === 0}
@@ -314,12 +316,13 @@
       </button>
     </div>
     <div class="film-bottom">
-      <span>{details?.category || "Biblioteca"}</span>{@render actions()}
+      <span>{[details?.series, details?.volume].filter(Boolean).join(" · ")}</span>{@render actions()}
     </div>
   {:else}
     <div class="stage">
       <div class="folio-index">
         <span>{current.total ? "En lectura" : "Por descubrir"}</span>
+        {#if Number(details?.rating) > 0}<span>★ {details?.rating} / 5</span>{/if}
         <div class="arrows">{@render arrows()}</div>
       </div>
       {#key current.id}
@@ -374,6 +377,7 @@
         <dt>Progreso</dt>
         <dd>
           {current.total ? pct + " %" : "Sin abrir"}<progress
+            aria-label="Progreso de lectura"
             value={pct}
             max="100"
           ></progress>
@@ -416,6 +420,7 @@
   .stage {
     position: relative;
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     padding: clamp(60px, 9vh, 92px) 0 clamp(50px, 8vh, 80px) 4%;
@@ -476,10 +481,8 @@
     opacity: 0.84;
   }
   .legend h2 {
-    font:
-      650 clamp(32px, 5.1cqi, 86px)/1.01 "Segoe UI",
-      sans-serif;
-    letter-spacing: -0.055em;
+    font: 400 clamp(32px, 5.1cqi, 82px)/1.06 Georgia, serif;
+    letter-spacing: -.045em;
     color: #fff;
     text-wrap: balance;
     margin: 0;
@@ -498,11 +501,7 @@
     max-width: 94%;
   }
   .exhibit .read-link {
-    border-bottom: 1px solid #ffffff8a;
-    gap: 16px;
-    font-size: 14px;
-    padding: 9px 0;
-    margin-top: clamp(15px, 5vh, 65px);
+    margin-top: clamp(12px, 3vh, 42px);
   }
   .plinth {
     position: absolute;
@@ -585,6 +584,7 @@
     height: 8px;
   }
   .facts {
+    min-width: 0;
     width: 25%;
     background: #26303f55;
     border-left: 1px solid #ffffff26;
@@ -610,6 +610,7 @@
     flex-shrink: 0;
   }
   dl {
+    min-width: 0;
     margin: auto 16%;
     font-size: clamp(13px, 1.2cqi, 17px);
   }
@@ -632,7 +633,7 @@
     height: 3px;
   }
   dd progress::-webkit-progress-value {
-    background: #fff;
+    background: #f4cd94;
   }
   .facts .operations {
     margin: 0 13% 11%;
@@ -750,7 +751,7 @@
     display: grid;
     justify-items: center;
     gap: 7px;
-    padding: 22px 12% 12px;
+    padding: 16px 12% 4px;
   }
   .film-caption .arrows {
     position: absolute;
@@ -773,11 +774,44 @@
     overflow-wrap: anywhere;
   }
   .director {
-    color: #e18d72;
+    color: #f3cc93;
   }
-  .exhibit .play {
-    font-size: 10px;
-    margin-top: 7px;
+  .exhibit .play, .exhibit .read-link {
+    margin-block-end: 4px;
+    background: #fff1d9;
+    color: #123837;
+    padding: 11px 19px;
+    border-radius: 24px;
+    font: 600 13px "Segoe UI";
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .exhibit .play {margin-top: 5px}
+  .exhibit :is(.play, .read-link):hover {background: white; color: #103638}
+  .film-caption .arrows button, .operations button, .stage .arrows button {
+    border-radius: 50%;
+    background: #ffffff12;
+    border: 1px solid #ffffff29;
+  }
+  .film-caption .arrows button:hover, .operations button[aria-pressed="true"] {
+    color: #ffdbab;
+    background: #ffffff23;
+  }
+  .film-top span, .film-bottom span, .director, .legend p {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .film-top span:first-child {margin-right:auto}
+  .film-top span+span, .operations {flex:none}
+  .film-top, .film-bottom {gap:12px}
+  .film-top span:first-child, .kicker {color:#f4cd94}
+  .folio-index > span:first-child {
+    font-size: 12px;
+    padding: 6px 11px;
+    background: #ffffff12;
+    border-radius: 20px;
   }
   @container (max-width:710px) {
     .facts {
@@ -865,7 +899,7 @@
       gap: 5px;
     }
     .operations button {
-      width: 28px;
+      width: 26px;
       height: 28px;
     }
     .film-title {
@@ -874,8 +908,8 @@
   }
 
   .exhibit {
-    border-radius: 14px;
-    background: #283446;
+    border-radius: 20px;
+    background: #103638;
     box-shadow:
       0 24px 48px -22px #101827ab,
       inset 0 0 0 1px #ffffff29;
@@ -886,30 +920,19 @@
     inset: 0;
     z-index: -1;
     background:
-      radial-gradient(
-        ellipse at 54% 36%,
-        color-mix(in srgb, var(--tone) 56%, #e5edf7),
-        transparent 55%
-      ),
-      linear-gradient(
-        145deg,
-        color-mix(in srgb, var(--tone) 40%, #566578),
-        #19202e 95%
-      );
+      radial-gradient(ellipse at 55% 40%,color-mix(in srgb,var(--tone) 63%,#e7cb9d),transparent 59%),
+      linear-gradient(120deg,#1c5851,#0b262a);
   }
   .exhibit.cinema::before {
-    background: radial-gradient(
-      ellipse at 50% 42%,
-      color-mix(in srgb, var(--tone) 36%, #242324),
-      #151517 72%
-    );
+    background: radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--tone) 46%,#524a36),#122c2b 73%,#102324);
   }
   .stage {
-    background: linear-gradient(90deg, #10182482, transparent 73%);
+    background: linear-gradient(90deg, #0a302fef, #0d302dc2 32%,transparent 70%);
   }
   .facts {
-    background: #121a294d;
+    background: #081f22a3;
   }
+  .plate :global(svg) {background:#ffffff17;color:#ffdbab}
   .facts dd,
   .legend .kicker {
     overflow: hidden;
@@ -978,21 +1001,11 @@
   }
   .exhibit.flow3d {
     flex-direction:column;
-    background:#14151a;
-    border-radius:18px;
+    background:#0f282b;
   }
   .exhibit.flow3d::before {
-    background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tone) 65%,#384353),transparent 70%),
-      linear-gradient(155deg,#333947,#111319 78%);
-  }
-  .flowHead {
-    display:flex;
-    justify-content:space-between;
-    padding:20px 4% 10px;
-    font:600 11px "Segoe UI";
-    text-transform:uppercase;
-    letter-spacing:.14em;
-    color:#f2e6d6;
+    background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tone) 60%,#5c8174),transparent 70%),
+      linear-gradient(155deg,#26534f,#0b2226 78%);
   }
   .flowTrack {
     flex:1;
@@ -1033,5 +1046,13 @@
   .flowCover span {display:grid;gap:16px;justify-items:center;padding:9%;font:clamp(15px,2.5cqi,34px)/1.18 Georgia;overflow-wrap:anywhere}
   .flowCover::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0003,transparent 1%,#ffffff29 2%,#0002 4%,transparent 6%,transparent 97%,#fff2)}
   .flowCover:not(.front):hover {filter:brightness(1.07)}
-  .flow3d .film-bottom {padding:5px 4% 12px;}
+  @media(max-height:620px) {
+    .film-caption {gap:4px;padding-block:10px 2px}
+    .exhibit .play {padding:8px 15px}
+    .film-bottom {padding-block:2px 7px}
+    .film-top {padding-block:10px 4px}
+    .rack {margin-block:8px 4px}
+    .legend h2 {line-clamp:3;-webkit-line-clamp:3}
+    dd + dt {margin-top:12px}
+  }
 </style>
