@@ -25,11 +25,20 @@ main[data-theme="dark"] {
 main[data-palette] {
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
   --brand-base: color-mix(in srgb, var(--brand) 76%, black);
-  --brand-hover: color-mix(in srgb, var(--brand) 88%, white);
+  --brand-hover: color-mix(in srgb, var(--brand) 92%, white);
   --brand-soft: color-mix(in srgb, var(--brand) 72%, transparent);
-  --brand-fade: color-mix(in srgb, var(--brand) 36%, transparent);
+  --brand-fade: color-mix(in srgb, var(--brand-base) 62%, transparent);
   --brand-mid: color-mix(in srgb, var(--brand) 92%, transparent);
+  --on-brand: color-mix(in srgb, var(--gold) 12%, white);
+  --brand-highlight: color-mix(in srgb, var(--gold) 53%, white);
+  --brand-outline: color-mix(in srgb, var(--gold) 30%, transparent);
   --brand-glow: color-mix(in srgb, var(--shade) 48%, var(--brand));
+}
+main[data-palette] .rail {
+  --rail-muted: color-mix(in srgb, var(--ink) 96%, var(--bg));
+}
+main[data-palette] :is(input[type="search"], input[type="text"], input:not([type]), textarea)::placeholder {
+  color: color-mix(in srgb, var(--ink) 90%, var(--bg));
 }
 main[data-palette] .rail .avatar {
   background: color-mix(in srgb, var(--gold) 65%, white);
@@ -80,7 +89,7 @@ main .shelf .tiles96 .hero96 {
   background:
     radial-gradient(ellipse at 14% 118%, var(--brand-glow, #b47849), transparent 52%),
     linear-gradient(125deg, var(--brand, #70452f), var(--brand-base, #281a14) 85%);
-  border: 1px solid #c69b6438;
+  border: 1px solid var(--brand-outline, #c69b6438);
 }
 main
   .shelf
@@ -120,7 +129,7 @@ main :is(.sheet96, .shelf, .smartDialog) {
   scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
-  main .shelf :is(.primary, .smartCard, .viewTrigger, .plus) {
+  main .shelf :is(.primary, .smartCard, .viewTrigger) {
     transition:
       background-color 0.18s ease,
       border-color 0.18s ease;

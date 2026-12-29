@@ -570,6 +570,40 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     await page.screenshot({path:"docs/v1.0.0/lectura-oscura-"+width+".png"});
   }
   const root = page.locator("main");
+  async function checkPaletteContrast() {
+    const result = await root.evaluate(main => {
+      const ctx = document.createElement("canvas").getContext("2d");
+      const luminance = color => {
+        if (!CSS.supports("color", color)) throw Error("Color inválido: " + color);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, n => {
+          const c = n / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return .2126 * r + .7152 * g + .0722 * b;
+      };
+      const ratios = {};
+      const measure = (name, fg, bg) => {
+        const a = luminance(fg), b = luminance(bg);
+        ratios[name] = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      };
+      const css = getComputedStyle(main);
+      const token = key => css.getPropertyValue("--" + key).trim();
+      measure("lectura", css.color, css.backgroundColor);
+      measure("acento", token("accent"), token("surface"));
+      measure("destacados", token("brand-highlight"), token("brand"));
+      measure("botón", token("on-brand"), token("brand-hover"));
+      const rail = main.querySelector(".rail");
+      measure("navegación", getComputedStyle(rail.querySelector(".rail-heading")).color, getComputedStyle(rail).backgroundColor);
+      const selected = getComputedStyle(rail.querySelector(".rail-bottom"));
+      measure("selección", selected.color, selected.backgroundColor);
+      return {theme: main.dataset.theme, ratios};
+    });
+    for (const [name, value] of Object.entries(result.ratios))
+      assert(value >= 4.5, result.theme + " · " + name + " " + value.toFixed(2));
+    console.log("Contraste mínimo", result.theme, Math.min(...Object.values(result.ratios)).toFixed(2));
+  }
   for (const [label, id, night] of [
     ["Arrakis", "arrakis", true], ["Caladan", "caladan", true],
     ["Cobre", "cobre", true], ["Azafrán", "azafran", false],
@@ -578,9 +612,11 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     await hit(label);
     assert.equal(await root.getAttribute("data-theme"), id);
     assert.equal(await root.evaluate(el => el.classList.contains("dark")), night);
+    await checkPaletteContrast();
     await hit(night ? "Tema claro" : "Tema oscuro");
     assert.equal(await root.getAttribute("data-theme"), id + "-alt");
     assert.equal(await root.evaluate(el => el.classList.contains("dark")), !night);
+    await checkPaletteContrast();
     await page.locator(".paletteMode").click();
     assert.equal(await page.evaluate(() => localStorage.theme), id);
     await page.mouse.move(5, 5);

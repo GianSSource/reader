@@ -1160,11 +1160,11 @@
     gap: clamp(8px, 1.5vw, 22px);
     padding: 0 clamp(10px, 1.5vw, 24px);
     text-align: left;
-    color: #fffaf2;
+    color: var(--on-brand, #fffaf2);
     background:
       linear-gradient(100deg, var(--brand-base, #321f18), var(--brand, #492d22) 52%, var(--brand-mid, #38271eda) 78%, var(--brand-fade, #50403150)),
       url("/horizonte.svg") right center / 33% auto no-repeat, var(--brand-base, #321f18);
-    border: 1px solid #c69b6438;
+    border: 1px solid var(--brand-outline, #c69b6438);
     border-radius: 20px;
     box-shadow: 0 5px 18px #140f0910;
     container-type: inline-size;
@@ -1191,19 +1191,19 @@
     transition: background 150ms;
   }
   .readingCard .recentArrow:hover { background: #ffffff26; }
-  .readingCard button:focus-visible { outline: 2px solid #f4d7ac; outline-offset: -3px; }
+  .readingCard button:focus-visible { outline: 2px solid var(--brand-highlight, #f4d7ac); outline-offset: -3px; }
   .recentCount {
     font-size: 11px;
     letter-spacing: .03em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    color: #eddcca;
+    color: var(--on-brand, #eddcca);
   }
   .jacket {
     display: grid;
     place-items: center;
     background: var(--brand, #623d2c);
-    color: #eed7ae;
+    color: var(--brand-highlight, #eed7ae);
     width: 84px;
     aspect-ratio: 2/3;
     flex: none;
@@ -1232,7 +1232,7 @@
     font: 600 10px "Segoe UI";
     letter-spacing: .14em;
     text-transform: uppercase;
-    color: #f4d7ac;
+    color: var(--brand-highlight, #f4d7ac);
   }
   .readingInfo em {
     padding: 1px 5px;
@@ -1240,7 +1240,7 @@
     letter-spacing: .06em;
     border: 1px solid #ffffff4d;
     border-radius: 4px;
-    color: #e1eee5;
+    color: var(--on-brand, #e1eee5);
   }
   .readingInfo .byline, .readingInfo strong {
     white-space: nowrap;
@@ -1251,7 +1251,7 @@
     font: 500 clamp(22px, 3cqi, 32px)/1.2 Georgia;
   }
   .readingInfo .byline {
-    color: #eddcca;
+    color: var(--on-brand, #eddcca);
     font-size: 14px;
   }
   .readingPosition, .readingInfo progress {
@@ -1264,7 +1264,7 @@
     font-variant-numeric: tabular-nums;
     margin-top: 9px;
   }
-  .readingPosition b { color: #f4d7ac; }
+  .readingPosition b { color: var(--brand-highlight, #f4d7ac); }
   .readingInfo progress {
     appearance: none;
     height: 4px;
@@ -1273,15 +1273,15 @@
     overflow: hidden;
   }
   .readingInfo progress::-webkit-progress-bar { background: #ffffff30; }
-  .readingInfo progress::-webkit-progress-value { background: #f4d7ac; }
+  .readingInfo progress::-webkit-progress-value { background: var(--brand-highlight, #f4d7ac); }
   .resumeAction {
     margin-left: auto;
     border-radius: 24px;
     display: flex;
     align-items: center;
     gap: 9px;
-    color: #321f18;
-    background: #f7ebd9;
+    color: var(--brand-base, #321f18);
+    background: var(--on-brand, #f7ebd9);
     padding: 11px 18px;
     font: 600 14px "Segoe UI";
   }

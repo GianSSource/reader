@@ -411,7 +411,7 @@
     color: inherit;
   }
   .exhibit button:hover {
-    color: #ffdfbe;
+    color: var(--brand-highlight, #ffdfbe);
   }
   .exhibit button:focus-visible {
     outline: 2px solid #f4bd81;
@@ -633,7 +633,7 @@
     height: 3px;
   }
   dd progress::-webkit-progress-value {
-    background: #f4cd94;
+    background: var(--brand-highlight, #f4cd94);
   }
   .facts .operations {
     margin: 0 13% 11%;
@@ -774,12 +774,12 @@
     overflow-wrap: anywhere;
   }
   .director {
-    color: #f3cc93;
+    color: var(--brand-highlight, #f3cc93);
   }
   .exhibit .play, .exhibit .read-link {
     margin-block-end: 4px;
-    background: #fff1d9;
-    color: #38271e;
+    background: var(--on-brand, #fff1d9);
+    color: var(--brand-base, #38271e);
     padding: 11px 19px;
     border-radius: 24px;
     font: 600 13px "Segoe UI";
@@ -787,14 +787,14 @@
     text-transform: none;
   }
   .exhibit .play {margin-top: 5px}
-  .exhibit :is(.play, .read-link):hover {background: white; color: #321f18}
+  .exhibit :is(.play, .read-link):hover {background: white; color: var(--brand-base, #321f18)}
   .film-caption .arrows button, .operations button, .stage .arrows button {
     border-radius: 50%;
     background: #ffffff12;
     border: 1px solid #ffffff29;
   }
   .film-caption .arrows button:hover, .operations button[aria-pressed="true"] {
-    color: #ffdbab;
+    color: var(--brand-highlight, #ffdbab);
     background: #ffffff23;
   }
   .film-top span, .film-bottom span, .director, .legend p {
@@ -806,7 +806,7 @@
   .film-top span:first-child {margin-right:auto}
   .film-top span+span, .operations {flex:none}
   .film-top, .film-bottom {gap:12px}
-  .film-top span:first-child, .kicker {color:#f4cd94}
+  .film-top span:first-child, .kicker {color:var(--brand-highlight, #f4cd94)}
   .folio-index > span:first-child {
     font-size: 12px;
     padding: 6px 11px;
@@ -920,7 +920,7 @@
     inset: 0;
     z-index: -1;
     background:
-      radial-gradient(ellipse at 55% 40%,color-mix(in srgb,var(--tone) 63%,#e7cb9d),transparent 59%),
+      radial-gradient(ellipse at 55% 40%,color-mix(in srgb,var(--tone) 63%,var(--gold, #e7cb9d)),transparent 59%),
       linear-gradient(120deg,var(--brand, #623d2c),var(--brand-base, #241915));
   }
   .exhibit.cinema::before {
@@ -932,7 +932,7 @@
   .facts {
     background: var(--brand-soft, #241915a3);
   }
-  .plate :global(svg) {background:#ffffff17;color:#ffdbab}
+  .plate :global(svg) {background:#ffffff17;color:var(--brand-highlight, #ffdbab)}
   .facts dd,
   .legend .kicker {
     overflow: hidden;

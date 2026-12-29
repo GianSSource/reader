@@ -379,7 +379,7 @@
       linear-gradient(90deg, var(--brand-fade, #321f1840), var(--brand, #492d22) 35%, var(--brand-base, #321f18)),
       url("/horizonte.svg") left center/36% auto no-repeat,
       var(--brand-base, #321f18);
-    color: #fff7e5;
+    color: var(--on-brand, #fff7e5);
   }
   .vinyl {
     flex: none;
@@ -389,9 +389,9 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    color: #38271e;
+    color: var(--brand-base, #38271e);
     background:
-      radial-gradient(circle, #f6cd93 0 23%, #392d28 24% 25%, transparent 26%),
+      radial-gradient(circle, var(--brand-highlight, #f6cd93) 0 23%, var(--brand-base, #392d28) 24% 25%, transparent 26%),
       conic-gradient(
         from 28deg,
         transparent,
@@ -413,7 +413,7 @@
     font: 600 11px "Segoe UI";
     letter-spacing: 0.13em;
     text-transform: uppercase;
-    color: #ffd499;
+    color: var(--brand-highlight, #ffd499);
   }
   .panel h2 {
     font:
@@ -433,8 +433,8 @@
     max-width: 48ch;
   }
   .panel input[type="range"] {
-    --thumb: #f2c38c;
-    --end: #fff0be;
+    --thumb: var(--brand-highlight, #f2c38c);
+    --end: var(--on-brand, #fff0be);
     width: 100%;
     margin-inline: 0;
   }
@@ -466,8 +466,8 @@
   .transport .play {
     border-radius: 50%;
     padding: 14px;
-    background: #ffedce;
-    color: #38271e;
+    background: var(--on-brand, #ffedce);
+    color: var(--brand-base, #38271e);
   }
   .transport .play:hover {
     background: #fff;
@@ -479,7 +479,7 @@
     width: auto;
     border: 1px solid #fff4;
     padding: 9px 11px;
-    color: #fffbef;
+    color: var(--on-brand, #fffbef);
     background: var(--brand-base, #38271e);
     border-radius: 11px;
     font-size: 13px;

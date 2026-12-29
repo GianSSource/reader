@@ -1002,6 +1002,10 @@ nav li {
   main[data-palette] input[type="range"]:not(.warmSlider) {
     --end: color-mix(in srgb, var(--thumb) 55%, var(--gold));
   }
+  main[data-palette] .deck input[type="range"] {
+    --thumb: var(--brand-highlight);
+    --end: var(--on-brand);
+  }
   main input.warmSlider {
     --thumb: #bd6026;
     --end: #ffbe60;

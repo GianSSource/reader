@@ -23,7 +23,7 @@ main > section.shelf:has(> .readingData) {
   padding: clamp(20px, 2.7cqi, 34px) 0;
   margin: 0 0 16px;
   border-radius: 20px;
-  color: #fff7e5;
+  color: var(--on-brand, #fff7e5);
   background:
     linear-gradient(95deg, var(--brand-base, #321f18), var(--brand, #492d22) 45%, var(--brand-mid, #38271ee8) 75%, var(--brand-fade, #5040315c)),
     url("/horizonte.svg") right 40% / 35% auto no-repeat,
@@ -39,13 +39,13 @@ main > section.shelf:has(> .readingData) {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #ddede3;
+  color: var(--on-brand, #ddede3);
   font-size: 14px;
 }
 .dataBanner svg {
   width: 17px;
   height: 17px;
-  color: #f5c286;
+  color: var(--brand-highlight, #f5c286);
 }
 .dataBanner dd {
   font: 400 clamp(26px, 3.5cqi, 42px)/1.1 Georgia;
@@ -56,7 +56,7 @@ main > section.shelf:has(> .readingData) {
   margin-inline-start: 6px;
   font: 14px "Segoe UI";
   letter-spacing: 0;
-  color: #e1eee5;
+  color: var(--on-brand, #e1eee5);
 }
 .historyGrid,
 .statsGrid {
@@ -230,7 +230,7 @@ main .readingData :is(.dataCard, .goal96) {
   background: var(--hair);
 }
 .trendBars div:hover i {
-  background: #ca894f;
+  background: var(--gold, #ca894f);
 }
 .trendBars small {
   width: 100%;

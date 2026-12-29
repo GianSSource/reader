@@ -35,8 +35,8 @@
     box-sizing: border-box;
     border-radius: 20px;
     border: 1px solid #ffffff24;
-    background: #171a22;
-    color: #f0f9ff;
+    background: var(--brand-base, #171a22);
+    color: var(--on-brand, #f0f9ff);
     pointer-events: none;
     text-align: center;
     box-shadow: 0 12px 42px #0003;

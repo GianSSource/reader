@@ -120,14 +120,14 @@ main > .editor .primary {
     linear-gradient(110deg, var(--brand-base, #321f18), var(--brand-mid, #492d22ee) 72%, var(--brand-soft, #38271eaf)),
     url("/horizonte.svg") right center / 28% auto no-repeat,
     var(--brand-base, #321f18);
-  color: #fff7e5;
+  color: var(--on-brand, #fff7e5);
   border-radius: 14px;
 }
 .readerMenu .studio .launch:hover {
   background: var(--brand-hover, #78513b);
 }
 .readerMenu .studioLink svg {
-  color: #ffda9c;
+  color: var(--brand-highlight, #ffda9c);
 }
 .readerMenu .studioLink:hover:not(:disabled, .primary) {
   background: var(--brand, #492d22);

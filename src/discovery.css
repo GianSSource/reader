@@ -68,7 +68,7 @@ main .shelf .home96 .hero96 {
   text-overflow: ellipsis;
 }
 .home96 .copy96 .tag96 {
-  color: #ffd69f;
+  color: var(--brand-highlight, #ffd69f);
   opacity: 1;
 }
 .home96 .meter96 progress {
@@ -84,7 +84,7 @@ main .shelf .home96 .hero96 {
 }
 .home96 .links96 button:hover {
   background: #fff;
-  color: #321f18;
+  color: var(--brand-base, #321f18);
 }
 .slideNumber {
   color: inherit;

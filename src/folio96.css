@@ -57,7 +57,7 @@
   background:
     radial-gradient(ellipse at 20% 120%, #ba8956, transparent 55%),
     linear-gradient(120deg, var(--brand, #623d2c), var(--brand-base, #241915));
-  color: #fff9ec;
+  color: var(--on-brand, #fff9ec);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -127,8 +127,8 @@
   place-content: center;
   justify-items: center;
   gap: 6px;
-  background: #684535;
-  color: #ffecd0;
+  background: var(--brand, #684535);
+  color: var(--on-brand, #ffecd0);
 }
 .meter96,
 .links96,
@@ -146,7 +146,7 @@
 .meter96 progress {
   width: 44%;
   height: 5px;
-  accent-color: #f1c78c;
+  accent-color: var(--brand-highlight, #f1c78c);
 }
 .links96 {
   margin-top: 22px;
@@ -156,8 +156,8 @@
   padding: 8px;
 }
 .links96 button:first-child {
-  background: #faf4df;
-  color: #38271e;
+  background: var(--on-brand, #faf4df);
+  color: var(--brand-base, #38271e);
   border-radius: 30px;
   padding: 10px 16px;
   margin-right: auto;
@@ -361,7 +361,7 @@ dialog.sheet96 {
   overflow: hidden;
 }
 .sheet96 .meter96 progress::-webkit-progress-value {
-  background: #f4cd94;
+  background: var(--brand-highlight, #f4cd94);
 }
 .sheet96 .meter96 progress::-webkit-progress-bar {
   background: #ffffff35;

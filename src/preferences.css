@@ -399,7 +399,7 @@ main .preferences .customCard .sample {
 .profileBanner {
   overflow: hidden;
   background: linear-gradient(112deg, var(--brand-base, #38271e), var(--brand, #492d22));
-  color: #fff9ec;
+  color: var(--on-brand, #fff9ec);
   border-radius: 21px;
   box-shadow: 0 5px 18px #140f0914;
 }
@@ -423,14 +423,14 @@ main .preferences .customCard .sample {
   place-items: center;
   border-radius: 50%;
   font: 400 clamp(28px, 3.8cqi, 42px)/1 Georgia;
-  background: linear-gradient(135deg, #ffedc8, #e5a667);
-  color: #38271e;
+  background: linear-gradient(135deg, var(--on-brand, #ffedc8), var(--brand-highlight, #e5a667));
+  color: var(--brand-base, #38271e);
   box-shadow:
-    0 0 0 4px #38271e,
-    0 0 0 5px #f8d59b78;
+    0 0 0 4px var(--brand-base, #38271e),
+    0 0 0 5px var(--brand-outline, #f8d59b78);
 }
 .profileIdentity small {
-  color: #f5cd93;
+  color: var(--brand-highlight, #f5cd93);
   font: 600 10px "Segoe UI";
   letter-spacing: 0.17em;
   text-transform: uppercase;
@@ -451,14 +451,14 @@ main .preferences .customCard .sample {
   flex-wrap: wrap;
   column-gap: 18px;
   font-size: 13px;
-  color: #eddcca;
+  color: var(--on-brand, #eddcca);
 }
 .readingSummary {
   margin: 0;
   display: grid;
   grid-template-columns: 1fr 1.3fr 1fr;
   padding: 16px 0;
-  background: #241915aa;
+  background: var(--brand-soft, #241915aa);
   border-top: 1px solid #faffff24;
 }
 .readingSummary div {
@@ -472,10 +472,10 @@ main .preferences .customCard .sample {
   gap: 8px;
   align-items: center;
   font-size: 13px;
-  color: #eddcca;
+  color: var(--on-brand, #eddcca);
 }
 .readingSummary dt svg {
-  color: #f1c18b;
+  color: var(--brand-highlight, #f1c18b);
 }
 .readingSummary dd {
   margin: 5px 0 0;

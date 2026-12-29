@@ -85,7 +85,7 @@ export function paletteFor(id: string) {
         : `color-mix(in srgb, ${p.shade ?? p.detail} ${dark ? 14 : 17}%, ${bg})`,
     // El cobre y los azules claros necesitan más contraste en textos pequeños.
     accent: dark
-      ? `color-mix(in srgb, ${p.detail} 48%, ${ink})`
+      ? `color-mix(in srgb, ${p.detail} 22%, ${ink})`
       : (p.brand ?? p.deep),
   };
 }

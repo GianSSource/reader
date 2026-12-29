@@ -144,11 +144,12 @@ main .rail button:focus-visible {
     sans-serif;
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Cambiar ambas tintas a la vez evita perder contraste al invertir el tema. */
   .rail button {
-    transition:
-      background-color 150ms,
-      color 150ms,
-      box-shadow 150ms;
+    transition: box-shadow 150ms;
+  }
+  .rail button:hover:not(.selected) {
+    transition: background-color 150ms, box-shadow 150ms;
   }
   .rail .rail-group svg:last-child {
     transition: transform var(--rail-motion);
