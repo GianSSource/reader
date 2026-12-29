@@ -838,6 +838,22 @@ try {
     await waitBars("0");
     await page.mouse.move(250, 10);
     await waitBars("1");
+    const initialSize = page.viewportSize();
+    for (const width of [760, 1160]) {
+      await page.setViewportSize({width, height: width === 760 ? 540 : 780});
+      await page.waitForTimeout(350);
+      for (const selector of [".readerTop", ".readerBottom"]) {
+        assert(await page.locator(selector).evaluate(el => {
+          const boxes = [...el.children].filter(node => node.tagName !== "PROGRESS" && node.offsetWidth)
+            .map(node => node.getBoundingClientRect()).sort((a,b) => a.left-b.left);
+          return el.scrollWidth <= el.clientWidth + 1 && boxes.every((b,i) => !i || b.left >= boxes[i-1].right - 1);
+        }), selector + " " + kind + " " + width);
+      }
+      if (process.env.BENTO && width === 760)
+        await page.screenshot({path:"docs/v1.0.0/lector-"+kind+"-compacto.png"});
+    }
+    await page.setViewportSize(initialSize);
+    await page.waitForTimeout(350);
     if (process.env.BENTO)
       await page.screenshot({ path: "docs/v1.0.0/barras-" + kind + ".png" });
     await area.hover();
@@ -1046,15 +1062,24 @@ try {
   await click("Cancelar");
   await annotate("article p");
   await click("Tema");
+  await page.locator(".themeGrid").waitFor();
+  if (process.env.BENTO) await page.locator("nav.readerMenu").screenshot({path:"docs/v1.0.0/temas-lector.png"});
+  await click("Oscuro");
+  await page.getByRole("button", {name: "Oscuro", pressed: true}).waitFor();
+  await page.mouse.move(150, 8);
+  await page.waitForTimeout(320);
+  if (process.env.BENTO) await page.screenshot({path:"docs/v1.0.0/lector-oscuro.png"});
   await click("Sepia");
   await click("Tema");
   await click("Anotaciones");
+  if (process.env.BENTO) await page.locator("nav.readerMenu").screenshot({path:"docs/v1.0.0/notas-lector.png"});
   await click("Exportar Markdown");
   await page.waitForFunction(() => window.exported?.includes("Mi apunte"));
   await click("Añadir marcador");
   await click("Guardar marcador");
   await click("Anotaciones");
   await click("Tipografía");
+  if (process.env.BENTO) await page.locator("nav.readerMenu").screenshot({path:"docs/v1.0.0/tipografia.png"});
   await page.getByLabel("Márgenes", { exact: true }).fill("52");
   await page
     .locator("nav input[type=file]")
@@ -1206,7 +1231,8 @@ try {
   await checkPdfFit();
   await page.setViewportSize({ width: 1160, height: 780 });
   await checkPdfFit();
-  await click("A+");
+  await click("Ampliar zoom");
+  assert.equal(await page.locator(".readerScale span").innerText(), "111%");
   await page.waitForFunction(() => {
     const el = document.querySelector("article.pdf");
     return el.scrollHeight > el.clientHeight;
@@ -1259,7 +1285,9 @@ try {
   console.log("OK diccionario y OCR");
   await click("Miniaturas");
   await page.locator(".mini canvas").first().waitFor();
-  await click("Miniaturas");
+  if (process.env.BENTO) await page.locator("nav.readerMenu").screenshot({path:"docs/v1.0.0/miniaturas.png"});
+  await click("Cerrar menú de lectura");
+  await page.locator(".readerMenu").waitFor({state:"detached"});
   await click("Opciones de lectura");
   await click("Doble página");
   await page.waitForFunction(

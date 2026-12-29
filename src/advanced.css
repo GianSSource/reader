@@ -1,12 +1,3 @@
-nav.settings:has(.layoutPicker) {
-  width: min(358px, calc(100vw - 24px));
-  padding: 16px;
-  scrollbar-width: thin;
-}
-.readingTitle {
-  font: 24px Georgia;
-  margin: 0 0 14px;
-}
 .layoutPicker {
   display: grid;
   grid-template-columns: 1fr 1fr 1.35fr;
@@ -21,10 +12,6 @@ nav.settings:has(.layoutPicker) {
   gap: 8px;
   border: 1px solid var(--line);
   justify-content: flex-start;
-}
-.layoutPicker button[aria-pressed="true"] {
-  background: #205c50;
-  color: #fff;
 }
 .layoutPicker button i {
   display: block;
@@ -197,15 +184,8 @@ nav.settings .effectPicker button {
   border-radius: 10px;
 }
 nav.settings .effectPicker button:hover { border-color: var(--accent); }
-nav.settings .effectPicker button[aria-pressed="true"] {
-  background: #205c50;
-  color: white;
-}
 nav.settings .pageEffects label {
   display: grid;
-  gap: 7px;
-  padding: 10px 0;
-  font-size: 13px;
 }
 .pageEffects > small {
   display: block;

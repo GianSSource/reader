@@ -7,9 +7,6 @@
 .studioLink svg:last-child {
   margin-left: auto;
 }
-nav.settings:has(.studio) {
-  width: min(365px, calc(100vw - 24px));
-}
 main .stockOverlay,
 .leafScene,
 .leafScene > article {
@@ -59,14 +56,6 @@ main.immersive .restore:not(:hover, :focus-visible) {
 nav.settings .pageEffects .effectPicker button:first-child {
   grid-column: 1/-1;
   justify-content: center;
-}
-@media (max-width: 820px) {
-  main footer.readerBottom .percent {
-    font-size: 11px;
-    right: 20px;
-    max-width: 20%;
-    text-align: right;
-  }
 }
 .leafScene {
   perspective: 1800px;

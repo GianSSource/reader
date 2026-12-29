@@ -198,7 +198,12 @@
   import WindowBar from "./WindowBar.svelte";
   import ReaderTools from "./ReaderTools.svelte";
   import { speech } from "./access";
-  import { AudioLines } from "lucide-svelte";
+  import { AudioLines, Clock3, Minus } from "lucide-svelte";
+  const panelTitles: Record<string, string> = {
+    toc: "Índice", thumbs: "Páginas", access: "Herramientas",
+    options: "Lectura", studio: "Papel y lectura", theme: "Apariencia",
+    search: "Buscar en el libro", marks: "Mis anotaciones", style: "Tipografía",
+  };
   let chosenText = $state("");
   function toolsPanel(text = "") {
     chosenText = text;
@@ -1310,94 +1315,108 @@
       >
         <ArrowLeft aria-hidden="true" />
       </button>
-      <button
-        aria-label="Índice"
-        title="Índice"
-        aria-expanded={panel === "toc"}
-        onclick={() => (panel = panel === "toc" ? "" : "toc")}
-      >
-        <List />
-      </button>
-      <strong title={book.title}>{book.title}</strong><button
-        aria-label="Voz, diccionario y OCR"
-        title="Voz, diccionario y OCR"
-        onclick={() => toolsPanel()}
-      >
-        <AudioLines />
-      </button>
-      {#if pdf}<button
-          aria-label="Miniaturas"
-          title="Miniaturas"
-          aria-expanded={panel === "thumbs"}
-          onclick={() => toggle("thumbs")}
+      <div class="barGroup" role="group" aria-label="Navegación">
+        <button
+          aria-label="Índice"
+          title="Índice"
+          aria-expanded={panel === "toc"}
+          onclick={() => toggle("toc")}
         >
-          <Images />
-        </button>{/if}
-      <button
-        aria-label="Opciones de lectura"
-        title="Opciones de lectura"
-        aria-expanded={panel === "options"}
-        onclick={() => toggle("options")}
-      >
-        <Settings2 />
-      </button>
-      <button
-        aria-label="Pantalla completa"
-        title="Pantalla completa"
-        onclick={fullscreen}
-      >
-        <Fullscreen />
-      </button>
-      <button
-        aria-label="Buscar en el libro"
-        title="Buscar en el libro"
-        aria-expanded={panel === "search"}
-        onclick={() => toggle("search")}
-      >
-        <Search />
-      </button>
-      <button
-        aria-label="Anotaciones"
-        title="Anotaciones"
-        aria-expanded={panel === "marks"}
-        onclick={() => toggle("marks")}
-      >
-        <NotebookPen />
-      </button>
-      {#if !pdf}<button
-          aria-label="Tipografía"
-          title="Tipografía"
-          aria-expanded={panel === "style"}
-          onclick={() => (panel = panel === "style" ? "" : "style")}
-        >
-          <SlidersHorizontal />
-        </button>{/if}
-      <button
-        aria-label="Lectura sin distracciones"
-        title="Lectura sin distracciones"
-        onclick={() => {
-          focus = true;
-          panel = "";
-        }}
-      >
-        <Maximize2 />
-      </button>
-      <div class="readerScale">
-        <button disabled={busy} title="Reducir" onclick={() => resize(0.9)}>
-          A−
+          <List />
         </button>
-        <button disabled={busy} onclick={() => resize(1.11)} title="Ampliar">
-          A+
+        {#if pdf}<button
+            aria-label="Miniaturas"
+            title="Miniaturas"
+            aria-expanded={panel === "thumbs"}
+            onclick={() => toggle("thumbs")}
+          >
+            <Images />
+          </button>{/if}
+      </div>
+      <span class="readerFormat">{book.kind.toUpperCase()}</span>
+      <strong title={book.title}>{book.title}</strong>
+      <div class="barGroup" role="group" aria-label="Herramientas del libro">
+        <button
+          aria-label="Buscar en el libro"
+          title="Buscar en el libro"
+          aria-expanded={panel === "search"}
+          onclick={() => toggle("search")}
+        >
+          <Search />
+        </button>
+        <button
+          aria-label="Anotaciones"
+          title="Anotaciones"
+          aria-expanded={panel === "marks"}
+          onclick={() => toggle("marks")}
+        >
+          <NotebookPen />
+        </button>
+        <button
+          aria-label="Voz, diccionario y OCR"
+          title="Voz, diccionario y OCR"
+          aria-expanded={panel === "access"}
+          onclick={() => toolsPanel()}
+        >
+          <AudioLines />
         </button>
       </div>
-      <button
-        aria-label="Tema"
-        title="Tema"
-        aria-expanded={panel === "theme"}
-        onclick={() => toggle("theme")}
-      >
-        <Palette />
-      </button>
+      <div class="barGroup" role="group" aria-label="Presentación">
+        <button
+          aria-label="Opciones de lectura"
+          title="Opciones de lectura"
+          aria-expanded={panel === "options" || panel === "studio"}
+          onclick={() => toggle(panel === "studio" ? "studio" : "options")}
+        >
+          <Settings2 />
+        </button>
+        {#if !pdf}<button
+            aria-label="Tipografía"
+            title="Tipografía"
+            aria-expanded={panel === "style"}
+            onclick={() => toggle("style")}
+          >
+            <SlidersHorizontal />
+          </button>{/if}
+        <button
+          aria-label="Tema"
+          title="Tema"
+          aria-expanded={panel === "theme"}
+          onclick={() => toggle("theme")}
+        >
+          <Palette />
+        </button>
+      </div>
+      <div class="readerScale" role="group" aria-label={pdf ? "Zoom" : "Tamaño de letra"}>
+        <button disabled={busy} title="Reducir" aria-label={pdf ? "Reducir zoom" : "Reducir letra"} onclick={() => resize(0.9)}>
+          {#if pdf}<Minus />{:else}A−{/if}
+        </button>
+        <span title={pdf ? "Zoom relativo al ajuste" : "Tamaño de letra"}>
+          {pdf ? Math.round(zoom * 100) + "%" : Math.round(zoom * 20) + " px"}
+        </span>
+        <button disabled={busy} onclick={() => resize(1.11)} title="Ampliar" aria-label={pdf ? "Ampliar zoom" : "Ampliar letra"}>
+          {#if pdf}<Plus />{:else}A+{/if}
+        </button>
+      </div>
+      <div class="barGroup" role="group" aria-label="Pantalla">
+        <button
+          aria-label="Lectura sin distracciones"
+          title="Lectura sin distracciones"
+          onclick={() => {
+            focus = true;
+            panel = "";
+          }}
+        >
+          <Maximize2 />
+        </button>
+        <button
+          aria-label="Pantalla completa"
+          title="Pantalla completa"
+          onclick={fullscreen}
+        >
+          <Fullscreen />
+        </button>
+      </div>
     </header>
     {#if focus}<button
         class="restore"
@@ -1407,19 +1426,26 @@
         <Minimize2 />
       </button>{/if}
     {#if panel}
+      {#key panel}
       <nav
+        aria-labelledby="readerMenuTitle"
         class={{
+          readerMenu: true,
           settings:
             panel === "style" || panel === "theme" || panel === "options" || panel === "studio",
         }}
       >
+        <div class="menuHead">
+          <h3 id="readerMenuTitle">{panelTitles[panel]}</h3>
+          <button aria-label="Cerrar menú de lectura" title="Cerrar (Esc)" onclick={() => (panel = "")}><X size={17} /></button>
+        </div>
         {#if panel === "access"}<ReaderTools
             doc={pdf}
             pos={book.pos}
             initial={chosenText}
             read={spokenText}
           />{:else if panel === "thumbs" && pdf}
-          <h3>Páginas</h3>
+          <div class="pageGrid">
           {#each Array(book.total) as _, pos}<button
               class={{ mini: true, active: pos === book.pos }}
               aria-label={"Ir a página "+(pos+1)} aria-current={pos===book.pos?"page":undefined}
@@ -1431,11 +1457,11 @@
               <span {@attach (el) => thumbnail(el, { doc: pdf!, pos }).destroy}
               ></span>{pos + 1}
             </button>{/each}
+          </div>
         {:else if panel === "studio"}
           <ReadingSetup pdf={!!pdf} bind:texture bind:strength bind:pace bind:line
             {snapshot} apply={applyStyle} {immerse} back={() => toggle("options")} estimate={reading.detail} />
         {:else if panel === "options"}
-          <h3 class="readingTitle">Lectura</h3>
           <button class="studioLink" onclick={() => toggle("studio")}>
             <BookOpen size={16} /> Papel, perfiles y modo inmersivo <ChevronRight size={15} />
           </button>
@@ -1560,17 +1586,19 @@
             Restablecer atajos
           </button>
         {:else if panel === "theme"}
-          <h3>Apariencia</h3>
+          <div class="themeGrid">
           {#each Object.entries(themes) as [value, label]}
             <button
-              class={{ active: theme === value }}
+              aria-pressed={theme === value}
               onclick={() => setTheme(value)}
             >
-              <i class={"sample " + value}></i>{label}
+              <span class={"themeSample " + value} aria-hidden="true"
+                style:background={value === "custom" ? $palette.bg : undefined}
+                style:color={value === "custom" ? $palette.ink : undefined}>Aa</span>{label}
             </button>
           {/each}
+          </div>
         {:else if panel === "search"}
-          <h3>Buscar en el libro</h3>
           <form
             onsubmit={(e) => {
               e.preventDefault();
@@ -1606,7 +1634,6 @@
               </small>{hit.context}
             </button>{/each}
         {:else if panel === "marks"}
-          <h3>Mis anotaciones</h3>
           <button
             disabled={!marks.length || busy}
             onclick={() => run(exportNotes)}
@@ -1649,10 +1676,10 @@
             </div>
           {/each}
         {:else if panel === "toc"}
-          <h3>Índice</h3>
           {#each entries as entry}
             <button
-              class={{ active: entry.pos === book.pos }}
+              class="tocEntry"
+              aria-current={entry.pos === book.pos ? "location" : undefined}
               disabled={busy}
               onclick={() => {
                 remember();
@@ -1669,14 +1696,16 @@
                 });
               }}
             >
-              {entry.label}
+              <span aria-hidden="true">{entry.pos + 1}</span>{entry.label}
             </button>
           {:else}<p>
               Este PDF no incluye marcadores. Puedes ir a una página desde la
               barra inferior.
             </p>{/each}
         {:else}
-          <h3>Tipografía</h3>
+          <div class="typePreview" style:font-family={font} style:font-size={Math.min(32, 20 * zoom) + "px"} style:line-height={leading}>
+            {current || book.title}
+          </div>
           <label>
             Fuente<select bind:value={font}>
               {#each ["Georgia", "Cambria", "Palatino Linotype", "Segoe UI", "Arial"] as family}<option>
@@ -1750,6 +1779,7 @@
           </button>
         {/if}
       </nav>
+      {/key}
     {/if}
     {#if draft}
       <div class="editor">
@@ -1757,6 +1787,7 @@
           {#if draft.quote}
             {#each colors as color, i}<button
                 aria-label={color}
+                aria-pressed={draft.color === i}
                 class={{ chosen: draft.color === i }}
                 onclick={() => {
                   if (draft) draft.color = i;
@@ -1848,10 +1879,12 @@
         value={reading.progress}
         max={1}
       ></progress>
-      <span class="chapter">{current || book.kind.toUpperCase()}</span><span
-        class="percent" title={reading.detail}
-      >
-        {reading.time} · {Math.round(reading.progress * 100)}%
+      <span class="chapter" title={current || book.title}>
+        <BookOpen size={16} /><span>{current || book.kind.toUpperCase()}</span>
+      </span>
+      <span class="percent" title={reading.detail}>
+        <Clock3 size={14} /><span>{reading.time}</span>
+        <b>{Math.round(reading.progress * 100)}%</b>
       </span>
       <div class="readerPager">
         <button
@@ -1875,7 +1908,7 @@
         {#if pairSlotsVisible === 2}– {book.pos + 2}{/if}
         <span class="readerTotal">/ {book.total}</span>
         {#if paged}
-          · Vista {spread + 1}/{spreads}{/if}
+          <span class="spreadLabel">Vista {spread + 1}/{spreads}</span>{/if}
         <button
           aria-label="Siguiente"
           disabled={busy ||

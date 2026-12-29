@@ -141,13 +141,6 @@ main .shelf :is(.primary, .smartTabs button[aria-pressed="true"]) {
 main .shelf .primary:hover {
   background: #21776a;
 }
-main :is(.readerTop, .readerBottom) {
-  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
-}
-main :is(.readerTop, .readerBottom) button[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--ink);
-}
 main :is(.sheet96, .smartDialog, .menu96, .choices) {
   box-shadow: 0 20px 65px #041a2036;
 }

@@ -1,0 +1,375 @@
+/* Paneles de lectura. La página conserva su propia tipografía y sus márgenes. */
+main > nav.readerMenu {
+  width: min(374px, calc(100vw - 32px));
+  left: 14px;
+  top: 68px;
+  max-height: calc(100vh - 150px);
+  border: 1px solid var(--hair);
+  background: var(--bg);
+  border-radius: 20px;
+  box-shadow:
+    0 14px 44px #071d2330,
+    inset 0 1px #ffffff12;
+  padding: 0 16px 16px;
+  font:
+    14px/1.45 "Segoe UI",
+    sans-serif;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 26%, transparent) transparent;
+  scroll-padding-block: 72px 15px;
+}
+main > nav.readerMenu.settings {
+  left: auto;
+  right: 14px;
+  width: min(402px, calc(100vw - 32px));
+}
+main:has(> .chrome-bar) > nav.readerMenu {
+  top: 100px;
+  max-height: calc(100vh - 182px);
+}
+.readerMenu .menuHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  padding: 14px 0 11px;
+  border-bottom: 1px solid var(--hair);
+  margin: 0 0 13px;
+}
+.readerMenu h3,
+.readerMenu .studio h4 {
+  margin: 18px 0 9px;
+  font:
+    600 16px/1.3 "Segoe UI",
+    sans-serif;
+  letter-spacing: -0.018em;
+}
+.readerMenu .menuHead h3 {
+  margin: 0;
+  font:
+    400 27px/1.2 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+.readerMenu button,
+main > .editor button {
+  border-radius: 11px;
+  font-size: 13px;
+  gap: 9px;
+}
+.readerMenu button svg,
+main > .editor button svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.readerMenu .menuHead button,
+.readerMenu form button {
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  padding: 0;
+  background: var(--surface);
+}
+.readerMenu
+  button:hover:not(
+    :disabled,
+    .primary,
+    .launch,
+    [aria-pressed="true"],
+    [aria-current]
+  ),
+main > .editor button:hover:not(:disabled, .primary) {
+  background: var(--tint);
+  color: var(--ink);
+}
+.readerMenu :is(.primary, .launch),
+main > .editor .primary {
+  justify-content: center;
+  background: #195f55;
+  color: #fffaf0;
+}
+.readerMenu small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.readerMenu form {
+  gap: 8px;
+}
+.readerMenu form input {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+}
+.readerMenu form button {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  background: var(--tint);
+}
+.readerMenu .studioLink {
+  padding: 14px 12px;
+  gap: 8px;
+  margin-bottom: 12px;
+  background:
+    linear-gradient(110deg, #103638, #154943ee 72%, #123c39af),
+    url("/horizonte.svg") right center / 28% auto no-repeat,
+    #103638;
+  color: #fff7e5;
+  border-radius: 14px;
+}
+.readerMenu .studio .launch:hover {
+  background: #21776a;
+}
+.readerMenu .studioLink svg {
+  color: #ffda9c;
+}
+.readerMenu .studioLink:hover:not(:disabled, .primary) {
+  background: #195f55;
+  color: white;
+}
+.readerMenu .layoutPicker,
+.readerMenu .themeGrid,
+.readerMenu .samples {
+  gap: 6px;
+}
+.readerMenu .layoutPicker button,
+.readerMenu .themeGrid button,
+.readerMenu .samples button,
+nav.readerMenu.settings .effectPicker button {
+  border: 1px solid var(--hair);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 13px;
+}
+.readerMenu .layoutPicker button {
+  font-size: 12px;
+  justify-content: center;
+  min-width: 0;
+}
+.readerMenu .layoutPicker button[aria-pressed="true"],
+nav.readerMenu.settings .effectPicker button[aria-pressed="true"],
+.readerMenu .tocEntry[aria-current],
+.readerMenu .themeGrid button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 2px 5px #061e221a;
+}
+.readerMenu :is(.samples button[aria-pressed="true"], .mini.active) {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.readerMenu.settings .readerBlock,
+.readerMenu .pageEffects {
+  border: 0;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.readerMenu .pageEffects h3 {
+  margin: 18px 0 10px;
+}
+.readerMenu .pageEffects h3 small {
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: var(--tint);
+  color: var(--accent);
+  opacity: 1;
+}
+.readerMenu label:not(.shortcut),
+.readerMenu .localVoice,
+.readerMenu .typePreview,
+.readerMenu .record,
+.readerMenu > .item,
+.readerMenu .profileRow {
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  margin: 9px 0;
+  gap: 6px;
+  font-size: 13px;
+}
+.readerMenu .profileRow,
+.readerMenu .record {
+  padding: 5px;
+  gap: 2px;
+}
+.readerMenu .item {
+  border: 0;
+  line-height: 1.5;
+  min-width: 0;
+}
+.readerMenu > button.item {
+  border: 1px solid var(--hair);
+}
+.readerMenu .item small,
+.readerMenu .backLink {
+  color: var(--accent);
+  font-weight: 600;
+}
+.readerMenu .item em {
+  font:
+    16px/1.45 Georgia,
+    serif;
+}
+.readerMenu .localVoice label {
+  background: var(--bg);
+  margin-bottom: 6px;
+}
+.readerMenu .localVoice summary {
+  padding: 0;
+  font-weight: 500;
+}
+.readerMenu .shortcut {
+  font-size: 13px;
+  border-bottom: 1px solid var(--hair);
+  padding: 7px 0;
+  margin: 0;
+}
+.readerMenu .shortcut input {
+  width: 118px;
+  border: 1px solid var(--hair);
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: center;
+  font: 12px "Segoe UI";
+  background: var(--surface);
+}
+.readerMenu .studio .backLink {
+  padding: 6px 4px;
+  margin-bottom: 10px;
+}
+.readerMenu .studio .samples button {
+  font-size: 11px;
+  padding: 5px;
+}
+.readerMenu .studio strong {
+  display: block;
+  font:
+    20px Georgia,
+    serif;
+  color: var(--accent);
+}
+.readerMenu .studio form button {
+  padding-inline: 12px;
+}
+.readerMenu .typePreview {
+  padding: 16px;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.readerMenu .themeGrid,
+.readerMenu .pageGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.readerMenu .themeGrid button,
+.readerMenu .pageGrid button {
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px;
+}
+.themeSample {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 58px;
+  font:
+    26px Georgia,
+    serif;
+  border: 1px solid #8883;
+  border-radius: 9px;
+}
+.themeSample.light {
+  background: #faf8f2;
+  color: #153b38;
+}
+.themeSample.paper {
+  background: #f6f2e6;
+  color: #35332b;
+}
+.themeSample.sepia {
+  background: #f4e5c9;
+  color: #523c29;
+}
+.themeSample.dark {
+  background: #101e20;
+  color: #f3f1e6;
+}
+.themeSample.amoled {
+  background: black;
+  color: #dedede;
+}
+.readerMenu .mini {
+  border: 1px solid var(--hair);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.readerMenu .mini span {
+  width: 100%;
+  display: grid;
+  place-items: center;
+}
+.readerMenu .mini canvas {
+  max-width: 100%;
+  box-shadow: 0 3px 8px #08191221;
+}
+.readerMenu .tocEntry {
+  margin-bottom: 4px;
+}
+.readerMenu .tocEntry span {
+  font-size: 12px;
+  opacity: 0.75;
+  min-width: 22px;
+  text-align: center;
+  flex: none;
+}
+main > .editor {
+  bottom: 84px;
+  max-height: calc(100vh - 182px);
+  width: min(370px, 90vw);
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--hair);
+  box-shadow: 0 14px 44px #071d2330;
+  scrollbar-width: thin;
+}
+main > .editor .tools {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+main > .editor .tools button {
+  border-radius: 50%;
+}
+main > .editor .tools button.chosen {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+main > .editor > button {
+  width: 100%;
+  justify-content: center;
+}
+main > .editor > button:not(.primary) {
+  background: var(--surface);
+  margin: 5px 0;
+}
+main > .editor textarea {
+  min-height: 84px;
+}
+main > .autoPause {
+  border: 1px solid #ffffff30;
+  border-radius: 16px;
+}
+main > .restore {
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  box-shadow: var(--bar-shadow);
+}

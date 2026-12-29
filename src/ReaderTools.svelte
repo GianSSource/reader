@@ -101,7 +101,6 @@
   );
 </script>
 
-<h3>Herramientas</h3>
 <button class="primary" onclick={() => say("speak", selection || read())}>
   <Volume2 />{selection
     ? "Leer selección"

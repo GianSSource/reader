@@ -88,7 +88,6 @@
 
 <section class="studio">
   <button class="backLink" onclick={back}>‹ Opciones de lectura</button>
-  <h3>Papel y lectura</h3>
   <div class="samples">
     {#each papers as paper}
       <button
@@ -186,10 +185,6 @@
 </section>
 
 <style>
-  .studio h3 {
-    font: 25px Georgia;
-    margin: 8px 0 12px;
-  }
   .studio h4 {
     border-top: 1px solid var(--line);
     padding-top: 14px;
