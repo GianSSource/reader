@@ -76,14 +76,17 @@ pub fn speaker() -> Speaker {
 }
 #[tauri::command]
 pub async fn speech(
-    state: State<'_, Speaker>,
+    state: State<'_, std::sync::OnceLock<Speaker>>,
     op: String,
     text: String,
     idx: i32,
     rate: i32,
 ) -> Answer {
     let (tx, rx) = channel();
-    state.0.send((op, text, idx, rate, tx)).map_err(err)?;
+    if op == "stop" && state.get().is_none() {
+        return Ok(Vec::new());
+    }
+    state.get_or_init(speaker).0.send((op, text, idx, rate, tx)).map_err(err)?;
     tauri::async_runtime::spawn_blocking(move || rx.recv().map_err(err)?)
         .await
         .map_err(err)?

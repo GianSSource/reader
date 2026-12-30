@@ -1518,6 +1518,7 @@ try {
   console.log("OK vínculos, persistencia, gráfico, Obsidian y desvinculación");
   await page.getByLabel("Buscar en el cuaderno").fill("pasaje");
   await cards.first().getByText("Abrir").click();
+  await page.locator("main > .readerTop button[aria-label=Biblioteca]:enabled").waitFor();
   await btn("Biblioteca");
   await page.getByText("Un pasaje para revisar #lectura").waitFor();
   console.log("OK Cuaderno y Obsidian");
@@ -1758,6 +1759,13 @@ try {
   assert.equal(await hits.first().getAttribute("data-book"), "1");
   console.log("OK recomendaciones por anotaciones y búsqueda bilingüe");
   console.log("OK modelo multilingüe, temas, autores y recomendaciones");
+  const engines = () => page.workers().filter(w => w.url().includes("inference.worker"));
+  assert.equal(engines().length, 1);
+  if (process.env.CHECK_IDLE) {
+    await engines()[0].waitForEvent("close", { timeout: 100000 });
+    assert.equal(engines().length, 0);
+    console.log("OK liberación del modelo local tras la inactividad");
+  }
 } finally {
   await browser?.close();
   server.httpServer.close();

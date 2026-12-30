@@ -40,6 +40,23 @@ El script busca la última etiqueta estable o la indicada con `-Version v1.0.0`.
 
 Con las dependencias instaladas, ejecuta en orden `npm run check`, `npm run build`, `node preview-gallery.mjs`, `node smoke.mjs` y `cargo test --locked --manifest-path src-tauri/Cargo.toml`. Las pruebas de interfaz usan datos simulados en Edge. Para validar una instalación real conviene comprobar con dos equipos la desconexión física del NAS y medir el consumo de WebView2 en sesiones prolongadas con documentos reales.
 
+### Memoria y consumo en segundo plano
+
+La interfaz carga los motores de EPUB y PDF cuando necesita abrir o catalogar ese formato. Las fuentes personalizadas se activan al abrir el primer EPUB y la voz de Windows se inicializa al solicitarla. Al ocultar la ventana se pausan las revisiones automáticas del NAS y la cola de fichas después del libro en curso. Al minimizar, Yachay solicita a WebView2 el nivel de memoria bajo si el motor instalado lo admite. La reproducción de audio sigue disponible.
+
+La traducción y la búsqueda semántica comparten un único hilo de trabajo local. Al cambiar de modelo se libera el anterior. El hilo se cierra tras 90 segundos de inactividad o tras 10 segundos con la ventana oculta, una vez finalizado el trabajo en curso. La siguiente consulta puede tardar más por la recarga desde disco. La caché de vectores conserva hasta 2048 textos de hasta 2048 caracteres y se vacía al ocultar la ventana.
+
+Para medir una sesión de Windows, identifica el ID del proceso de Yachay y ejecuta en PowerShell desde el directorio del proyecto. Sustituye 1234 por ese ID.
+
+```powershell
+Get-Process -Name 'Yachay*' | Select-Object Id, ProcessName
+.\Medir-RAM.ps1 -AppId 1234 -Minutes 30 -Interval 15
+```
+
+El monitor imprime la ruta a un CSV temporal y termina cuando se cierra la app o vence el plazo. Registra únicamente métricas numéricas de Yachay y sus procesos WebView2 descendientes. Las columnas PrivateMiB indican memoria privada comprometida. WorkingMiB mide memoria residente e incluye páginas compartidas que pueden contarse varias veces. CpuSeconds refleja el tiempo de CPU acumulado por los procesos que siguen vivos en cada muestra.
+
+Para comparar versiones, repite con la misma biblioteca, ventana y zoom. Deja un minuto en Inicio, lee PDF y EPUB durante diez minutos cada uno, vuelve a Inicio y minimiza cinco minutos. Compara intervalos estables y picos por separado. Los modelos, las imágenes escaneadas y el zoom pueden cambiar mucho los resultados. En las pruebas automáticas, `node preview-gallery.mjs --benchmark` mide el desplazamiento del catálogo simulado y `$env:CHECK_IDLE="1"` antes de `node smoke.mjs` comprueba el cierre del hilo de IA.
+
 ## Sincronización por NAS en 0.9.8
 
 1. En cada equipo abre el mismo nombre de perfil e importa los mismos archivos. Las rutas pueden ser distintas. Comprueba que los relojes estén sincronizados.

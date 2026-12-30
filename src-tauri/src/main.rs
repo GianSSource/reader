@@ -24,13 +24,27 @@ mod exchange;
 use exchange::maintain;
 use organize::*;
 use voice::speech;
+#[derive(serde::Serialize)]
+struct LibraryRow {
+    id: i64,
+    title: String,
+    kind: String,
+    pos: i64,
+    total: i64,
+    fav: bool,
+    seconds: i64,
+    notes: i64,
+}
 #[tauri::command]
-fn library(db: State<Db>) -> Result<Vec<serde_json::Value>> {
+fn library(db: State<Db>) -> Result<Vec<LibraryRow>> {
     let conn = db.lock().map_err(err)?;
     let mut q = conn
         .prepare("SELECT id,title,kind,pos,total,fav,coalesce((SELECT seconds FROM reading WHERE book_id=books.id),0),(SELECT count(*) FROM marks WHERE book_id=books.id) FROM books ORDER BY touched DESC,id DESC")
         .map_err(err)?;
-    let rows=q.query_map([],|r|Ok(serde_json::json!({"id":r.get::<_,i64>(0)?,"title":r.get::<_,String>(1)?,"kind":r.get::<_,String>(2)?,"pos":r.get::<_,i64>(3)?,"total":r.get::<_,i64>(4)?,"fav":r.get::<_,bool>(5)?,"seconds":r.get::<_,i64>(6)?,"notes":r.get::<_,i64>(7)?}))).map_err(err)?;
+    let rows = q.query_map([], |r| Ok(LibraryRow {
+        id: r.get(0)?, title: r.get(1)?, kind: r.get(2)?, pos: r.get(3)?,
+        total: r.get(4)?, fav: r.get(5)?, seconds: r.get(6)?, notes: r.get(7)?,
+    })).map_err(err)?;
     rows.collect::<rusqlite::Result<_>>().map_err(err)
 }
 #[tauri::command]
@@ -437,6 +451,27 @@ async fn window_action(window: tauri::WebviewWindow, op: String) -> Result<()> {
     }
     .map_err(err)
 }
+// Older runtimes can keep their default policy. Never suspend playback or IPC.
+fn memory_target(window: &tauri::WebviewWindow, low: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+    };
+    use windows::core::Interface;
+    let _ = window.with_webview(move |view| {
+        // SAFETY: access the controller on its owning UI thread only.
+        unsafe {
+            if let Ok(core) = view.controller().CoreWebView2().and_then(|v| v.cast::<ICoreWebView2_19>()) {
+                let _ = core.SetMemoryUsageTargetLevel(if low {
+                    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+                } else {
+                    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+                });
+            }
+        }
+    });
+}
+
 fn main() {
     tauri::Builder::default()
         .register_asynchronous_uri_scheme_protocol("folioaudio", |ctx, req, responder| {
@@ -456,8 +491,19 @@ fn main() {
             }
             app.manage(home);
             app.manage(Mutex::new(db));
-            app.manage(voice::speaker());
-            window.build()?;
+            app.manage(std::sync::OnceLock::<voice::Speaker>::new());
+            let window = window.build()?;
+            let target = window.clone();
+            let minimized = std::cell::Cell::new(false);
+            window.on_window_event(move |event| {
+                if matches!(event, tauri::WindowEvent::Resized(_)) {
+                    if let Ok(low) = target.is_minimized() {
+                        if minimized.replace(low) != low {
+                            memory_target(&target, low);
+                        }
+                    }
+                }
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

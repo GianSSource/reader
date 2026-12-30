@@ -1,52 +1,68 @@
-import { env, pipeline } from "@huggingface/transformers";
 import { invoke } from "@tauri-apps/api/core";
-import wasm from "../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm?url";
-function localRuntime() {
-  env.allowLocalModels = true;
-  env.allowRemoteModels = false;
-  env.useBrowserCache = false;
-  env.useCustomCache = true;
-  env.customCache = {
-    async match(key: string) {
-      const semantic = key.split("paraphrase-multilingual-MiniLM-L12-v2/")[1];
-      const name = semantic
-        ? "semantic/" + semantic
-        : key.split("opus-mt-en-es/")[1];
-      if (!name) return undefined;
-      const data = await invoke<ArrayBuffer>("model_file", { name });
-      return new Response(data, {
-        headers: { "Content-Length": String(data.byteLength) },
+
+// Keep only one WASM heap. Serialize requests so switching models cannot
+// terminate another operation while it is still using the worker.
+let worker: Worker | undefined;
+let translating = false;
+let idle = 0;
+let busy = false;
+let queue = Promise.resolve();
+function release() {
+  clearTimeout(idle);
+  worker?.terminate();
+  worker = undefined;
+}
+function scheduleRelease() {
+  clearTimeout(idle);
+  if (worker && !busy) idle = window.setTimeout(release, document.hidden ? 10000 : 90000);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) memory.clear();
+  scheduleRelease();
+});
+
+function infer<T>(input: string | string[], signal?: AbortSignal): Promise<T> {
+  const job = queue.then(async () => {
+    signal?.throwIfAborted();
+    clearTimeout(idle);
+    busy = true;
+    try {
+      if (translating !== (typeof input === "string")) release();
+      translating = typeof input === "string";
+      const current = worker ??= new Worker(new URL("./inference.worker.ts", import.meta.url), { type: "module" });
+      return await new Promise<T>((resolve, reject) => {
+        current.onerror = (e) => reject(new Error(e.message || "No se pudo iniciar el modelo local"));
+        current.onmessageerror = () => reject(new Error("Respuesta de IA inválida"));
+        current.onmessage = async ({ data }) => {
+          if (data.request) {
+            const { name, request } = data;
+            try {
+              const bytes = await invoke<ArrayBuffer>("model_file", { name });
+              if (current === worker) current.postMessage({ request, bytes }, [bytes]);
+            } catch (error) {
+              if (current === worker) current.postMessage({ request, error: String(error) });
+            }
+          } else if (data.error) reject(new Error(data.error));
+          else resolve(data.output);
+        };
+        current.postMessage({ input });
       });
-    },
-    async put() {},
-  } as unknown as Cache;
-  const runtime = env.backends.onnx.wasm!;
-  runtime.numThreads = 1;
-  runtime.wasmPaths = { wasm: new URL(wasm, location.href).href };
-}
-async function load() {
-  localRuntime();
-  return pipeline("translation", "Xenova/opus-mt-en-es", {
-    dtype: "q8",
-    device: "wasm",
-    local_files_only: true,
+    } catch (error) {
+      release();
+      throw error;
+    } finally {
+      busy = false;
+      scheduleRelease();
+    }
   });
+  queue = job.then(() => {}, () => {});
+  return job;
 }
-let translator: ReturnType<typeof load> | undefined;
-export async function translate(input: string) {
-  const engine = await (translator ??= load());
-  const result = await engine(input);
-  return (result as { translation_text: string }[])[0].translation_text;
+
+export function translate(input: string) {
+  return infer<string>(input);
 }
-async function createEmbedder() {
-  localRuntime();
-  return pipeline(
-    "feature-extraction",
-    "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
-    { dtype: "q8", device: "wasm", local_files_only: true },
-  );
-}
-let embedder: ReturnType<typeof createEmbedder> | undefined;
+
 const memory = new Map<string, Float32Array>();
 export async function vectors(
   texts: string[],
@@ -58,25 +74,20 @@ export async function vectors(
   const missing = unique.filter((t) => !memory.has(t));
   const found = new Map(unique.map((t) => [t, memory.get(t)]));
   signal.throwIfAborted();
-  const model = await (embedder ??= createEmbedder().catch((e) => {
-    embedder = undefined;
-    throw e;
-  }));
+  if (!missing.length) progress(unique.length, unique.length);
   for (let i = 0; i < missing.length; i += 4) {
     signal.throwIfAborted();
     const batch = missing.slice(i, i + 4);
-    const result = await model(batch, { pooling: "mean", normalize: true });
-    const data = result.data as Float32Array;
+    const data = await infer<Float32Array>(batch, signal);
+    signal.throwIfAborted();
     const size = data.length / batch.length;
     batch.forEach((text, j) => {
       const vector = data.slice(j * size, (j + 1) * size);
       found.set(text, vector);
-      if (retain) memory.set(text, vector);
-      if (memory.size > 12000) memory.delete(memory.keys().next().value!);
+      if (retain && text.length <= 2048 && !document.hidden) memory.set(text, vector);
+      if (memory.size > 2048) memory.delete(memory.keys().next().value!);
     });
-    result.dispose();
     progress(unique.length - missing.length + i + batch.length, unique.length);
-    await new Promise((resolve) => setTimeout(resolve, 0));
   }
   signal.throwIfAborted();
   return texts.map((t) => found.get(t)!);

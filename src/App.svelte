@@ -42,12 +42,27 @@
     window.addEventListener("folio-refresh", updateList);
     void reload()
       .then(() => {
-        if (ready && !book) void review();
+        if (ready && !book && !document.hidden) void review();
       })
       .catch((e) => message.set(String(e)));
-    const timer = setInterval(check, 60000);
+    let timer = 0;
+    function schedule() {
+      clearInterval(timer);
+      if (document.hidden) return;
+      timer = window.setInterval(check, 60000);
+    }
+    function resume() {
+      schedule();
+      if (!document.hidden && ready && !book) {
+        if (!indexing) void indexBooks();
+        check();
+      }
+    }
+    document.addEventListener("visibilitychange", resume);
+    schedule();
     return () => {
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("folio-preferences",applySynced);
       window.removeEventListener("folio-refresh", updateList);
     };
@@ -101,15 +116,19 @@
       localStorage.setItem(format + "PageDuration", String(preferences[format].duration));
     }
   });
-  onMount(() => {
-    void loadFonts()
+  let fontsReady: Promise<void> | undefined;
+  function readerFonts() {
+    return fontsReady ??= loadFonts()
       .then((loaded) => {
         customFonts = loaded;
         reflow();
       })
-      .catch(
-        () => (fontMessage = "No se pudieron recuperar las fuentes locales."),
-      );
+      .catch(() => {
+        fontsReady = undefined;
+        fontMessage = "No se pudieron recuperar las fuentes locales.";
+      });
+  }
+  onMount(() => {
     const pause = () => {
       auto = false;
       flushScroll();
@@ -251,14 +270,8 @@
     Moon,
   } from "lucide-svelte";
   import { tick, onMount } from "svelte";
-  import { epub } from "./epub";
-  import {
-    getDocument,
-    GlobalWorkerOptions,
-    type PDFDocumentProxy,
-  } from "pdfjs-dist";
-  import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-  GlobalWorkerOptions.workerSrc = worker;
+  import type { epub } from "./epub";
+  import type { PDFDocumentProxy } from "pdfjs-dist";
   import { inspect, outline, type Info, type Entry } from "./catalog";
   let info = $state<Record<number, Info>>({}),
     covers = $state({ done: 0, total: 0 }),
@@ -283,7 +296,7 @@
       rerun = true;
       return;
     }
-    if (!ready || book) return;
+    if (!ready || book || document.hidden) return;
     const queue = books.filter((b) => !info[b.id]?.indexed8);
     if (!queue.length) return;
     covers = { done: 0, total: queue.length };
@@ -291,11 +304,11 @@
     pending = 0;
     try {
       for (const b of queue) {
-        if (book) break;
+        if (book || document.hidden) break;
         await new Promise<void>((done) =>
           window.requestIdleCallback(() => done(), { timeout: 250 }),
         );
-        if (book) break;
+        if (book || document.hidden) break;
         if (info[b.id]?.indexed8) continue;
         try {
           const scanned = await inspect(b.id, b.kind);
@@ -381,7 +394,7 @@
     info=next;
     books=rows;
     if(invalid)error="Fichas que no se pudieron cargar: "+invalid+". Se conservan los datos originales.";
-    if(!ready){ready=true;void review()}
+    if(!ready){ready=true;if(!document.hidden)void review()}
     if(!book)void indexBooks();
   }
   onMount(()=>{void run(retryLibrary)});
@@ -512,11 +525,14 @@
     entries = [];
     if (b.kind === "pdf") {
       fitWidth = false;
+      const { getDocument } = await import("./pdfRuntime");
       const task=getDocument({data});
       try{pdf=await task.promise}catch(e){await task.destroy().catch(()=>{});throw e}
       b.total = pdf.numPages;
       entries = await outline(pdf).catch(() => []);
     } else {
+      const { epub } = await import("./epub");
+      await readerFonts();
       text = epub(data);
       entries = text.contents();
       b.total = text.chapters.length;
@@ -570,15 +586,21 @@
     clockStart = book && document.hasFocus() && !document.hidden ? now : 0;
   }
   onMount(() => {
-    const interval = setInterval(countTime, 15000);
-    window.addEventListener("blur", countTime);
-    window.addEventListener("focus", countTime);
-    document.addEventListener("visibilitychange", countTime);
+    let interval = 0;
+    function updateClock() {
+      countTime();
+      clearInterval(interval);
+      if (!document.hidden && document.hasFocus()) interval = window.setInterval(countTime, 15000);
+    }
+    updateClock();
+    window.addEventListener("blur", updateClock);
+    window.addEventListener("focus", updateClock);
+    document.addEventListener("visibilitychange", updateClock);
     return () => {
       clearInterval(interval);
-      window.removeEventListener("blur", countTime);
-      window.removeEventListener("focus", countTime);
-      document.removeEventListener("visibilitychange", countTime);
+      window.removeEventListener("blur", updateClock);
+      window.removeEventListener("focus", updateClock);
+      document.removeEventListener("visibilitychange", updateClock);
     };
   });
   let closing = false;
@@ -629,7 +651,7 @@
     disposeReader();
     void indexBooks();
     setTimeout(() => {
-      if (ready && !book) void review();
+      if (ready && !book && !document.hidden) void review();
     }, 500);
     error = "";
     retry=undefined;

@@ -132,6 +132,9 @@ try {
   const hit=name=>page.getByRole("button",{name,exact:true}).click();
   const welcome=page.locator("dialog.welcome[open]");
   await welcome.waitFor();
+  const initial = await page.evaluate(() => performance.getEntriesByType("resource").map(r=>r.name));
+  assert(!initial.some(url=>/\/(pdfRuntime-|epub-|inference\.worker-|ort-wasm-)/.test(url)));
+  console.log("OK arranque sin cargar los lectores ni la IA");
   const logo = welcome.locator(".identity img");
   await logo.evaluate(img => img.decode());
   assert.equal(await logo.getAttribute("src"), "/yachay.png");
@@ -674,8 +677,10 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
       ? [["left", before[0]], ["right", before[1]], ["left", after[0]]]
       : [["right", before[1]], ["left", before[0]], ["right", after[1]]]);
     assert.deepEqual(await numbers(format), after);
-    await scene.locator(".spreadBack").waitFor({state:"visible"});
-    assert(await scene.locator(".spreadFront").isHidden());
+    await page.waitForFunction(node =>
+      node.querySelector(".spreadBack")?.style.visibility === "visible" &&
+      node.querySelector(".spreadFront")?.style.visibility === "hidden",
+      await scene.elementHandle());
     if (delta > 0) await page.screenshot({path:"docs/v1.0.0/giro-doble-"+format+".png"});
     await scene.waitFor({state:"detached"});
   }

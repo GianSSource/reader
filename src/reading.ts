@@ -1,4 +1,4 @@
-import { TextLayer, type PDFPageProxy } from "pdfjs-dist";
+import type { PDFPageProxy } from "pdfjs-dist";
 export const colors = ["Miel", "Menta", "Rosa", "Cielo"];
 export type Mark = {
   uid: string;
@@ -28,6 +28,7 @@ export async function selectable(
   layer.className = "textLayer";
   layer.style.setProperty("--total-scale-factor", String(scale));
   sheet.append(canvas, layer);
+  const { TextLayer } = await import('./pdfRuntime');
   const text = new TextLayer({
     container: layer,
     viewport: page.getViewport({ scale }),

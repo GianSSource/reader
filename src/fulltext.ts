@@ -1,6 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { getDocument } from "pdfjs-dist";
-import { epub } from "./epub";
 import { recognize } from "./access";
 
 export type FileState = {
@@ -92,8 +90,8 @@ export async function indexBook(
     await invoke<ArrayBuffer>("read_book", { id: row.id }),
   );
   signal.throwIfAborted();
-  const pdf = kind === "pdf" ? await getDocument({ data }).promise : null;
-  const source = pdf ? null : epub(data);
+  const pdf = kind === "pdf" ? await (await import("./pdfRuntime")).getDocument({ data }).promise : null;
+  const source = pdf ? null : (await import("./epub")).epub(data);
   const parts: (Passage & { vector: number[] })[] = [];
   const total = pdf ? pdf.numPages : source!.chapters.length;
   let batch: ReturnType<typeof fragments> = [];

@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { epub } from "./epub";
-import { getDocument, type PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 export function isbn(value: string) {
   for (const match of value.matchAll(
     /\b(?:97[89][ -]?)?\d(?:[ -]?\d){8}[ -]?[\dX]\b/gi,
@@ -39,7 +38,7 @@ export async function inspect(id: number, kind: string): Promise<Info> {
     author = "",
     cover = "";
   if (kind === "pdf") {
-    const doc = await getDocument({ data }).promise;
+    const doc = await (await import("./pdfRuntime")).getDocument({ data }).promise;
     try {
       const { info, metadata } = await doc.getMetadata();
       const xmp = (key: string) => String(metadata?.get("dc:" + key) || "");
@@ -71,7 +70,7 @@ export async function inspect(id: number, kind: string): Promise<Info> {
       await doc.destroy();
     }
   } else {
-    const doc = epub(data);
+    const doc = (await import("./epub")).epub(data);
     const {
       publisher,
       year,
