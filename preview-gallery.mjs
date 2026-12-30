@@ -617,6 +617,32 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   const pdfStrength = page.getByLabel("Intensidad de página PDF");
   const numbers = format => page.locator('section[aria-label="Paso de página '+format+'"] .frame > .samplePage em').allTextContents();
   assert.deepEqual(await numbers("EPUB"),["1"]);
+  for (const format of ["EPUB", "PDF"]) {
+    const other = format === "EPUB" ? "PDF" : "EPUB";
+    const demo = page.getByRole("region", {name:"Paso de página " + format});
+    const stage = demo.locator(".stage");
+    for (const pair of [false, true]) {
+      if (pair) await hit("Doble página " + format);
+      await stage.hover();
+      const top = await page.locator("main > .shelf").evaluate(el => el.scrollTop);
+      const check = async expected => {
+        await demo.locator(".count").filter({hasText:expected.join("–") + " de 6"}).waitFor();
+        assert.deepEqual(await numbers(format), expected);
+        assert.deepEqual(await numbers(other), ["1"]);
+        assert.equal(await page.locator("main > .shelf").evaluate(el => el.scrollTop), top);
+      };
+      await page.mouse.wheel(0,120);
+      await check(pair ? ["3","4"] : ["2"]);
+      await page.mouse.wheel(0,-120);
+      await check(pair ? ["1","2"] : ["1"]);
+    }
+    assert(await stage.evaluate(el => el.dispatchEvent(new WheelEvent("wheel", {
+      deltaY:120, ctrlKey:true, cancelable:true, bubbles:true
+    }))));
+    await hit("Una página " + format);
+  }
+  console.log("OK rueda en ambas direcciones sin mover Configuración ni la otra vista previa");
+
   await hit("Doble página EPUB");
   assert.deepEqual(await numbers("EPUB"),["1","2"]);
   assert.deepEqual(await numbers("PDF"),["1"]);

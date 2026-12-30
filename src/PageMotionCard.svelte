@@ -4,6 +4,7 @@
   import { animatePage, defaultPageMotion } from "./advanced";
   import { captureLeaf } from "./pageCurl";
   import { preferences, effects } from "./pageMotion.svelte";
+  import { bookWheel } from "./bookWheel";
   import { rangeFill } from "./slider";
 
   let { format }: { format: "epub" | "pdf" } = $props();
@@ -54,6 +55,7 @@
     if (sheet) sheet.play(duration, intensity);
     else active = animatePage(surface, delta, effect, duration, intensity);
   }
+  const previewWheel = bookWheel(() => true, turn);
   function reset() {
     stop();
     setPair(false);
@@ -71,7 +73,7 @@
     </div>
     <button aria-label={"Restablecer " + name} title="Restablecer" onclick={reset}><RotateCcw size={15} /></button>
   </div>
-  <div class="stage">
+  <div class="stage" {@attach previewWheel}>
     <button aria-label={"Página anterior " + name} onclick={() => turn(-1)}><ChevronLeft size={17} /></button>
     <div class={{ frame: true, pair }} aria-hidden="true">
       <div class="samplePage" bind:this={surface}>
@@ -96,7 +98,7 @@
     </div>
     <button aria-label={"Página siguiente " + name} onclick={() => turn(1)}><ChevronRight size={17} /></button>
   </div>
-  <small class="count" aria-live="polite">Vista previa · {page + 1}{pair ? "–" + (page + 2) : ""} de {samples.length}</small>
+  <small class="count" aria-live="polite">Rueda o flechas · {page + 1}{pair ? "–" + (page + 2) : ""} de {samples.length}</small>
   <label>Efecto de página {name}
     <select bind:value={settings.effect} onchange={async () => { await tick(); void turn(1); }}>
       {#each effects as effect}<option value={effect.id}>{effect.label}</option>{/each}
