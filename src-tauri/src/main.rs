@@ -8,6 +8,7 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 mod audio;
+mod download;
 mod manga;
 mod corners;
 mod smart;
@@ -510,6 +511,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             manga::manga_read,
             manga::manga_folder,
+            download::web_import,
+            download::web_cancel,
+            download::web_browser,
             fulltext::index_scan,
             fulltext::index_store,
             nas::offline,

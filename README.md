@@ -2,6 +2,14 @@
 
 Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
 
+## Descargar desde la web
+
+En **Biblioteca → + → Desde la web**, busca en Lectulandia y abre una ficha para elegir un formato. La consulta se envía al sitio al pulsar **Buscar**. Con **Enlace HTTPS** puedes pegar la URL pública de un archivo o una página con enlaces de descarga. Los enlaces detectados muestran el dominio de destino. Si la página necesita JavaScript, inicio de sesión o verificación, ábrela en el navegador e importa el archivo localmente.
+
+Descarga solo obras que tengas permiso para obtener. Se admiten EPUB, PDF, CBZ, CBR, CB7 y CBT de hasta 256 MiB por archivo. Se usa curl de Windows con HTTPS por el puerto 443 e IPv4 pública. Yachay guarda el archivo en la carpeta `*.descargas` del perfil, comprueba duplicados por contenido y añade la ficha. Puedes cancelar la transferencia desde el panel.
+
+Para probar el flujo sin consultar sitios externos, ejecuta `npm run build` y después `node web-import.test.mjs` con Edge instalado.
+
 ## Yachay Manga
 
 En **Manga → +** importa CBZ, CBR, CB7 y CBT o selecciona **Imágenes a CBT** para crear un tomo local desde los JPG, PNG, WebP o AVIF de una carpeta. Esta opción toma únicamente archivos del primer nivel y crea una copia TAR sin compresión en la carpeta `*.manga` del perfil. Conserva los originales y no sobrescribe tomos del mismo nombre. Quitar una ficha no elimina el archivo. La importación normal de carpetas busca libros y tomos recursivamente.

@@ -1,0 +1,361 @@
+use super::*;
+use serde_json::{json, Value};
+use std::{
+    fs,
+    io::Read,
+    net::{Ipv4Addr, ToSocketAddrs},
+    os::windows::process::CommandExt,
+    path::Path,
+    process::{Command, Stdio},
+    sync::atomic::{AtomicU8, Ordering},
+    time::{Duration, Instant},
+};
+use tauri::Url;
+
+const LIMIT: u64 = 256 * 1024 * 1024;
+static STATUS: AtomicU8 = AtomicU8::new(0);
+struct Job;
+impl Drop for Job {
+    fn drop(&mut self) {
+        STATUS.store(0, Ordering::Release)
+    }
+}
+struct Temp(PathBuf);
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
+
+fn address(input: &str) -> Result<Url> {
+    let mut u = Url::parse(input.trim()).map_err(|_| "Dirección incorrecta")?;
+    if input.len() > 8192
+        || u.scheme() != "https"
+        || !u.username().is_empty()
+        || u.password().is_some()
+        || u.port().is_some()
+        || u.domain().is_none()
+    {
+        return Err("Usa un dominio público HTTPS sin credenciales ni puertos especiales.".into());
+    }
+    u.set_fragment(None);
+    Ok(u)
+}
+fn public(ip: Ipv4Addr) -> bool {
+    let [a, b, c, _] = ip.octets();
+    !ip.is_private()
+        && !ip.is_loopback()
+        && !ip.is_link_local()
+        && !ip.is_documentation()
+        && a > 0
+        && a < 224
+        && !(a == 100 && (64..=127).contains(&b))
+        && !(a == 198 && (18..=19).contains(&b))
+        && !(a == 192 && b == 0 && c == 0)
+        && !(a == 192 && b == 88 && c == 99)
+}
+fn cancelled() -> Result<()> {
+    if STATUS.load(Ordering::Acquire) == 2 {
+        return Err("Descarga cancelada.".into());
+    }
+    Ok(())
+}
+fn windows(tool: &str) -> Result<Command> {
+    let root = std::env::var_os("SystemRoot").ok_or("Windows no disponible")?;
+    let mut cmd = Command::new(PathBuf::from(root).join(tool));
+    cmd.creation_flags(0x08000000);
+    Ok(cmd)
+}
+fn transfer(mut url: Url, path: &Path, progress: &tauri::ipc::Channel<u64>) -> Result<Url> {
+    for _ in 0..6 {
+        cancelled()?;
+        let host = url.domain().ok_or("Dominio incorrecto")?;
+        let ip = (host, 443)
+            .to_socket_addrs()
+            .map_err(|_| "No se pudo resolver el dominio.")?
+            .find_map(|s| match s.ip() {
+                std::net::IpAddr::V4(ip) if public(ip) => Some(ip),
+                _ => None,
+            })
+            .ok_or("Se necesita una dirección IPv4 pública.")?;
+        // Pin the validated address. Revalidate each redirect, including its scheme.
+        let mut child = windows("System32/curl.exe")?
+            .args([
+                "-q",
+                "--silent",
+                "--globoff",
+                "--proto",
+                "=https",
+                "--noproxy",
+                "*",
+                "--ipv4",
+                "--resolve",
+                &format!("{host}:443:{ip}"),
+                "--connect-timeout",
+                "12",
+                "--max-time",
+                "180",
+                "--max-filesize",
+                &LIMIT.to_string(),
+                "--user-agent",
+                concat!("Yachay/", env!("CARGO_PKG_VERSION"), " (Windows)"),
+                "--write-out",
+                "%{http_code}\n%{redirect_url}\n",
+                "--output",
+            ])
+            .arg(path)
+            .arg("--url")
+            .arg(url.as_str())
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .stdout(Stdio::piped())
+            .spawn()
+            .map_err(|_| "No se pudo iniciar curl de Windows.")?;
+        let started = Instant::now();
+        let mut last = 0;
+        loop {
+            let size = fs::metadata(path).map_or(0, |m| m.len());
+            if cancelled().is_err() || size > LIMIT || started.elapsed().as_secs() > 185 {
+                let _ = child.kill();
+                let _ = child.wait();
+                cancelled()?;
+                return Err("Se superó el límite de tamaño o tiempo.".into());
+            }
+            if size != last {
+                let _ = progress.send(size);
+                last = size
+            }
+            if child.try_wait().map_err(err)?.is_some() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let out = child.wait_with_output().map_err(err)?;
+        if !out.status.success() {
+            return Err(match out.status.code() {
+                Some(63) => "Descarga mayor de 256 MiB.",
+                Some(28) => "El servidor tardó demasiado en responder.",
+                _ => "No se pudo completar la transferencia HTTPS.",
+            }
+            .into());
+        }
+        let meta = String::from_utf8_lossy(&out.stdout);
+        let mut lines = meta.lines();
+        match lines.next() {
+            Some("200") => return Ok(url),
+            Some("301" | "302" | "303" | "307" | "308") => {
+                url = address(lines.next().unwrap_or_default())?
+            }
+            Some("403" | "401" | "429") => {
+                return Err(
+                    "La web solicita acceso o limita las consultas. Continúa en el navegador."
+                        .into(),
+                )
+            }
+            _ => return Err("La web no entregó el archivo. Revisa el enlace.".into()),
+        }
+    }
+    Err("Demasiadas redirecciones.".into())
+}
+
+fn format(path: &Path) -> Result<Option<&'static str>> {
+    let f = fs::File::open(path).map_err(err)?;
+    let size = f.metadata().map_err(err)?.len();
+    if size == 0 || size > LIMIT {
+        return Err("Archivo vacío o mayor de 256 MiB.".into());
+    }
+    let mut bytes = Vec::new();
+    f.take(65536).read_to_end(&mut bytes).map_err(err)?;
+    if bytes.starts_with(b"%PDF-") {
+        return Ok(Some("pdf"));
+    }
+    let kind = if bytes.starts_with(b"PK\x03\x04") {
+        if bytes.windows(20).any(|s| s == b"application/epub+zip")
+            || bytes.windows(22).any(|s| s == b"META-INF/container.xml")
+        {
+            return Ok(Some("epub"));
+        }
+        "cbz"
+    } else if bytes.starts_with(b"Rar!\x1a\x07") {
+        "cbr"
+    } else if bytes.starts_with(b"7z\xbc\xaf\x27\x1c") {
+        "cb7"
+    } else if bytes.get(257..262) == Some(b"ustar") {
+        "cbt"
+    } else if size <= 4 * 1024 * 1024
+        && String::from_utf8_lossy(&bytes)
+            .to_lowercase()
+            .contains("<a ")
+    {
+        return Ok(None);
+    } else {
+        return Err(
+            "No es un libro compatible ni una página con enlaces. Continúa en el navegador.".into(),
+        );
+    };
+    manga::read(path, None)?;
+    Ok(Some(kind))
+}
+fn title(input: &str) -> String {
+    let name: String = input
+        .chars()
+        .filter(|c| c.is_alphanumeric() || " ,.-_()".contains(*c))
+        .take(90)
+        .collect();
+    let name = name.trim_matches([' ', '.']);
+    if name.is_empty() {
+        "Libro".into()
+    } else {
+        name.into()
+    }
+}
+
+fn fetch(
+    input: &str,
+    label: &str,
+    db_path: &Path,
+    progress: &tauri::ipc::Channel<u64>,
+) -> Result<Value> {
+    let url = address(input)?;
+    let dir = db_path.with_extension("descargas");
+    fs::create_dir_all(&dir).map_err(err)?;
+    let tmp = dir.join(format!(
+        "{}-{}.part",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(err)?
+            .as_nanos()
+    ));
+    fs::File::create_new(&tmp).map_err(err)?;
+    let tmp = Temp(tmp);
+    let final_url = transfer(url, &tmp.0, progress)?;
+    cancelled()?;
+    let Some(kind) = format(&tmp.0)? else {
+        let html = fs::read(&tmp.0).map_err(err)?;
+        return Ok(json!({"url":final_url.as_str(),"html":String::from_utf8_lossy(&html)}));
+    };
+    let digest = exchange::digest(&tmp.0)?;
+    let name = title(label);
+    let conn = Connection::open(db_path).map_err(err)?;
+    let mut query = conn
+        .prepare("SELECT path FROM books WHERE kind=?")
+        .map_err(err)?;
+    let rows = query
+        .query_map([kind], |r| r.get::<_, String>(0))
+        .map_err(err)?;
+    let len = tmp.0.metadata().map_err(err)?.len();
+    for row in rows {
+        cancelled()?;
+        let p = PathBuf::from(row.map_err(err)?);
+        if p.metadata().is_ok_and(|m| m.len() == len)
+            && exchange::digest(&p).ok().as_ref() == Some(&digest)
+        {
+            return Ok(json!({"duplicate":true,"path":p,"kind":kind}));
+        }
+    }
+    cancelled()?;
+    let dest = dir.join(format!("{} - {}.{}", name, &digest[..12], kind));
+    if dest.exists() {
+        if exchange::digest(&dest)? != digest {
+            return Err("Ya existe otro archivo con ese nombre.".into());
+        }
+    } else {
+        fs::rename(&tmp.0, &dest).map_err(err)?;
+    }
+    conn.execute(
+        "INSERT OR IGNORE INTO books(path,title,kind) VALUES(?,?,?)",
+        params![dest.to_string_lossy(), name, kind],
+    )
+    .map_err(err)?;
+    Ok(json!({"path":dest,"duplicate":conn.changes()==0,"kind":kind}))
+}
+
+#[tauri::command]
+pub async fn web_import(
+    home: State<'_, Home>,
+    url: String,
+    label: String,
+    progress: tauri::ipc::Channel<u64>,
+) -> Result<Value> {
+    STATUS
+        .compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire)
+        .map_err(|_| "Hay otra descarga en curso.")?;
+    let file = home.file();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _job = Job;
+        fetch(&url, &label, &file, &progress)
+    })
+    .await
+    .map_err(err)?
+}
+#[tauri::command]
+pub fn web_cancel() {
+    let _ = STATUS.compare_exchange(1, 2, Ordering::AcqRel, Ordering::Acquire);
+}
+#[tauri::command]
+pub fn web_browser(url: String) -> Result<()> {
+    let target = address(&url)?;
+    windows("explorer.exe")?
+        .arg(target.as_str())
+        .spawn()
+        .map_err(err)?;
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn limits() {
+        for u in [
+            "file:///c:/x",
+            "http://example.org",
+            "https://user@example.org",
+            "https://localhost:8888",
+            "https://127.0.0.1",
+            "https://[::1]",
+        ] {
+            assert!(address(u).is_err())
+        }
+        for ip in [
+            "127.0.0.1",
+            "10.0.0.1",
+            "169.254.169.254",
+            "192.168.0.2",
+            "100.64.1.1",
+        ] {
+            assert!(!public(ip.parse().unwrap()))
+        }
+        assert!(address("https://www.gutenberg.org/ebooks/").is_ok());
+        assert_eq!(title("../Libro: / 1"), "Libro  1");
+    }
+    #[test]
+    #[ignore = "Consulta pública y descarga temporal de dominio público"]
+    fn public_catalog() {
+        let dir = std::env::temp_dir().join(format!("yachay-download-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("prueba.sqlite");
+        initialize(&Connection::open(&file).unwrap()).unwrap();
+        let progress = tauri::ipc::Channel::<u64>::new(|_| Ok(()));
+        let search = fetch(
+            "https://ww3.lectulandia.com/?s=don+quijote",
+            "",
+            &file,
+            &progress,
+        )
+        .unwrap();
+        assert!(search["html"].as_str().unwrap().contains("/book/"));
+        println!("OK búsqueda Lectulandia");
+        let url = "https://www.gutenberg.org/ebooks/1342.epub3.images";
+        let result = fetch(url, "Pride and Prejudice", &file, &progress).unwrap();
+        assert_eq!(result["kind"], "epub");
+        assert_eq!(
+            fetch(url, "Repetido", &file, &progress).unwrap()["duplicate"],
+            true
+        );
+        fs::remove_file(result["path"].as_str().unwrap()).unwrap();
+        fs::remove_file(&file).unwrap();
+        fs::remove_dir(file.with_extension("descargas")).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
+}

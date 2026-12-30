@@ -40,7 +40,7 @@ struct Page {
 }
 
 // Only load the OS copy. Never extract entries or use their names as disk paths.
-fn read(path: &Path, target: Option<usize>) -> Result<Vec<u8>> {
+pub(super) fn read(path: &Path, target: Option<usize>) -> Result<Vec<u8>> {
     static LIB: OnceLock<Result<Library>> = OnceLock::new();
     let lib = LIB
         .get_or_init(|| unsafe {

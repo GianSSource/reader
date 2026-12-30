@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Channel, invoke } from "@tauri-apps/api/core";
-  import { Plus, FolderPlus, BookPlus } from "lucide-svelte";
+  import WebImport from "./WebImport.svelte";
+  let web:WebImport;
+  import { Plus, FolderPlus, BookPlus, Globe } from "lucide-svelte";
   import Loader from "./Loader.svelte";
   import { importVisible } from "./loading.svelte";
   type EventData = { phase: string; done: number; total: number; file: string };
@@ -96,10 +98,12 @@
       <button onclick={() => start(true)}>
         <FolderPlus /> Importar carpeta
       </button>
+      <button onclick={()=>{menu=false;web.open()}}><Globe/> Desde la web</button>
       <button onclick={images} title="Crear una copia CBT local de las imágenes sin modificar los originales"><FolderPlus/> Imágenes a CBT</button>
     </div>
   {/if}
 </div>
+<WebImport bind:this={web} {complete}/>
 <dialog
   class="import-progress"
   bind:this={dialog}
