@@ -66,8 +66,38 @@ fn windows(tool: &str) -> Result<Command> {
     cmd.creation_flags(0x08000000);
     Ok(cmd)
 }
+// Follow only the two public download controls, never scripts or ad links.
+fn host_page(html: &str) -> Option<Url> {
+    let code = html
+        .split_once("var linkCode = \"")?
+        .1
+        .split_once('"')?
+        .0
+        .trim_end_matches('/');
+    if code.is_empty()
+        || code.len() > 100
+        || !code
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return None;
+    }
+    Url::parse(&format!("https://www.antupload.com/file/{code}/")).ok()
+}
+fn host_file(page: &Url, html: &str) -> Option<Url> {
+    let code = page.path().strip_prefix("/file/")?.trim_end_matches('/');
+    let path = html
+        .split_once("id=\"downloadB\" href=\"")?
+        .1
+        .split_once('"')?
+        .0;
+    let url = page.join(path).ok()?;
+    (url.origin() == page.origin() && url.path().starts_with(&format!("/filed/{code}/")))
+        .then_some(url)
+}
 fn transfer(mut url: Url, path: &Path, progress: &tauri::ipc::Channel<u64>) -> Result<Url> {
-    for _ in 0..6 {
+    let mut session: Option<(Temp, Url)> = None;
+    for _ in 0..8 {
         cancelled()?;
         let host = url.domain().ok_or("Dominio incorrecto")?;
         let ip = (host, 443)
@@ -79,7 +109,19 @@ fn transfer(mut url: Url, path: &Path, progress: &tauri::ipc::Channel<u64>) -> R
             })
             .ok_or("Se necesita una dirección IPv4 pública.")?;
         // Pin the validated address. Revalidate each redirect, including its scheme.
-        let mut child = windows("System32/curl.exe")?
+        let mut command = windows("System32/curl.exe")?;
+        if let Some((jar, page)) = &session {
+            if page == &url {
+                command.arg("--cookie-jar").arg(&jar.0);
+            } else if page.origin() == url.origin() && url.path().starts_with("/filed/") {
+                command
+                    .arg("--cookie")
+                    .arg(&jar.0)
+                    .arg("--referer")
+                    .arg(page.as_str());
+            }
+        }
+        let mut child = command
             .args([
                 "-q",
                 "--silent",
@@ -142,9 +184,40 @@ fn transfer(mut url: Url, path: &Path, progress: &tauri::ipc::Channel<u64>) -> R
         let meta = String::from_utf8_lossy(&out.stdout);
         let mut lines = meta.lines();
         match lines.next() {
-            Some("200") => return Ok(url),
+            Some("200") => {
+                let intermediate = host == "ww3.lectulandia.com" && url.path() == "/download.php";
+                let hosted = session.as_ref().is_some_and(|(_, page)| page == &url);
+                if (intermediate || hosted)
+                    && fs::metadata(path).map_err(err)?.len() <= 4 * 1024 * 1024
+                {
+                    if let Ok(html) = fs::read_to_string(path) {
+                        if intermediate {
+                            if let Some(page) = host_page(&html) {
+                                let jar = std::env::temp_dir().join(format!(
+                                    "yachay-{}.cookies",
+                                    path.file_name().unwrap().to_string_lossy()
+                                ));
+                                fs::File::create_new(&jar).map_err(err)?;
+                                session = Some((Temp(jar), page.clone()));
+                                url = page;
+                                continue;
+                            }
+                        } else if let Some(file) = host_file(&url, &html) {
+                            url = address(file.as_str())?;
+                            continue;
+                        }
+                    }
+                }
+                return Ok(url);
+            }
             Some("301" | "302" | "303" | "307" | "308") => {
-                url = address(lines.next().unwrap_or_default())?
+                let next = lines.next().unwrap_or_default();
+                if session.is_some() && next.starts_with("http:") {
+                    return Err(
+                        "El alojamiento rechazó la descarga segura. Prueba en el navegador.".into(),
+                    );
+                }
+                url = address(next)?
             }
             Some("403" | "401" | "429") => {
                 return Err(
@@ -305,6 +378,18 @@ pub fn web_browser(url: String) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn controls() {
+        let page = host_page(r#"var linkCode = "abc123/";"#).unwrap();
+        assert!(host_page(r#"var linkCode = "../other";"#).is_none());
+        assert!(host_file(&page, r#"<a id="downloadB" href="/filed/abc123/Libro">"#).is_some());
+        assert!(host_file(
+            &page,
+            r#"<a id="downloadB" href="//other.net/filed/abc123/Libro">"#
+        )
+        .is_none());
+        assert!(host_file(&page, r#"<a id="downloadB" href="/filed/otro/Libro">"#).is_none());
+    }
     #[test]
     fn limits() {
         for u in [

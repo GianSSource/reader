@@ -25,6 +25,55 @@ pub fn create_shelf(db: State<Db>, name: String) -> Result<()> {
         .map_err(err)?;
     Ok(())
 }
+// Called within the local deletion or NAS merge transaction. Reinsert details
+// to refresh summaries through cache_detail, preserving other metadata.
+pub(super) fn remove_shelf(conn: &Connection, name: &str) -> Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO details(book_id,data)
+         SELECT d.book_id,json_set(d.data,'$.collections',
+            (SELECT json_group_array(value) FROM json_each(d.data,'$.collections') WHERE value<>?1))
+         FROM details d WHERE EXISTS
+            (SELECT 1 FROM json_each(d.data,'$.collections') WHERE value=?1)",
+        [name],
+    )
+    .map_err(err)?;
+    conn.execute("DELETE FROM shelves WHERE name=?", [name])
+        .map_err(err)?;
+    Ok(())
+}
+#[tauri::command]
+pub fn delete_shelf(db: State<Db>, name: String) -> Result<()> {
+    let mut conn = db.lock().map_err(err)?;
+    let tx = conn.transaction().map_err(err)?;
+    remove_shelf(&tx, &name)?;
+    tx.commit().map_err(err)
+}
+#[test]
+fn deleting_collection_preserves_books_and_metadata() {
+    let c = Connection::open_in_memory().unwrap();
+    initialize(&c).unwrap();
+    c.execute_batch(r#"INSERT INTO shelves VALUES('Uno'),('Dos');
+        INSERT INTO books(id,title) VALUES(1,'Libro');
+        INSERT INTO details VALUES(1,'{"collections":["Uno","Dos"],"rating":"5","cover":"local"}');"#).unwrap();
+    remove_shelf(&c, "Uno").unwrap();
+    let result: (String, String, String, String) = c
+        .query_row(
+            "SELECT name,title,d.data,s.data FROM shelves,books,details d,summaries s",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(result.0, "Dos");
+    assert_eq!(result.1, "Libro");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&result.2).unwrap(),
+        serde_json::json!({"collections":["Dos"],"rating":"5","cover":"local"})
+    );
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&result.3).unwrap()["collections"],
+        serde_json::json!(["Dos"])
+    );
+}
 #[tauri::command]
 pub fn reading_time(db: State<Db>, id: i64, seconds: i64) -> Result<()> {
     let conn = db.lock().map_err(err)?;

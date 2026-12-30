@@ -555,6 +555,7 @@ fn main() {
             import_books,
             shelves,
             create_shelf,
+            delete_shelf,
             reading_time,
             read_book,
             update,

@@ -293,6 +293,24 @@
     localStorage.folioPresentation = layout;
     localStorage.sort = sort;
   });
+  let deleteDialog: HTMLDialogElement;
+  let deletingShelf = $state("");
+  function askDelete(name: string) {
+    deletingShelf = name;
+    deleteDialog.showModal();
+  }
+  async function deleteCollection() {
+    const name = deletingShelf;
+    deleteDialog.close();
+    await invoke("delete_shelf", { name });
+    for (const entry of Object.values(info)) {
+      if (entry.collections?.includes(name))
+        entry.collections = entry.collections.filter((item) => item !== name);
+    }
+    if (shelf === name) switchTo("all");
+    await reload();
+    message = "Colección eliminada. Se conservaron los libros.";
+  }
   async function create() {
     const name = newName.trim();
     if (!name) return;
@@ -467,8 +485,12 @@
     else hint = null;
   }
   function hintFor(el: HTMLButtonElement) {
+    // A focused sidebar button may disappear during a Svelte update.
     const hide = () => {
-      hint = null;
+      const current = untrack(() => hint);
+      if (current) queueMicrotask(() => {
+        if (hint === current) hint = null;
+      });
     };
     const show = () => showHint(el);
     el.addEventListener("mouseenter", show);
@@ -607,6 +629,7 @@
               aria-label={name}
               {@attach hintFor}
               onclick={() => switchTo("collection", name)}
+              oncontextmenu={(event) => { event.preventDefault(); askDelete(name); }}
             >
               <span
                 class="rail-monogram"
@@ -865,6 +888,12 @@
         </header>
       </div>
       <div class="viewActions">
+        {#if shelf}
+          <button aria-label="Eliminar colección" title="Eliminar colección"
+            disabled={busy || indexing} onclick={() => askDelete(shelf)}>
+            <Trash2 />
+          </button>
+        {/if}
         <ViewPicker bind:layout />
         <ImportButton bind:this={importer} {busy} {run} complete={imported} />
       </div>
@@ -1044,6 +1073,14 @@
       </div>{/if}
   {/if}
 </section>
+<dialog bind:this={deleteDialog} aria-labelledby="deleteShelfTitle">
+  <h2 id="deleteShelfTitle">Eliminar colección</h2>
+  <p>¿Eliminar «{deletingShelf}»? Tus libros, anotaciones y archivos se conservarán.</p>
+  <footer>
+    <button onclick={() => deleteDialog.close()}>Cancelar</button>
+    <button class="primary" disabled={busy || indexing} onclick={() => run(deleteCollection)}>Eliminar</button>
+  </footer>
+</dialog>
 <dialog
   class="editorial folioForm" aria-labelledby="editHeading"
   bind:this={editor}

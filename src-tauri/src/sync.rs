@@ -193,6 +193,9 @@ fn apply(
 ) -> Result<()> {
     let (field, tail) = key.split_once(':').ok_or("Clave inválida")?;
     if field == "shelf" {
+        if data.is_null() {
+            return organize::remove_shelf(c, tail);
+        }
         if !tail.trim().is_empty() && tail.len() <= 256 && data == true {
             c.execute("INSERT OR IGNORE INTO shelves(name) VALUES(?)", [tail])
                 .map_err(err)?;
@@ -545,6 +548,7 @@ fn two_device_sync() {
         "9:other"
     );
     assert_eq!(sync(&b, "b", p.clone()).0, 0);
+    organize::remove_shelf(&b, "Uno").unwrap();
     change(&b, 9, "test", None).unwrap();
     b.execute_batch(
         r#"INSERT OR REPLACE INTO details VALUES(9,'{"rating":"0","collections":[]}');"#,
@@ -566,6 +570,7 @@ fn two_device_sync() {
         .unwrap(),
         "0"
     );
+    assert_eq!(a.query_row("SELECT count(*) FROM shelves", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
     assert_eq!(sync(&a, "a", p).0, 0);
     let folder = dir.join(".folio-v2").join(hex(Sha256::digest(b"Lector")));
     let broken = folder.join("broken.json");

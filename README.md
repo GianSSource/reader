@@ -2,9 +2,13 @@
 
 Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
 
+## Eliminar una colección
+
+Selecciona una colección manual y pulsa la papelera junto al selector de vista, o haz clic derecho sobre su nombre. Al confirmar se elimina la colección y su asociación con las fichas, conservando los libros, las anotaciones y las demás colecciones. El cambio se transmite en la siguiente sincronización del perfil.
+
 ## Descargar desde la web
 
-En **Biblioteca → + → Desde la web**, busca en Lectulandia y abre una ficha para elegir un formato. La consulta se envía al sitio al pulsar **Buscar**. Con **Enlace HTTPS** puedes pegar la URL pública de un archivo o una página con enlaces de descarga. Los enlaces detectados muestran el dominio de destino. Si la página necesita JavaScript, inicio de sesión o verificación, ábrela en el navegador e importa el archivo localmente.
+En **Biblioteca → + → Desde la web**, busca en Lectulandia y abre una ficha para elegir un formato. La consulta se envía al sitio al pulsar **Buscar**. Al elegir un formato de Lectulandia, Yachay puede conectar con AntUpload y conservar una sesión anónima temporal durante la descarga. No ejecuta scripts de esas páginas. Con **Enlace HTTPS** puedes pegar la URL pública de un archivo o una página con enlaces de descarga. Los enlaces detectados muestran el dominio de destino. Si la página necesita JavaScript, inicio de sesión o verificación, ábrela en el navegador e importa el archivo localmente.
 
 Descarga solo obras que tengas permiso para obtener. Se admiten EPUB, PDF, CBZ, CBR, CB7 y CBT de hasta 256 MiB por archivo. Se usa curl de Windows con HTTPS por el puerto 443 e IPv4 pública. Yachay guarda el archivo en la carpeta `*.descargas` del perfil, comprueba duplicados por contenido y añade la ficha. Puedes cancelar la transferencia desde el panel.
 
