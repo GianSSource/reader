@@ -76,16 +76,21 @@ export async function deleteFont(family: string) {
 
 export type PageEffect = "curl" | "turn" | "slide" | "fade" | "none";
 
+export function defaultPageMotion(format: "pdf" | "epub"): { effect: PageEffect; duration: number } {
+  return format === "pdf" ? { effect: "fade", duration: 100 } : { effect: "turn", duration: 300 };
+}
+
 export function pagePreferences(format: "pdf" | "epub") {
+  const defaults = defaultPageMotion(format);
   const name = localStorage.getItem(format + "PageEffect");
   const duration = Number(localStorage.getItem(format + "PageDuration"));
   const effect: PageEffect =
     name === "curl" || name === "slide" || name === "fade" || name === "none" || name === "turn"
       ? name
-      : localStorage.turnAnimation === "false" ? "none" : format === "pdf" ? "fade" : "turn";
+      : localStorage.turnAnimation === "false" ? "none" : defaults.effect;
   return {
     effect,
-    duration: duration >= 100 && duration <= 600 ? duration : format === "pdf" ? 100 : 300,
+    duration: duration >= 100 && duration <= 600 ? duration : defaults.duration,
   };
 }
 

@@ -820,6 +820,12 @@ try {
   await btn("Probar voz");
   await page.waitForFunction(() => window.lastSpeech.op === "speak");
   console.log("OK calendario y controles de voz y copia");
+  await btn("Animaciones");
+  await btn("Paso de página");
+  await page.getByLabel("Efecto de página EPUB").selectOption("fade");
+  await page.getByLabel("Duración de página EPUB").fill("350");
+  await page.getByLabel("Efecto de página PDF").selectOption("turn");
+  await page.getByLabel("Duración de página PDF").fill("250");
   await btn("Estadísticas");
   await page.getByText("Tiempo por libro").waitFor();
   await bentoTest("estadisticas");
@@ -924,6 +930,8 @@ try {
     await page.waitForFunction(() => CSS.highlights.get("ink1")?.size === 1);
   }
   await click("Opciones de lectura");
+  assert.equal(await page.locator(".effectPicker [aria-pressed=true]").innerText(),"Fundido");
+  assert.equal(await page.getByLabel("Duración del efecto").inputValue(),"350");
   assert.equal(
     await page.locator("main > header button").first().innerText(),
     "",
@@ -1227,6 +1235,9 @@ try {
   await checkPdfFit();
   await checkReaderBars("pdf");
   await click("Opciones de lectura");
+  assert.equal(await page.locator(".effectPicker [aria-pressed=true]").innerText(),"Giro");
+  assert.equal(await page.getByLabel("Duración del efecto").inputValue(),"250");
+  console.log("OK preferencias de paso de página aplicadas al lector EPUB y PDF");
   await click("Hoja 3D");
   await page.getByLabel("Duración del efecto").fill("600");
   await click(studio);

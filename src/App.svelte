@@ -77,7 +77,8 @@
     deleteFont,
     type FontChoice,
   } from "./advanced";
-  import { Pause, Play, ArrowRightLeft, Layers, Ban } from "lucide-svelte";
+  import { Pause, Play } from "lucide-svelte";
+  import { effects, preferences } from "./pageMotion.svelte";
   let customFonts = $state<FontChoice[]>([]),
     fontMessage = $state(""),
     importing = $state(false);
@@ -85,14 +86,6 @@
     speed = $state(Number(localStorage.readerSpeed) || 28),
     warmth = $state(Number(localStorage.warmth) || 0),
     margin = $state(Number(localStorage.readerMargin) || 36);
-  const effects = [
-    { id: "curl", label: "Hoja 3D", icon: BookOpen },
-    { id: "turn", label: "Giro", icon: BookOpen },
-    { id: "slide", label: "Deslizar", icon: ArrowRightLeft },
-    { id: "fade", label: "Fundido", icon: Layers },
-    { id: "none", label: "Sin efecto", icon: Ban },
-  ] as const;
-  const preferences = $state({ epub: pagePreferences("epub"), pdf: pagePreferences("pdf") });
   let animation: {cancel: () => void} | undefined;
   let pairMode = $state(localStorage.pdfPair === "true");
 

@@ -7,6 +7,7 @@
   import { release } from "./updates";
   import InterfaceMotion from "./InterfaceMotion.svelte";
   import { groups, type Group } from "./uiMotion";
+  import PageMotionCard from "./PageMotionCard.svelte";
   import BookMotionCard from "./BookMotionCard.svelte";
   import ThemePicker from "./ThemePicker.svelte";
   import Updates from "./Updates.svelte";
@@ -54,7 +55,7 @@
     { label: "Animaciones", icon: Clapperboard },
   ];
   let section = $state(0);
-  let group = $state<Group | "books">("books");
+  let group = $state<Group | "books" | "pages">("books");
   const motionGroups = Object.keys(groups) as Group[];
   let fetching = $state(false);
   onMount(() => {
@@ -221,6 +222,7 @@
       <div class="motionPanel">
         <div class="motionGroups" role="group" aria-label="Tipos de animación">
           <button aria-pressed={group === "books"} onclick={() => group = "books"}>Libros</button>
+          <button aria-pressed={group === "pages"} onclick={() => group = "pages"}>Paso de página</button>
           {#each motionGroups as id}
             <button aria-pressed={group === id} onclick={() => group = id}>{groups[id].name}</button>
           {/each}
@@ -231,6 +233,13 @@
               <BookMotionCard returning={false} />
               <BookMotionCard returning={true} />
             </div>
+          {:else if group === "pages"}
+            <div class="prefs6 settings">
+              <PageMotionCard format="epub" />
+              <PageMotionCard format="pdf" />
+            </div>
+            <p class="pageHint">Se aplica al leer en una o dos páginas. El desplazamiento continuo no utiliza estos efectos.</p>
+            <p class="pageHint reducedHint">El movimiento reducido del sistema mantiene pausadas las animaciones.</p>
           {:else}
             {#key group}<InterfaceMotion {group} />{/key}
           {/if}

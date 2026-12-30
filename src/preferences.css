@@ -615,3 +615,17 @@ main .account .profile fieldset input:not([type]) {
   .motionPanel .uiCard .demoBook img { width: 32px; }
   .motionPanel .uiCard label { margin-bottom: 8px; gap: 5px; }
 }
+
+.motionPanel .pageHint {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink);
+  opacity: .8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motionPanel .reducedHint { display: none; }
+}
+@container (max-width: 630px) {
+  .motionGroups button { flex: 1 0 auto; font-size: 12px; padding-inline: 4px; }
+}

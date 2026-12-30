@@ -608,6 +608,48 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     assert(await prefPanel.evaluate(el=>el.scrollWidth <= el.clientWidth + 1));
     await page.screenshot({path:"docs/v1.0.0/animaciones-"+width+".png"});
   }
+  await hit("Paso de página");
+  const epubFx = page.getByLabel("Efecto de página EPUB");
+  const pdfFx = page.getByLabel("Efecto de página PDF");
+  const epubMs = page.getByLabel("Duración de página EPUB");
+  const pdfMs = page.getByLabel("Duración de página PDF");
+  for (const width of [760,1160]) {
+    await page.setViewportSize({width,height:width===760?540:780});
+    await page.waitForTimeout(320);
+    assert(await prefPanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.screenshot({path:"docs/v1.0.0/paso-pagina-"+width+".png"});
+  }
+  await epubMs.fill("600");
+  await epubFx.selectOption("curl");
+  await page.locator(".pageDemo .leafScene").waitFor();
+  await hit("Página anterior EPUB");
+  assert.equal(await page.locator(".pageDemo .leafScene").count(),1);
+  await pdfMs.fill("500");
+  await pdfFx.selectOption("slide");
+  const pdfSurface = page.locator(".pageDemo .samplePage").last();
+  assert(await pdfSurface.evaluate(el=>el.getAnimations().some(a=>a.id==="folio-slide" && a.effect.getTiming().duration===500)));
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.waitForFunction(()=>!document.querySelector(".leafScene"));
+  await hit("Probar EPUB");
+  assert.equal(await page.locator(".leafScene").count(),0);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.reload();
+  await hit("Configuración");
+  await hit("Animaciones");
+  await hit("Paso de página");
+  assert.equal(await epubFx.inputValue(),"curl");
+  assert.equal(await epubMs.inputValue(),"600");
+  assert.equal(await pdfFx.inputValue(),"slide");
+  assert.equal(await pdfMs.inputValue(),"500");
+  await pdfFx.selectOption("none");
+  assert(await pdfMs.isDisabled());
+  await hit("Restablecer PDF");
+  assert.equal(await pdfFx.inputValue(),"fade");
+  assert.equal(await epubFx.inputValue(),"curl");
+  await hit("Restablecer EPUB");
+  assert.equal(await epubFx.inputValue(),"turn");
+  await hit("Libros");
+  console.log("OK vistas previas de página EPUB y PDF, dirección, duración, persistencia y movimiento reducido");
   await openEffect.selectOption("zoom");
   await closeEffect.selectOption("slide");
   await page.getByLabel("Velocidad de apertura").press("End");
