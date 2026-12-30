@@ -104,8 +104,8 @@
     class="primary"
     disabled={busy || saving}
     onclick={() => {
-      close();
       read(b);
+      close();
     }}
   >
     <BookOpen />{b.total ? "Continuar leyendo" : "Empezar a leer"}
@@ -168,11 +168,12 @@
       </button>
       <button
         class="jacket96"
+        data-jacket={book.id}
         aria-label="Leer libro"
         disabled={busy || saving}
         onclick={() => {
-          close();
           read(book!);
+          close();
         }}
       >
         {#if data?.cover}<img

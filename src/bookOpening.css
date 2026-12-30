@@ -1,0 +1,39 @@
+.bookOpening {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: none;
+}
+.openingVeil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, #39322e, #121113 85%);
+}
+.openingJacket {
+  position: absolute;
+  transform-origin: left center;
+  overflow: hidden;
+  border-radius: 5px 14px 14px 5px;
+  background: #304051;
+  color: white;
+  box-shadow: 3px 2px #d7cbb8, 6px 4px #877966, 0 24px 54px #0007;
+  display: grid;
+  place-items: center;
+  font: 400 clamp(20px, 4vh, 44px)/1.15 Georgia, serif;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 5px #000a;
+}
+.bookOpening img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.openingJacket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0004, transparent 3%, #fff3 4%, #0002 5%, transparent 8%);
+}

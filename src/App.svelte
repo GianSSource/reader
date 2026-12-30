@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { startBookOpening } from "./bookOpening";
   import ThemePicker from "./ThemePicker.svelte";
   import { paletteFor } from "./themes";
   import "./reader-bars.css";
@@ -469,9 +470,16 @@
     await invoke("update", { ...book });
   }
   let fromNotebook = $state(false);
+  let opening: ReturnType<typeof startBookOpening>;
   async function open(b: Book, target?: Mark | Hit, notebook = false) {
+    opening?.cancel();
+    opening = target ? undefined : startBookOpening(b.id, info[b.id]?.title || b.title, () => {
+      opening = undefined;
+    });
     try{
       await openDocument({...b},target,notebook);
+      if (book?.id === b.id) opening?.reveal();
+      else opening?.cancel();
     }catch(e){
       disposeReader();
       retry=()=>open(b,target,notebook);
@@ -506,6 +514,7 @@
       entries = text.contents();
       b.total = text.chapters.length;
     }
+    opening?.coverReader();
     book = { ...b, title: info[b.id]?.title || b.title };
     await display(target?.pos ?? b.pos);
     if (text && !target && $expanded && book) {
@@ -580,6 +589,8 @@
     retry=undefined;
   }
   function disposeReader(){
+    opening?.cancel();
+    opening = undefined;
     clear();
     generation++;
     results = [];

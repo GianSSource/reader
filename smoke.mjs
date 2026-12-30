@@ -835,6 +835,7 @@ try {
   await page.evaluate(()=>window.failNext=true);
   await cover.first().click();
   await page.getByText(/NAS de prueba desconectado/).waitFor();
+  assert.equal(await page.locator(".bookOpening").count(), 0);
   await retry.click();
   await page.getByText("Primero").waitFor();
   await page.keyboard.press("F6");
@@ -1134,10 +1135,17 @@ try {
   await click("Biblioteca");
   await page.locator(".readingSlide").waitFor();
   assert.equal(await page.locator(".recentArrow").count(), 0);
+  const opening = page.locator(".bookOpening");
   await page.locator(".readingSlide").click();
+  await opening.waitFor();
   await page.getByText("Segundo").waitFor();
+  await opening.waitFor({ state: "detached" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await click("Biblioteca");
   await cover.first().click();
+  await page.getByText("Segundo").waitFor();
+  assert.equal(await opening.count(), 0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await click("Buscar en el libro");
   await page.getByLabel("Texto a buscar").fill("primero");
   await click("Buscar coincidencias");
@@ -1148,7 +1156,10 @@ try {
   assert.equal(await page.locator(".record").count(), 2);
   await click("Biblioteca");
   await cover.last().click();
+  await opening.waitFor();
   await page.locator("article canvas").waitFor();
+  await opening.waitFor({ state: "detached" });
+  console.log("OK apertura EPUB y PDF, error de NAS y movimiento reducido");
   assert.ok(
     await page.locator("article canvas").evaluate((c) => c.width > 100),
   );
@@ -1365,6 +1376,9 @@ try {
   await chooseView("Lista");
   await btn("Libro siguiente");
   await page.locator(".readingSlide").click();
+  await opening.waitFor();
+  await page.keyboard.press("Shift");
+  assert.equal(await opening.count(), 0);
   await page.locator("article.pdf canvas").first().waitFor();
   await btn("Biblioteca");
   await chooseView("Cuadrícula");
