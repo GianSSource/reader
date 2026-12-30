@@ -191,6 +191,9 @@
         </div>
         <h2>{titleOf(book, info)}</h2>
         <p>{data?.author || "Autor desconocido"}</p>
+        {#if data?.artist || data?.genres || data?.publication}
+          <p>{[data.artist && "Ilustración de "+data.artist, data.genres, data.publication].filter(Boolean).join(" · ")}</p>
+        {/if}
         <div class="stars96">
           {#each [1, 2, 3, 4, 5] as n}
             <button

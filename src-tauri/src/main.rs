@@ -8,6 +8,7 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 mod audio;
+mod manga;
 mod corners;
 mod smart;
 mod sync;
@@ -84,7 +85,7 @@ fn insert_book(tx: &Connection, p: &std::path::Path) -> Result<()> {
         .unwrap_or_default()
         .to_string_lossy()
         .to_lowercase();
-    if !matches!(kind.as_str(), "pdf" | "epub") {
+    if !manga::FORMATS.contains(&kind.as_str()) {
         return Ok(());
     }
     tx.execute(
@@ -507,6 +508,8 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            manga::manga_read,
+            manga::manga_folder,
             fulltext::index_scan,
             fulltext::index_store,
             nas::offline,

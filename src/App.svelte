@@ -8,6 +8,8 @@
   import {readObject} from "./recovery";
   import { rangeFill } from "./slider";
   import { watchLoading } from "./loading.svelte";
+  import MangaReader from "./MangaReader.svelte";
+  import { manga, series, inspectManga } from "./manga";
   import { cached, resolveCover, listCopies } from "./cache";
   let ready = false,
     rerun = false;
@@ -311,7 +313,7 @@
         if (book || document.hidden) break;
         if (info[b.id]?.indexed8) continue;
         try {
-          const scanned = await inspect(b.id, b.kind);
+          const scanned = manga(b.kind) ? await inspectManga(b.id,b.title) : await inspect(b.id, b.kind);
           if (info[b.id]?.indexed8) continue;
           const details = { ...scanned, ...info[b.id], indexed8: true };
           details.cover = await resolveCover(details.cover);
@@ -382,7 +384,7 @@
       try{
         const entry=JSON.parse(json);
         if(!entry||typeof entry!=="object"||Array.isArray(entry)||
-          ["title","cover","author","category","summary","series","volume","year","language","publisher","isbn"].some(k=>entry[k]!=null&&typeof entry[k]!=="string")||
+          ["artist","genres","publication","title","cover","author","category","summary","series","volume","year","language","publisher","isbn"].some(k=>entry[k]!=null&&typeof entry[k]!=="string")||
           (entry.collections!=null&&(!Array.isArray(entry.collections)||entry.collections.some((n:unknown)=>typeof n!=="string"))))throw Error();
         next[+id]=entry;
       }catch{
@@ -488,8 +490,27 @@
   let returnState: ReturnType<Bookshelf["snapshot"]> | undefined;
   let origin: Origin | undefined;
   let opening: ReturnType<typeof startBookOpening>;
+  const nextManga=$derived.by(()=>{
+    if(!book||!manga(book.kind))return;
+    const id=book.id;
+    const items=series(books,info).find(g=>g.items.some(b=>b.id===id))?.items;
+    return items?.[items.findIndex(b=>b.id===id)+1];
+  });
+  function startManga(b:Book){
+    countTime();
+    book={...b,title:info[b.id]?.title||b.title};
+    clockStart=document.hasFocus()&&!document.hidden?performance.now():0;
+    void invoke("reading_time",{id:b.id,seconds:0}).catch(e=>error=String(e));
+  }
   async function open(b: Book, target?: Mark | Hit, notebook = false) {
     opening?.cancel();
+    if(manga(b.kind)){
+      origin=undefined;
+      returnState=library?.snapshot();
+      fromNotebook=notebook;
+      startManga(b);
+      return;
+    }
     origin = target || notebook ? undefined : bookOrigin(b.id);
     returnState = origin ? library?.snapshot() : undefined;
     opening = origin && startBookOpening(origin, info[b.id]?.title || b.title, () => {
@@ -1321,7 +1342,7 @@
     if (view?.contains(e.target as Node)) capture();
   }}
   onkeydown={(e) => {
-    if (!book || busy || e.defaultPrevented || e.isComposing) return;
+    if (!book || manga(book.kind) || busy || e.defaultPrevented || e.isComposing) return;
     if(e.key==="F6"){
       e.preventDefault();
       const controls=document.querySelector<HTMLElement>(".readerTop button:not(:disabled)");
@@ -1403,7 +1424,12 @@
       }}
       failed={(message) => (error = message)}
     />{/if}
-  {#if book}
+  {#if book && manga(book.kind)}
+    {#key book.id}
+      <MangaReader {book} {close} {full} {fullscreen} next={nextManga} advance={startManga}
+        move={(pos,total)=>{if(book){book.pos=pos;book.total=total}}}/>
+    {/key}
+  {:else if book}
     <header class="readerTop">
       <button
         disabled={busy}

@@ -282,7 +282,7 @@ pub async fn index_scan(
     let file = home.file();
     let books = {
         let conn = db.lock().map_err(err)?;
-        let mut stmt = conn.prepare("SELECT id,path FROM books").map_err(err)?;
+        let mut stmt = conn.prepare("SELECT id,path FROM books WHERE kind IN ('pdf','epub')").map_err(err)?;
         let list = stmt
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
             .map_err(err)?;

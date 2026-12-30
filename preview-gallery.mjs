@@ -98,7 +98,7 @@ try {
     window.__TAURI_INTERNALS__ = {
       convertFileSrc:()=>clip,
       invoke: async (cmd,args) => cmd==="preferences"?{profiles:["Principal"],name:"Principal",sync:"NAS de prueba",folders:[],portable:false}:
-      cmd==="check_updates"?(window.checks=(window.checks||0)+1,window.failUpdate?Promise.reject("offline"):{available:true,tag:"v1.0.1"}):
+      cmd==="check_updates"?(window.checks=(window.checks||0)+1,window.failUpdate?Promise.reject("offline"):{available:true,tag:"v1.1.1"}):
       cmd==="open_version"?(window.openedVersion=args,true):
       cmd==="maintain"?["Biblioteca revisada",false]:
       cmd==="speech"?[]:
@@ -918,9 +918,9 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await page.getByText(/No se pudo consultar GitHub/).waitFor();
   await page.evaluate(()=>window.failUpdate=false);
   await hit("Buscar actualizaciones");
-  await page.getByText("Yachay v1.0.1 está disponible").waitFor();
+  await page.getByText("Yachay v1.1.1 está disponible").waitFor();
   await hit("Descargar código ZIP");
-  assert.deepEqual(await page.evaluate(()=>window.openedVersion),{tag:"v1.0.1",download:true});
+  assert.deepEqual(await page.evaluate(()=>window.openedVersion),{tag:"v1.1.1",download:true});
   await hit("Ver en GitHub");
   assert.equal(await page.evaluate(()=>window.openedVersion.download),false);
   await page.getByLabel("Comprobar al iniciar, una vez al día").check();

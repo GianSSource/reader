@@ -33,6 +33,9 @@
     }
   }
   import SmartLibrary from "./SmartLibrary.svelte";
+  import MangaShelf from "./MangaShelf.svelte";
+  import { comics } from "./manga";
+  import { PanelsTopLeft } from "lucide-svelte";
   import AudioShelf from "./AudioShelf.svelte";
   import { Headphones } from "lucide-svelte";
   import Welcome from "./Welcome.svelte";
@@ -199,7 +202,7 @@
   const searchTerms = $derived(books.map((b) => {
     const data = info[b.id];
     return normalize([title(b), b.title, author(b), data?.isbn, data?.publisher,
-      data?.series, data?.year, data?.category].join(" "));
+      data?.series, data?.year, data?.category,data?.artist,data?.genres].join(" "));
   }));
   let shown = $derived(
     books
@@ -303,7 +306,7 @@
   }
   async function imported(summary: Report) {
     report = summary;
-    switchTo("all");
+    if(mode!=="manga")switchTo("all");
     await refresh();
     void indexBooks();
   }
@@ -435,6 +438,7 @@
     { id: "home", label: "Inicio", icon: House },
     { id: "all", label: "Biblioteca", icon: Library },
     { id: "smart", label: "Biblioteca inteligente", icon: LibraryBig },
+    { id: "manga", label: "Manga", icon: PanelsTopLeft },
     { id: "audio", label: "Audiolibros", icon: Headphones },
     { id: "fav", label: "Favoritos", icon: Heart },
     { id: "offline", label: "Sin conexión", icon: HardDrive },
@@ -711,10 +715,15 @@
     shelf: true,
     showroom:
       ["gallery", "cinema", "flow3d"].includes(layout) &&
-      !["notebook", "stats", "history", "prefs", "profile", "smart", "home", "audio"].includes(mode),
+      !["notebook", "stats", "history", "prefs", "profile", "smart", "home", "audio", "manga"].includes(mode),
   }}
 >
-  {#if mode === "audio"}
+  {#if mode === "manga"}
+    <MangaShelf books={shown} {info} read={b=>run(()=>open(b))} details={b=>sheet.show(b)}>
+      {#snippet actions()}<ImportButton {busy} {run} complete={imported}/>{/snippet}
+    </MangaShelf>
+    {#if report}<div class="notice" role="status">{report.added} añadidos · {report.duplicates} duplicados · {report.skipped} omitidos<button aria-label="Cerrar resumen" onclick={()=>report=null}><X/></button></div>{/if}
+  {:else if mode === "audio"}
     <AudioShelf/>
   {:else if mode === "home"}
     {#key revision}<Home bind:this={home} {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>{/key}
@@ -801,6 +810,7 @@
               <option value="">Formatos</option><option value="epub">
                 EPUB
               </option><option value="pdf">PDF</option>
+              {#each comics as code}<option value={code}>{code.toUpperCase()}</option>{/each}
             </select>
           </div>
           <div class="filterField">
@@ -917,7 +927,7 @@
               <strong>{title(recent)}</strong>
               {#if author(recent)}<span class="byline">{author(recent)}</span>{/if}
               <span class="readingPosition">
-                {recent.kind === "pdf" ? "Página" : "Capítulo"} {recent.pos + 1} de {recent.total}
+                {recent.kind === "epub" ? "Capítulo" : "Página"} {recent.pos + 1} de {recent.total}
                 <b>{Math.round(ratio(recent) * 100)}%</b>
               </span>
               <progress aria-label="Progreso de lectura" max="1" value={ratio(recent)}></progress>

@@ -192,7 +192,7 @@ fn inventory(roots: Vec<PathBuf>, report: &mut Report) -> HashMap<PathBuf, Strin
                         .to_string_lossy()
                         .to_ascii_lowercase()
                         .as_str(),
-                    "pdf" | "epub"
+                    "pdf" | "epub" | "cbz" | "cbr" | "cb7" | "cbt"
                 )
             {
                 found.insert(p, stamp(&m));
@@ -354,7 +354,7 @@ pub async fn audit_library(home: State<'_, Home>) -> Result<Value> {
 pub async fn relink(home: State<'_, Home>, id: i64) -> Result<bool> {
     let file = home.file();
     let Some(selected) = rfd::AsyncFileDialog::new()
-        .add_filter("Libro", &["pdf", "epub"])
+        .add_filter("Libro", manga::FORMATS)
         .pick_file()
         .await
     else {

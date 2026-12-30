@@ -373,7 +373,7 @@
           {current.kind.toUpperCase()}{current.total
             ? " · " +
               current.total +
-              (current.kind === "pdf" ? " páginas" : " capítulos")
+              (current.kind === "epub" ? " capítulos" : " páginas")
             : ""}
         </dd>
         <dt>Progreso</dt>

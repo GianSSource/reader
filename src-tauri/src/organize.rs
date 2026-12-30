@@ -130,7 +130,7 @@ pub(super) fn scan(
                 .to_string_lossy()
                 .to_lowercase()
                 .as_str(),
-            "epub" | "pdf"
+            "epub" | "pdf" | "cbz" | "cbr" | "cb7" | "cbt"
         ) {
             continue;
         }
@@ -179,7 +179,7 @@ pub async fn import_books(
         dialog.pick_folder().await.map(|d| vec![d])
     } else {
         dialog
-            .add_filter("Libros", &["pdf", "epub"])
+            .add_filter("Libros", manga::FORMATS)
             .pick_files()
             .await
     };

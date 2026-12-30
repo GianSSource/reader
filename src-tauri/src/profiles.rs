@@ -198,7 +198,7 @@ fn import_copy(target: &Connection, source: &Path) -> Result<()> {
                 .map_err(err)?;
         }
     }
-    let bad:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM books WHERE kind NOT IN ('pdf','epub') OR pos<0 OR total<0 OR lower(path) NOT LIKE '%.'||kind UNION ALL SELECT 1 FROM details WHERE NOT json_valid(data) UNION ALL SELECT 1 FROM marks WHERE NOT json_valid(body))",[],|r|r.get(0)).map_err(err)?;
+    let bad:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM books WHERE kind NOT IN ('pdf','epub','cbz','cbr','cb7','cbt') OR pos<0 OR total<0 OR lower(path) NOT LIKE '%.'||kind UNION ALL SELECT 1 FROM details WHERE NOT json_valid(data) UNION ALL SELECT 1 FROM marks WHERE NOT json_valid(body))",[],|r|r.get(0)).map_err(err)?;
     if bad {
         return Err("La copia contiene datos no válidos".into());
     }

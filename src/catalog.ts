@@ -15,6 +15,9 @@ export function isbn(value: string) {
   return "";
 }
 export type Info = {
+  artist?: string;
+  genres?: string;
+  publication?: string;
   rating?: string;
   indexed8?: boolean;
   category?: string;

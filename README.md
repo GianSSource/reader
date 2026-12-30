@@ -1,6 +1,18 @@
-# Yachay 1.0.0
+# Yachay 1.1.0
 
 Lector de EPUB y PDF para Windows con Rust, Tauri y Svelte.
+
+## Yachay Manga
+
+En **Manga → +** importa CBZ, CBR, CB7 y CBT o selecciona **Imágenes a CBT** para crear un tomo local desde los JPG, PNG, WebP o AVIF de una carpeta. Esta opción toma únicamente archivos del primer nivel y crea una copia TAR sin compresión en la carpeta `*.manga` del perfil. Conserva los originales y no sobrescribe tomos del mismo nombre. Quitar una ficha no elimina el archivo. La importación normal de carpetas busca libros y tomos recursivamente.
+
+El formato del lector se decide por extensión. PDF y EPUB conservan sus lectores habituales. Los tomos se agrupan por saga y volumen a partir de nombres como `Horizonte Tomo 02.cbz` o `Horizonte 03.cbz`. Desde **Editar ficha** puedes corregir la agrupación, el autor, la ilustración, los géneros y el estado de publicación. Las vistas Editorial, Portadas y Series comparten el mismo progreso.
+
+El lector inicia en doble página, con la portada y las panorámicas por separado. La rueda hacia abajo avanza y la flecha izquierda avanza en lectura japonesa. Puedes cambiar de sentido, recortar márgenes blancos y activar Hoja 3D. El doble clic amplía la zona elegida en modo paginado. En Vertical la rueda desplaza la tira. Avanzar después de la última página abre el siguiente tomo disponible. Se guarda la página, sin el desplazamiento interno de una imagen vertical.
+
+El lector usa `archiveint.dll` de Windows. Los métodos de compresión disponibles dependen del sistema. No admite archivos cifrados ni divididos en partes. Los tomos admiten hasta 256 MiB al importarse, con 5000 páginas como máximo y hasta 32 MiB por imagen descomprimida del archivo y 48 megapíxeles por página. Se cargan páginas bajo demanda. El modo paginado conserva las visibles y vecinas y descarta otras según un presupuesto estimado de 48 MiB. Los archivos sólidos pueden requerir más tiempo para saltar de página en el NAS. La indexación de texto completo se mantiene para EPUB y PDF.
+
+Para probar la interfaz después de compilar, ejecuta `node manga.test.mjs`. Las pruebas usan ilustraciones simuladas y no modifican tu biblioteca. Para generar las capturas con portadas propias puedes indicar en `MANGA_ART` la ruta de una hoja de 1536 × 1024 con seis celdas de 512 × 512, cuatro portadas y dos páginas de lectura.
 
 ## Identidad y bienvenida
 

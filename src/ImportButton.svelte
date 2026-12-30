@@ -24,6 +24,13 @@
     total: 0,
     file: "",
   });
+  function images(){
+    menu=false;
+    void run(async()=>{
+      const added=await invoke<boolean|null>("manga_folder");
+      if(added!==null)await complete({added:Number(added),duplicates:Number(!added),skipped:0});
+    });
+  }
   export async function start(folder: boolean) {
     menu = false;
     trigger.focus();
@@ -89,6 +96,7 @@
       <button onclick={() => start(true)}>
         <FolderPlus /> Importar carpeta
       </button>
+      <button onclick={images} title="Crear una copia CBT local de las imágenes sin modificar los originales"><FolderPlus/> Imágenes a CBT</button>
     </div>
   {/if}
 </div>

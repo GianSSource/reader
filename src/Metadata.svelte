@@ -1,17 +1,18 @@
 <script lang="ts">
   import { watchLoading } from "./loading.svelte";
   import OpenLibrary from "./OpenLibrary.svelte";
+  import { manga,inspectManga } from "./manga";
   import { inspect, type Info } from "./catalog";
   let {
     edit = $bindable(),
     book,
-  }: { edit: Info; book: { id: number; kind: string } } = $props();
+  }: { edit: Info; book: { id: number; kind: string; title:string } } = $props();
   let status = $state(""),
     busy = $state(false);
   async function restore(cover: boolean) {
     busy = true;
     try {
-      const data = await inspect(book.id, book.kind);
+      const data = manga(book.kind) ? await inspectManga(book.id,book.title) : await inspect(book.id, book.kind);
       if (cover) {
         if (data.cover) edit.cover = data.cover;
         status = data.cover
@@ -45,6 +46,11 @@
     <label>Año<input bind:value={edit.year} maxlength="4" /></label>
     <label>Idioma<input bind:value={edit.language} maxlength="40" /></label>
     <label>Saga<input bind:value={edit.series} maxlength="200" /></label>
+    {#if manga(book.kind)}
+      <label>Ilustración<input bind:value={edit.artist} maxlength="200"/></label>
+      <label>Géneros<input bind:value={edit.genres} maxlength="200"/></label>
+      <label>Publicación<select bind:value={edit.publication}><option value="">Sin indicar</option><option>En curso</option><option>Finalizada</option><option>En pausa</option></select></label>
+    {/if}
     <label>Volumen<input bind:value={edit.volume} maxlength="12" /></label>
   </div>
   <label>
