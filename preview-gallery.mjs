@@ -585,6 +585,22 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     await page.screenshot({path:"docs/v1.0.0/lectura-oscura-"+width+".png"});
   }
   const root = page.locator("main");
+  await page.evaluate(() => {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = update => {
+      const fade = start(update);
+      window.themeFade = fade.ready.then(async () => {
+        const animated = document.getAnimations().some(a => a.animationName === "yachay-theme-out");
+        await fade.finished;
+        return animated;
+      });
+      return fade;
+    };
+  });
+  const verifyFade = async () => {
+    assert.equal(await page.evaluate(() => window.themeFade), true);
+    await page.evaluate(() => { window.themeFade = null; });
+  };
   async function checkPaletteContrast() {
     const result = await root.evaluate(main => {
       const ctx = document.createElement("canvas").getContext("2d");
@@ -625,22 +641,32 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     ["Venecia", "venecia", false], ["Pandora", "pandora", false],
   ]) {
     await hit(label);
+    await verifyFade();
     assert.equal(await root.getAttribute("data-theme"), id);
     assert.equal(await root.evaluate(el => el.classList.contains("dark")), night);
     await checkPaletteContrast();
     await hit(night ? "Tema claro" : "Tema oscuro");
+    await verifyFade();
     assert.equal(await root.getAttribute("data-theme"), id + "-alt");
     assert.equal(await root.evaluate(el => el.classList.contains("dark")), !night);
     await checkPaletteContrast();
     await page.locator(".paletteMode").click();
+    await verifyFade();
     assert.equal(await page.evaluate(() => localStorage.theme), id);
     await page.mouse.move(5, 5);
     await page.screenshot({path:"docs/v1.0.0/paleta-"+id+".png", animations:"disabled"});
   }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await hit("Arrakis");
+  assert.equal(await root.getAttribute("data-theme"), "arrakis");
+  assert.equal(await page.evaluate(() => window.themeFade), null);
+  await hit("Pandora");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
   await page.waitForSelector('main[data-theme="pandora"]');
   await hit("Configuración");
   await hit("Claro");
+  await page.locator('.themeStrip button[aria-pressed="true"]').filter({hasText:"Claro"}).waitFor();
   assert.equal(await page.locator('.themeStrip button[aria-pressed="true"]').innerText().then(s=>s.trim().endsWith("Claro")),true);
   await page.mouse.move(5, 5);
   await page.screenshot({path:"docs/v1.0.0/lectura-clara.png"});

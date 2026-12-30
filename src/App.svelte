@@ -726,7 +726,24 @@
   let theme = $state(localStorage.theme || "light");
   const scheme = $derived(paletteFor(theme));
   const dark = $derived(scheme?.dark ?? (theme === "dark" || theme === "amoled"));
+  let themeRevision = 0;
+  function chooseTheme(value: string) {
+    const revision = ++themeRevision;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    if (theme === value || reduced.matches || !document.startViewTransition) {
+      setTheme(value);
+      return;
+    }
+    const fade = document.startViewTransition(async () => {
+      if (revision !== themeRevision) return;
+      setTheme(value);
+      await tick();
+    });
+    // El navegador puede omitir el fundido si llega otra selección.
+    void fade.ready.catch(() => {});
+  }
   function setTheme(value: string) {
+    themeRevision++;
     theme = value;
     localStorage.theme = value;
   }
@@ -1585,7 +1602,7 @@
             Restablecer atajos
           </button>
         {:else if panel === "theme"}
-          <ThemePicker {theme} {setTheme} reader />
+          <ThemePicker {theme} setTheme={chooseTheme} reader />
         {:else if panel === "search"}
           <form
             onsubmit={(e) => {
@@ -1919,7 +1936,7 @@
       {pending}
       {dark}
       {theme}
-      {setTheme}
+      setTheme={chooseTheme}
       {run}
       {refresh}
       {indexBooks}

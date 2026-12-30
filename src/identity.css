@@ -143,3 +143,19 @@ main .shelf:has(> .home96) {
 main .shelf:has(> .home96)::-webkit-scrollbar {
   display: none;
 }
+
+/* La nueva paleta permanece opaca bajo la anterior, sin destello de fondo. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    z-index: 1;
+    animation: yachay-theme-out 220ms cubic-bezier(.22, .75, .25, 1);
+  }
+  @keyframes yachay-theme-out {
+    to { opacity: 0; }
+  }
+}
