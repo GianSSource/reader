@@ -997,7 +997,7 @@ try {
   await page.waitForFunction(
     () => document.querySelector("article").scrollLeft > 0,
   );
-  const epubView = page.locator("article.paged");
+  const epubView = page.locator("main > article.paged");
   async function epubWheel(delta, position) {
     await page.mouse.wheel(0, delta);
     await page.waitForFunction(n => {
@@ -1013,6 +1013,17 @@ try {
   assert.ok(await epubView.evaluate(el => el.getAnimations().some(a =>
     a.id === "folio-slide" && a.effect.getTiming().duration === 500)));
   await epubWheel(-120, 0);
+  await click("Opciones de lectura");
+  await click("Hoja 3D");
+  await page.getByLabel("Duración del efecto").fill("600");
+  await click("Opciones de lectura");
+  await epubView.hover();
+  await epubWheel(120, 1);
+  await page.locator(".spreadFront[data-side=right] .prose").waitFor({state:"attached"});
+  assert.equal(await page.locator(".spreadBack article").evaluate(el=>el.scrollLeft),await epubView.evaluate(el=>el.scrollLeft));
+  await epubWheel(-120, 0);
+  await page.locator(".spreadBack[data-side=right] .prose").waitFor({state:"attached"});
+  await page.locator(".spreadScene").waitFor({state:"detached"});
   await click("Opciones de lectura");
   await click("Sin efecto");
   await click("Restablecer atajos");
@@ -1361,17 +1372,24 @@ try {
   await click("Cerrar menú de lectura");
   await page.locator(".readerMenu").waitFor({state:"detached"});
   await click("Opciones de lectura");
+  await click("Hoja 3D");
+  await page.getByLabel("Duración del efecto").fill("600");
   await click("Doble página");
   await page.waitForFunction(
     () => document.querySelectorAll("article.pair canvas").length === 2,
   );
   await wheelTo(120, 3);
+  await page.locator(".spreadFront[data-side=right] canvas").waitFor({state:"attached"});
+  await page.locator(".spreadBack[data-side=left] canvas").waitFor({state:"attached"});
+  assert(await pdfView.locator("canvas").evaluate(el=>el.getBoundingClientRect().right <= innerWidth/2));
   assert.ok(
     await page
       .getByRole("button", { name: "Siguiente", exact: true })
       .isDisabled(),
   );
   await wheelTo(-120, 1);
+  await page.locator(".spreadBack[data-side=right] canvas").waitFor({state:"attached"});
+  await page.locator(".spreadScene").waitFor({state:"detached"});
   await page
     .locator("article.pair .slot[data-index='0'] .textLayer span")
     .first()

@@ -713,7 +713,7 @@
     void run(async () => {
       if (!book) return;
       const animate = n && !direct && !flowOrScroll();
-      const sheet = animate && pageMotion.effect === "curl" ? captureLeaf(view, n) : undefined;
+      const sheet = animate && pageMotion.effect === "curl" ? captureLeaf(view, n, pdf ? pair : layout === "double") : undefined;
       animation = sheet;
       try {
         if (within) {
@@ -1896,6 +1896,7 @@
         pdf: !!pdf,
         paged,
         double: !pdf && layout === "double",
+        bookSpread: pair && pageMotion.effect === "curl",
         pair,
         flow: !!pdf && flow,
       }}

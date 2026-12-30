@@ -1,7 +1,10 @@
+import { captureSpread } from "./spreadCurl";
+
 // Freeze only the outgoing view. The live page remains selectable and can
 // immediately receive another wheel event while the curved back is in flight.
-export function captureLeaf(view: HTMLElement, delta: number) {
+export function captureLeaf(view: HTMLElement, delta: number, double: boolean) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (double) return captureSpread(view, delta);
   const host = document.createElement("div");
   host.className = "leafScene";
   host.inert = true;

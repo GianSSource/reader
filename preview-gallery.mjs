@@ -661,6 +661,39 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
     assert(await prefPanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await page.screenshot({path:"docs/v1.0.0/paso-pagina-"+width+".png"});
   }
+  async function checkLeaf(format, delta, before, after) {
+    const demo = page.locator('section[aria-label="Paso de página '+format+'"]');
+    await hit((delta > 0 ? "Página siguiente " : "Página anterior ") + format);
+    const scene = demo.locator(".spreadScene");
+    await scene.locator(".spreadBack").waitFor({state:"attached"});
+    const faces = await scene.evaluate(node => [...node.querySelectorAll(".spreadSide")].map(side => {
+      const index = side.dataset.side === "right" ? 1 : 0;
+      return [side.dataset.side, side.querySelectorAll("em")[index].textContent];
+    }));
+    assert.deepEqual(faces, delta > 0
+      ? [["left", before[0]], ["right", before[1]], ["left", after[0]]]
+      : [["right", before[1]], ["left", before[0]], ["right", after[1]]]);
+    assert.deepEqual(await numbers(format), after);
+    await scene.locator(".spreadBack").waitFor({state:"visible"});
+    assert(await scene.locator(".spreadFront").isHidden());
+    if (delta > 0) await page.screenshot({path:"docs/v1.0.0/giro-doble-"+format+".png"});
+    await scene.waitFor({state:"detached"});
+  }
+  for (const format of ["EPUB", "PDF"]) {
+    await hit("Restablecer " + format);
+    await hit("Doble página " + format);
+    await page.getByLabel("Duración de página "+format).fill("600");
+    await page.getByLabel("Efecto de página "+format).selectOption("curl");
+    await page.locator(".leafScene").waitFor({state:"detached"});
+    const before = await numbers(format);
+    const next = (Number(before[0]) + 1) % 6 + 1;
+    const after = [String(next), String(next+1)];
+    await checkLeaf(format, 1, before, after);
+    await checkLeaf(format, -1, after, before);
+    await hit("Restablecer " + format);
+    await hit("Doble página " + format);
+  }
+  console.log("OK una hoja, página fija y reverso en ambos sentidos para EPUB y PDF");
   await epubStrength.fill("125");
   await pdfStrength.fill("50");
   await epubMs.fill("600");

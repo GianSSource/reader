@@ -47,7 +47,7 @@
     stop();
     const token = revision;
     const { effect, duration, intensity } = settings;
-    const sheet = effect === "curl" ? captureLeaf(surface, delta) : undefined;
+    const sheet = effect === "curl" ? captureLeaf(surface, delta, pair) : undefined;
     active = sheet;
     page = (page + delta * (pair ? 2 : 1) + samples.length) % samples.length;
     await tick();

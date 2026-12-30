@@ -9,7 +9,7 @@
 }
 main .stockOverlay,
 .leafScene,
-.leafScene > article {
+:is(.leafScene, .spreadSide) > article {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -61,17 +61,17 @@ nav.settings .pageEffects .effectPicker button:first-child {
   perspective: 1800px;
   isolation: isolate;
 }
-.leafScene > article {
+:is(.leafScene, .spreadSide) > article {
   background-color: var(--bg);
   margin: 0;
   padding: 0;
   overflow-wrap: anywhere;
 }
-.leafScene > article.pdf {
+:is(.leafScene, .spreadSide) > article.pdf {
   display: flex;
   flex-direction: column;
 }
-.leafScene > article.pdf.pair {
+:is(.leafScene, .spreadSide) > article.pdf.pair {
   flex-direction: row;
   gap: 12px;
 }
@@ -102,4 +102,53 @@ nav.settings .pageEffects .effectPicker button:first-child {
   bottom: 0;
   transform-origin: left center;
   background-color: var(--bg);
+}
+
+/* The two faces meet at the same hinge, above the stationary page. */
+.spreadSide {
+  position: absolute;
+  inset-block: 0;
+  width: 50%;
+  overflow: hidden;
+  background: var(--bg);
+  backface-visibility: hidden;
+}
+.spreadSide[data-side="right"] {
+  left: 50%;
+  transform-origin: left center;
+  --light-direction: 90deg;
+}
+.spreadSide[data-side="left"] {
+  left: 0;
+  transform-origin: right center;
+  --light-direction: 270deg;
+}
+.spreadSide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--lift, 0);
+  background: linear-gradient(var(--light-direction),
+    #20140766, #20140722 9%, #ffffff29 32%, transparent 66%, #301b0d24 97%, #fff4);
+}
+.spreadBase::after {
+  background: linear-gradient(var(--light-direction), #160e0659, transparent 28%);
+}
+.spreadShadow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 30%, #100c05 50%, transparent 70%);
+}
+.spreadSide.spreadPdf {
+  background: linear-gradient(var(--line), var(--line)), var(--bg);
+}
+.spreadPdf canvas {
+  width: 100%;
+  height: 100%;
+  box-shadow: none;
+}
+/* Leave the missing right page blank at the end of an odd-length PDF. */
+main > article.pdf.pair.bookSpread .slot:only-child {
+  margin-right: calc(50% + 6px);
 }
