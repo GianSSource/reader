@@ -599,6 +599,41 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   console.log("OK vistas y persistencia");
   await hit("Configuración");
   const prefPanel = page.locator(".preferences");
+  await hit("Animaciones");
+  const openEffect = page.getByLabel("Efecto de apertura");
+  const closeEffect = page.getByLabel("Efecto de cierre");
+  for (const width of [760, 1160]) {
+    await page.setViewportSize({width, height:width===760?540:780});
+    await page.waitForTimeout(300);
+    assert(await prefPanel.evaluate(el=>el.scrollWidth <= el.clientWidth + 1));
+    await page.screenshot({path:"docs/v1.0.0/animaciones-"+width+".png"});
+  }
+  await openEffect.selectOption("zoom");
+  await closeEffect.selectOption("slide");
+  await page.getByLabel("Velocidad de apertura").press("End");
+  await page.getByLabel("Intensidad de cierre").press("Home");
+  await hit("Probar cierre");
+  const preview = page.locator(".motionCard .mini").last();
+  assert(await preview.evaluate(el=>el.getAnimations().some(a=>a.effect.getTiming().duration===610)));
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.waitForFunction(()=>document.querySelector(".motionCard .primary").disabled);
+  assert.equal(await preview.evaluate(el=>el.getAnimations().length),0);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.reload();
+  await hit("Configuración");
+  await hit("Animaciones");
+  assert.equal(await openEffect.inputValue(),"zoom");
+  assert.equal(await closeEffect.inputValue(),"slide");
+  assert.equal(await page.getByLabel("Velocidad de apertura").inputValue(),"2");
+  assert.equal(await page.getByLabel("Intensidad de cierre").inputValue(),"25");
+  await closeEffect.selectOption("none");
+  assert(await page.getByRole("button",{name:"Probar cierre"}).isDisabled());
+  await hit("Restablecer apertura");
+  await hit("Restablecer cierre");
+  assert.equal(await closeEffect.inputValue(),"fold");
+  assert.equal(await openEffect.inputValue(),"fold");
+  await hit("Lectura");
+  console.log("OK ajustes de animación independientes, vista previa, persistencia y restablecimiento");
   for(const width of [760,1160]){
     await page.setViewportSize({width,height:width===760?540:780});
     await page.waitForTimeout(350);

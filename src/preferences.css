@@ -28,6 +28,7 @@ main .shelf .prefHead h1 {
 }
 .prefNav {
   display: flex;
+  flex-wrap: wrap;
   padding: 4px;
   gap: 2px;
   background: var(--surface);
@@ -298,6 +299,18 @@ main .preferences .customCard .sample {
 }
 .preferences .releases .details {
   padding: 30px;
+}
+@container (max-width: 910px) {
+  .preferences:has(.prefNav [aria-pressed]:nth-child(4)) .prefHead {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+    padding-block: 14px;
+  }
+  .preferences:has(.motionPrefs, .readingPrefs) .prefNav button { flex: 1; white-space: nowrap; }
+}
+@container (max-width: 540px) {
+  .preferences:has(.motionPrefs, .readingPrefs) .prefNav button { flex: 1 0 45%; }
 }
 @container (max-width: 805px) {
   .prefHead {

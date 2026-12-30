@@ -1,4 +1,5 @@
 import "./bookOpening.css";
+import { animateCover, readMotion } from "./bookMotion";
 
 // Keep only the visible artwork and its origin, never a reference to the library DOM.
 const covers = ".cover, .jacket, .volume, .flowCover.front, .jacket96, .miniBook, .strip96 img, .picks96 img";
@@ -18,14 +19,14 @@ export function bookOrigin(id: number) {
 }
 export type Origin = NonNullable<ReturnType<typeof bookOrigin>>;
 
-export function canAnimateBook() {
-  return !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+export function canAnimateBook(returning: boolean) {
+  return readMotion(returning).effect !== "none" && !matchMedia("(prefers-reduced-motion: reduce)").matches &&
     !document.hidden && !!Element.prototype.animate;
 }
 
 export function startBookOpening(origin: Origin, title: string, onEnd: () => void, returning = false) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  if (!canAnimateBook()) return;
+  if (!canAnimateBook(returning)) return;
   const key = `[data-book="${origin.id}"]`;
   const source = (!returning && document.querySelector<HTMLElement>(`.sheet96[open] [data-jacket="${origin.id}"]`))
     || document.querySelector<HTMLElement>(origin.recent ? `.readingSlide${key} .jacket` : `.card${key} .cover`)
@@ -91,38 +92,6 @@ export function startBookOpening(origin: Origin, title: string, onEnd: () => voi
   motion.addEventListener("change", cancel, { signal: events.signal });
   document.addEventListener("visibilitychange", cancel, { signal: events.signal });
 
-  const turn = (angle: number, scale: number) =>
-    `${center} perspective(${width * 3}px) rotateY(${angle}deg) scale(${scale})`;
-  const fold = [
-    { transform: turn(0, 1), opacity: 1 },
-    { transform: turn(-49, 1.09), opacity: .96, offset: .56 },
-    { transform: turn(-90, 1.16), opacity: 0 },
-  ];
-  if (returning) {
-    stage.dataset.book = String(origin.id);
-    veil.animate({ opacity: [1, 0] }, { delay: 210, duration: 340, fill: "both" });
-    const landing = jacket.animate([
-      { ...fold[2], offset: 0, easing: "ease-in" },
-      { ...fold[1], offset: .19, easing: "ease-out" },
-      { ...fold[0], offset: .44, easing: "cubic-bezier(.32,0,.18,1)" },
-      { transform: start, opacity: 1, offset: 1 },
-    ], { duration: 610, fill: "both" });
-    void landing.finished.then(cancel, cancel);
-    return { cancel };
-  }
-
-  const approach = jacket.animate([
-    { transform: start },
-    { transform: center },
-  ], { duration: 340, easing: "cubic-bezier(.2,.72,.24,1)", fill: "forwards" });
-  const dim = veil.animate({ opacity: [0, 1] }, { duration: 285, fill: "forwards" });
-
-  async function reveal() {
-    if (events.signal.aborted) return;
-    await approach.finished;
-    if (events.signal.aborted) return;
-    veil.animate({ opacity: [1, 0] }, { duration: 320, easing: "ease-out", fill: "forwards" });
-    await jacket.animate(fold, { duration: 370, easing: "cubic-bezier(.38,0,.2,1)", fill: "forwards" }).finished;
-  }
-  return { cancel, coverReader: () => dim.finish(), reveal: () => void reveal().then(cancel, cancel) };
+  stage.dataset.book = String(origin.id);
+  return animateCover(jacket, veil, start, center, width, returning, readMotion(returning), cancel);
 }

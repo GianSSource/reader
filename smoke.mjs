@@ -1140,11 +1140,19 @@ try {
   await opening.waitFor();
   await page.getByText("Segundo").waitFor();
   await opening.waitFor({ state: "detached" });
+  await page.evaluate(() => localStorage.setItem("yachay.bookClose", JSON.stringify({ effect:"slide", speed:.5, intensity:25 })));
   await click("Biblioteca");
   const returning = page.locator(".bookOpening.returning");
   await returning.waitFor();
   assert.equal(await returning.getAttribute("data-book"), await page.locator(".readingSlide").getAttribute("data-book"));
+  const landing = await returning.locator(".openingJacket").evaluate(el => {
+    const effect = el.getAnimations()[0].effect;
+    return [effect.getTiming().duration, effect.getKeyframes()[0].transform];
+  });
+  assert.equal(landing[0], 1220);
+  assert.match(landing[1], /-20%/);
   await returning.waitFor({state:"detached"});
+  await page.evaluate(() => localStorage.removeItem("yachay.bookClose"));
   await page.getByLabel("Formato", {exact:true}).selectOption("epub");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await cover.first().click();
@@ -1396,7 +1404,11 @@ try {
   await page.keyboard.press("Shift");
   assert.equal(await opening.count(), 0);
   await page.locator("article.pdf canvas").first().waitFor();
+  await page.evaluate(() => localStorage.setItem("yachay.bookClose", JSON.stringify({effect:"none"})));
   await btn("Biblioteca");
+  await page.locator(".readingSlide").waitFor();
+  assert.equal(await returning.count(), 0);
+  await page.evaluate(() => localStorage.removeItem("yachay.bookClose"));
   await chooseView("Cuadrícula");
   console.log("OK retomar EPUB y PDF desde el carrusel");
   await btn("Cuaderno");

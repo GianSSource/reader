@@ -5,6 +5,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { colors } from "./workspace";
   import { release } from "./updates";
+  import BookMotionCard from "./BookMotionCard.svelte";
   import ThemePicker from "./ThemePicker.svelte";
   import Updates from "./Updates.svelte";
   import Workspace from "./Workspace.svelte";
@@ -24,6 +25,7 @@
     Info,
     Play,
     ScanText,
+    Clapperboard,
     Keyboard,
   } from "lucide-svelte";
   let {
@@ -47,6 +49,7 @@
     { label: "Lectura", icon: BookMarked },
     { label: "Biblioteca y NAS", icon: FolderSync },
     { label: "Aplicación", icon: Info },
+    { label: "Animaciones", icon: Clapperboard },
   ];
   let section = $state(0);
   let fetching = $state(false);
@@ -210,6 +213,12 @@
     <div hidden={section !== 1}>
       <div class="prefs6 settings libraryPrefs"><Workspace {profile} /></div>
     </div>
+    {#if section === 3}
+      <div class="prefs6 settings motionPrefs">
+        <BookMotionCard returning={false} />
+        <BookMotionCard returning={true} />
+      </div>
+    {/if}
     <div hidden={section !== 2}>
       <Updates />
       <div class="prefs6 settings">

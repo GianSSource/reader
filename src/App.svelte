@@ -582,7 +582,7 @@
       try {
         const refreshed = leaveReader();
         // Recent sorting and the progress filter can move the destination on close.
-        if (destination && canAnimateBook()) {
+        if (destination && canAnimateBook(true)) {
           await Promise.race([refreshed, new Promise(resolve => setTimeout(resolve, 90))]);
         }
         await tick();
@@ -595,7 +595,7 @@
       }
     };
     // Fade the last rendered page into the closing jacket without retaining PDF canvases.
-    if (destination && canAnimateBook() && document.startViewTransition) {
+    if (destination && canAnimateBook(true) && document.startViewTransition) {
       const transition = document.startViewTransition(restore);
       void transition.ready.catch(() => {});
     } else void restore();
