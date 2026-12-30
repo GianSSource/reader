@@ -295,9 +295,13 @@
   });
   let deleteDialog: HTMLDialogElement;
   let deletingShelf = $state("");
+  const collectionSize = $derived(deletingShelf
+    ? books.filter((book) => info[book.id]?.collections?.includes(deletingShelf)).length
+    : 0);
   function askDelete(name: string) {
     deletingShelf = name;
     deleteDialog.showModal();
+    deleteDialog.querySelector("button")?.focus();
   }
   async function deleteCollection() {
     const name = deletingShelf;
@@ -1073,13 +1077,30 @@
       </div>{/if}
   {/if}
 </section>
-<dialog bind:this={deleteDialog} aria-labelledby="deleteShelfTitle">
-  <h2 id="deleteShelfTitle">Eliminar colección</h2>
-  <p>¿Eliminar «{deletingShelf}»? Tus libros, anotaciones y archivos se conservarán.</p>
-  <footer>
+<dialog
+  class="confirmRemoval shelfRemoval"
+  bind:this={deleteDialog}
+  aria-labelledby="deleteShelfTitle"
+  aria-describedby="deleteShelfDetails deleteShelfNotice"
+  onclose={() => (deletingShelf = "")}
+>
+  <h2 id="deleteShelfTitle">¿Eliminar colección?</h2>
+  <div id="deleteShelfDetails">
+    <span class="folderIcon"><FolderOpen size={23} aria-hidden="true" /></span>
+    <div>
+      <strong>{deletingShelf}</strong>
+      <small>{collectionSize === 1 ? "1 libro" : collectionSize + " libros"}</small>
+    </div>
+  </div>
+  <p id="deleteShelfNotice">
+    Solo se eliminará la colección. Tus libros, archivos y anotaciones se conservarán.
+  </p>
+  <div class="tools">
     <button onclick={() => deleteDialog.close()}>Cancelar</button>
-    <button class="primary" disabled={busy || indexing} onclick={() => run(deleteCollection)}>Eliminar</button>
-  </footer>
+    <button class="primary" disabled={busy || indexing} onclick={() => run(deleteCollection)}>
+      <Trash2 size={16} aria-hidden="true" /> Eliminar
+    </button>
+  </div>
 </dialog>
 <dialog
   class="editorial folioForm" aria-labelledby="editHeading"

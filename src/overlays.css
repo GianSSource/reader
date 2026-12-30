@@ -61,6 +61,53 @@ main .confirmRemoval .tools .primary {
   color: #fffaf5;
 }
 main .confirmRemoval .tools button:hover { filter: brightness(.92); }
+main dialog.shelfRemoval {
+  padding: clamp(18px, 5vw, 26px);
+  max-height: 92vh;
+}
+#deleteShelfDetails {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px;
+  margin: 20px 0 14px;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+#deleteShelfDetails .folderIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--accent);
+}
+#deleteShelfDetails strong {
+  font-size: 15px;
+  line-height: 1.35;
+}
+#deleteShelfDetails small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--ink) 74%, var(--bg));
+}
+main dialog.shelfRemoval .tools button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 8px;
+  min-height: 42px;
+  flex: 1;
+}
+main.dark dialog.shelfRemoval .tools .primary {
+  background: var(--danger);
+  color: #34130d;
+}
 main dialog .candidate {
   margin-top: 5px;
   background: var(--surface);
