@@ -7,8 +7,8 @@ class Setup {
  [STAThread] static int Main(string[] args){
  bool verify=args.Length==1 && args[0]=="/verify";
  try{
- string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Yachay","1.0.0");
- if(!verify && MessageBox.Show("Instalar Yachay 1.0.0 para este usuario en "+dir+" y crear accesos en Inicio y el escritorio?","Yachay",MessageBoxButtons.YesNo)!=DialogResult.Yes)return 0;
+ string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Yachay","1.1.0");
+ if(!verify && MessageBox.Show("Instalar Yachay 1.1.0 para este usuario en "+dir+" y crear accesos en Inicio y el escritorio?","Yachay",MessageBoxButtons.YesNo)!=DialogResult.Yes)return 0;
  using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Yachay.Payload"))
  using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
  if(zip.GetEntry("Yachay.exe")==null||zip.GetEntry("WebView2Loader.dll")==null||zip.Entries.Count<9)throw new InvalidDataException();

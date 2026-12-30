@@ -1,0 +1,113 @@
+# Historial de Yachay
+
+[Inicio](README.md) · [Guía](GUIA.md) · [Hoja de ruta](ROADMAP.md)
+
+El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las entradas recientes usan las etiquetas de Git como límites de cada versión. Las versiones anteriores a 0.9.6 se identifican por sus compilaciones o commits, sin crear etiquetas retroactivas.
+
+## Sin publicar
+
+Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
+
+## 1.1.0 · Yachay Manga
+
+[Etiqueta v1.1.0](https://github.com/GianSSource/yachay-reader/tree/v1.1.0) · [Comparar con v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.1.0)
+
+### Manga y cómic
+
+- Biblioteca de series con vistas Editorial, Portadas y Series. Identificación de saga y volumen por nombre de archivo y corrección manual de la ficha.
+- Importación de CBZ, CBR, CB7 y CBT. Creación de tomos CBT a partir de imágenes locales.
+- Lectura de derecha a izquierda o de izquierda a derecha, página individual, doble página y desplazamiento vertical. Las portadas y panorámicas se presentan por separado.
+- Recorte de márgenes, ampliación con doble clic, progreso por tomo y paso al siguiente disponible. Carga bajo demanda con caché para páginas próximas.
+
+### Descargas y colecciones
+
+- Búsqueda en Lectulandia y detección de formatos en las fichas. Importación desde páginas o archivos HTTPS con progreso, cancelación y detección de duplicados.
+- Corrección del paso por la página intermedia de Lectulandia mediante una sesión temporal del alojamiento para completar las descargas de EPUB y PDF.
+- Eliminación de colecciones manuales desde la cabecera o con clic derecho. Se actualizan las fichas y se propaga la eliminación por NAS sin borrar los libros ni las notas.
+- Confirmación con nombre, cantidad de libros y foco inicial en Cancelar. Corrección del error de foco al crear colecciones.
+
+### Cambios acumulados desde la etiqueta 1.0.0
+
+- Cambio de Folio a Yachay y adopción del icono Luna dorada Y1 Editorial. El repositorio y el comprobador de actualizaciones usan `GianSSource/yachay-reader`.
+- Renovación de Inicio, las cinco vistas de biblioteca, la barra lateral, el lector, el cuaderno, los audiolibros, el perfil, la configuración, las estadísticas y el historial. Cabecera fija del cuaderno y vista previa de reglas.
+- Paletas Arrakis, Caladan, Cobre, Azafrán, Venecia y Pandora en claro y oscuro. Transiciones configurables entre secciones, temas y portadas con compatibilidad con movimiento reducido.
+- Apertura y cierre desde la portada y recuperación de la posición de la biblioteca. Efectos de paso de página independientes para EPUB y PDF, con intensidad y vista previa navegable con la rueda. Hoja 3D gira una sola hoja en vista doble.
+- Carga diferida de los lectores y las voces, liberación de modelos locales tras periodos de inactividad, guardados agrupados y menor actividad en segundo plano.
+- Corrección de la versión y carpeta del instalador para 1.1.0. Nueva guía de uso, historial de cambios y hoja de ruta.
+
+## 1.0.0 · Folio
+
+[Comparar con 0.9.9](https://github.com/GianSSource/yachay-reader/compare/v0.9.9...v1.0.0)
+
+- Identidad visual de Folio, icono propio y bienvenida con accesos a Inicio e importación.
+- Comprobación de etiquetas estables de GitHub, consulta automática opcional y actualización del código desde Git.
+
+## 0.9.9 · Estabilidad y accesibilidad
+
+[Comparar con 0.9.8](https://github.com/GianSSource/yachay-reader/compare/v0.9.8...v0.9.9)
+
+- Límites de memoria para portadas y páginas PDF, mejoras de consultas y recuperación de cargas fallidas.
+- Navegación por teclado, anuncios de posición, contraste forzado y movimiento reducido.
+
+## 0.9.8 · Sincronización por NAS
+
+[Comparar con 0.9.7](https://github.com/GianSSource/yachay-reader/compare/v0.9.7...v0.9.8)
+
+- Sincronización opcional de perfiles entre equipos mediante huellas de archivo. Incluye progreso, anotaciones, valoraciones, colecciones, preferencias y posición de escucha.
+
+## 0.9.7 · Audiolibros y voz
+
+[Comparar con 0.9.6](https://github.com/GianSSource/yachay-reader/compare/v0.9.6...v0.9.7)
+
+- Reproductor local con progreso por perfil, velocidad, saltos y temporizador. Selección y prueba de voces de Windows en el lector.
+
+## 0.9.6 · Inicio y fichas
+
+[Primera etiqueta publicada](https://github.com/GianSSource/yachay-reader/tree/v0.9.6)
+
+- Inicio con tarjetas, sugerencias locales y lecturas recientes. Fichas con valoración personal, menús contextuales, metas diarias, rachas y calendario de actividad.
+
+## 0.9.5 · Biblioteca inteligente
+
+[Commit ed70021](https://github.com/GianSSource/yachay-reader/commit/ed70021)
+
+- Colecciones automáticas, agrupación por saga y autor, detección de duplicados, edición múltiple y vista Cover Flow 3D.
+
+## 0.9.4 · Lectura inmersiva
+
+[Commit 32d9be2](https://github.com/GianSSource/yachay-reader/commit/32d9be2)
+
+- Hoja 3D, texturas de papel, estimación del tiempo restante, perfiles de lectura y progreso minimalista en pantalla completa.
+
+## 0.9.3 · Índice de texto completo
+
+[Primera versión del código en Git](https://github.com/GianSSource/yachay-reader/commit/98922b3)
+
+- Indexación incremental de EPUB y PDF, búsqueda semántica en el contenido, salto a fragmentos y limpieza de la caché por perfil en el NAS.
+- Antes de 0.9.4 se incorporaron la cabecera fija, el carrusel de lecturas recientes, las barras del lector activadas desde los bordes, la precarga de PDF y la navegación con rueda en EPUB y PDF.
+
+## Etapa anterior a Git
+
+Este tramo se reconstruyó con las notas de uso de Folio, los registros de compilación y las capturas de desarrollo. La primera compilación numerada que se pudo verificar es 0.2.0. Cuando no hay evidencia para separar cambios por parche se indica el intervalo completo.
+
+| Versión | Cambios documentados |
+| --- | --- |
+| 0.9.2 | Búsqueda semántica local, extracción de temas, nodos de autores y conceptos y recomendaciones de la biblioteca. |
+| 0.9.1 | Gráfico global interactivo, relaciones por etiquetas y sugerencias por similitud de texto. |
+| 0.9.0 | Vínculos entre anotaciones y representación gráfica de las relaciones entre libros. |
+| 0.8.9 | Cuaderno centralizado con notas, marcadores, subrayados y exportación a Obsidian. |
+| 0.8.8 | Lectura avanzada, desplazamiento automático, doble página y fuentes personalizadas. |
+| 0.8.7 | Optimización del catálogo y del acceso al NAS, revisión de archivos y copias sin conexión. |
+| 0.8.2, 0.8.3, 0.8.4, 0.8.5 y 0.8.6 | Desplegables, tarjetas de configuración y estadísticas, perfil, filtros agrupados, búsqueda lateral y ajustes de los bordes de ventana. |
+| 0.8.1 | Búsqueda manual de metadatos y portadas en Open Library. |
+| 0.8.0 | Extracción de metadatos locales y renovación de Galería y Estantería. |
+| 0.7.0 | Compilación de Folio confirmada. Las notas de esta etapa describen perfiles, restauración de copias y supervisión de carpetas, sin precisar en qué versión apareció cada función. |
+| 0.6.5 | Galería y Estantería con portadas y lomos. |
+| 0.6.1, 0.6.2, 0.6.3 y 0.6.4 | Barra lateral compacta y expandida, controles de ventana y botón de importación con progreso. |
+| 0.6.0 | Configuración, voces de Windows, diccionario local, OCR, historial por día y copias de seguridad SQLite. |
+| 0.5.0 | Modos de página y desplazamiento, miniaturas PDF, pantalla completa, atajos, traducción local y exportación Markdown. |
+| 0.4.0 | Importación recursiva, colecciones, categorías, cuadrícula, lista, filtros y estadísticas. |
+| 0.3.0 | Subrayados, notas, marcadores, búsqueda dentro del libro, temas y reanudación de lectura. |
+| 0.2.0 | Fichas con título, autor y miniatura en SQLite. Navegación por el índice EPUB y marcadores internos de PDF. |
+
+El prototipo previo ya abría EPUB y PDF. No se le asigna un número de versión sin un registro que lo confirme.

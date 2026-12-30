@@ -12,7 +12,9 @@ $env:TMP=$work
 $stage=Join-Path $work 'files'
 New-Item -ItemType Directory -Path $stage | Out-Null
 Copy-Item -LiteralPath $YachayExe -Destination "$stage\Yachay.exe"
-Copy-Item WebView2Loader.dll,README.md $stage
+Copy-Item WebView2Loader.dll,README.md,GUIA.md,CHANGELOG.md,ROADMAP.md $stage
+New-Item -ItemType Directory -Path "$stage\docs" | Out-Null
+Copy-Item docs/manga.png "$stage\docs"
 $model="models/Xenova/paraphrase-multilingual-MiniLM-L12-v2"
 if((Get-FileHash "$model/onnx/model_quantized.onnx").Hash -ne "66FC00F5F29AFCAFF34092E1BDD20008CA3918265A82FB9695A551E510CC4EBC" -or (Get-FileHash "$model/tokenizer.json").Hash -ne "B60B6B43406A48BF3638526314F3D232D97058BC93472FF2DE930D43686FA441"){throw "Modelo semántico incompleto"}
 Copy-Item models $stage -Recurse
