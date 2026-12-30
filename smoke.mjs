@@ -1263,11 +1263,14 @@ try {
   assert.equal(await page.locator(".focusLine").count(),0);
   await page.mouse.move(420, 380);
   await page.mouse.wheel(0, 120);
-  await page.locator(".leafScene canvas").waitFor({state:"attached"});
+  const snapshot = await page.locator(".leafScene canvas").elementHandle();
+  assert(await snapshot.evaluate(el=>el.width>0));
   await page.waitForFunction(() => document.querySelector("footer input").value === "2");
   await page.mouse.wheel(0, -120);
   await page.waitForFunction(() => document.querySelector("footer input").value === "1");
   await page.locator(".leafScene").waitFor({state:"detached"});
+  assert.equal(await snapshot.evaluate(el=>el.width),0);
+  await snapshot.dispose();
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !window.full);
   await click("Opciones de lectura");

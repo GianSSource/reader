@@ -375,3 +375,9 @@ dialog.menu96 button:not(.primary) svg {
     transition: border-color 0.18s ease;
   }
 }
+
+/* Keep the cover focusable and reserve room for two title lines offscreen. */
+.shelf > .grid.buffered.rows .card { min-height: 109px; }
+.grid.buffered:not(.rows) .cardSpace { height: 150px; }
+.grid.buffered:not(.rows) .metadata { min-height: 122px; }
+.grid.buffered:not(.rows) .cover { min-height: 0; }

@@ -3,6 +3,7 @@
   import { oppositeTheme } from "./themes";
   import { bookWheel } from "./bookWheel";
   import { watchLoading } from "./loading.svelte";
+  import ShelfCard from "./ShelfCard.svelte";
   import Notebook from "./Notebook.svelte";
   import type { Mark, Hit } from "./reading";
   import { untrack } from "svelte";
@@ -943,9 +944,10 @@
         edit={modify}
         {remove}
         favorite={(b) => run(() => save({ ...b, fav: !b.fav }))}
-      />{:else}<div class={{ grid: true, rows: layout === "list" }}>
+      />{:else}<div class={{ grid: true, rows: layout === "list", buffered: shown.length > 80 }}>
         {#each shown as b (b.id)}
-          <div class="card" data-book={b.id}>
+          <ShelfCard id={b.id} lazy={shown.length > 80}>
+            {#snippet children(ready)}
             <button
               class="cover"
               aria-label={"Abrir " + title(b)}
@@ -955,6 +957,7 @@
               disabled={busy}
               onclick={() => run(() => open(b))}
             >
+              {#if ready}
               {#if info[b.id]?.cover}<img
                   loading="lazy"
                   {@attach picture(info[b.id].cover)}
@@ -962,7 +965,9 @@
                 />{:else}<small>{b.kind.toUpperCase()}</small><span>
                   {title(b)}
                 </span><BookOpen />{/if}
+              {/if}
             </button>
+            {#if ready}
             <div class="metadata">
               <div class="bookLabel">
                 {b.kind.toUpperCase()}
@@ -1000,7 +1005,11 @@
                 <Trash2 />
               </button>
             </div>
-          </div>
+            {:else}
+              <div class="cardSpace"></div>
+            {/if}
+            {/snippet}
+          </ShelfCard>
         {:else}<div class="empty">
             {#if mode === "fav"}<Heart size={40} />{:else}<BookOpen size={40} />{/if}
             <h2>

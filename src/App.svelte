@@ -112,10 +112,14 @@
       );
     const pause = () => {
       auto = false;
+      flushScroll();
+      if (document.hidden) buffer.trimNeighbors();
     };
+    window.addEventListener("pagehide", flushScroll);
     window.addEventListener("blur", pause);
     document.addEventListener("visibilitychange", pause);
     return () => {
+      window.removeEventListener("pagehide", flushScroll);
       window.removeEventListener("blur", pause);
       document.removeEventListener("visibilitychange", pause);
     };
@@ -387,6 +391,7 @@
   }
   let snippet = $state("");
   function clear() {
+    flushScroll();
     snippet = "";
     strip?.stop();
     pairSlots = [];
@@ -534,7 +539,17 @@
     clockStart =
       document.hasFocus() && !document.hidden ? performance.now() : 0;
   }
+  // Keep the latest position per chapter even if navigation follows a scroll.
+  const pendingScroll = new Map<string, string>();
+  let scrollTimer = 0;
+  function flushScroll() {
+    clearTimeout(scrollTimer);
+    scrollTimer = 0;
+    for (const [key, value] of pendingScroll) localStorage.setItem(key, value);
+    pendingScroll.clear();
+  }
   function remember() {
+    flushScroll();
     if (book && view && !busy)
       localStorage.setItem(
         scrollKey(book.pos),
@@ -1088,7 +1103,10 @@
       }
     }
     scrollFraction();
-    remember();
+    if (!paged) {
+      pendingScroll.set(scrollKey(book.pos), String(localScroll()));
+      if (!scrollTimer) scrollTimer = window.setTimeout(flushScroll, 200);
+    } else remember();
   }
   let readerWidth = $state(0),
     readerHeight = $state(0);

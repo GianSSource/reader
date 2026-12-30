@@ -47,6 +47,9 @@ export function captureLeaf(view: HTMLElement, delta: number, double: boolean) {
   function cancel() {
     cancelAnimationFrame(frame);
     host.remove();
+    for (const canvas of front.querySelectorAll("canvas")) canvas.width = 0;
+    front.replaceChildren();
+    host.replaceChildren();
   }
   function play(duration: number, intensity: number) {
     const amount = intensity / 100;

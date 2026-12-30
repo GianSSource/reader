@@ -66,6 +66,12 @@ export async function pageImage(
     done?.();
   }
 }
+// Drop graphics buffers immediately, without waiting for DOM garbage collection.
+function releaseBitmaps(node: HTMLElement) {
+  if (node instanceof HTMLCanvasElement) node.width = 0;
+  else for (const canvas of node.querySelectorAll("canvas")) canvas.width = 0;
+}
+
 type Thumb = {
   el: HTMLElement;
   doc: PDFDocumentProxy;
@@ -106,6 +112,7 @@ function drain() {
 function release(t: Thumb) {
   pendingThumbs.delete(t);
   t.controller?.abort();
+  releaseBitmaps(t.el);
   t.el.replaceChildren();
 }
 const thumbObserver = new IntersectionObserver(
@@ -165,6 +172,7 @@ export async function continuousPages(
           visible.delete(s);
           pending.get(s)?.abort();
           pending.delete(s);
+          releaseBitmaps(s);
           s.replaceChildren();
           continue;
         }
@@ -176,7 +184,7 @@ export async function continuousPages(
           signal: controller.signal,
         })
           .then((node) => {
-            if (!alive || !visible.has(s) || controller.signal.aborted) return;
+            if (!alive || !visible.has(s) || controller.signal.aborted) return releaseBitmaps(node);
             const above =
               s.getBoundingClientRect().bottom <
               root.getBoundingClientRect().top;
@@ -214,6 +222,7 @@ export async function continuousPages(
       pending.clear();
       visible.clear();
       io.disconnect();
+      releaseBitmaps(root);
     },
   };
 }
@@ -225,11 +234,25 @@ export class PageBuffer {
     { task: Promise<HTMLElement>; controller: AbortController }
   >();
   private discard(n: number) {
-    this.pages.get(n)?.controller.abort();
+    const entry = this.pages.get(n);
+    if (!entry) return;
+    entry.controller.abort();
+    // The outgoing sheet may still be on screen while a replacement renders.
+    void entry.task.then(node => {
+      if (!node.isConnected) releaseBitmaps(node);
+    }, () => {});
     this.pages.delete(n);
   }
   private empty() {
     for (const n of this.pages.keys()) this.discard(n);
+  }
+  private first = 0;
+  private end = 0;
+  trimNeighbors() {
+    clearTimeout(this.timer);
+    for (const n of this.pages.keys()) {
+      if (n < this.first || n >= this.end) this.discard(n);
+    }
   }
   private timer = 0;
   private revision = 0;
@@ -251,6 +274,8 @@ export class PageBuffer {
   ) {
     clearTimeout(this.timer);
     const revision = ++this.revision;
+    this.first = pos;
+    this.end = pos + spread;
     // One buffer per open document. A zoom or resize invalidates every sheet.
     const geometry = [width, height, devicePixelRatio, spread].join(":");
     if (geometry !== this.geometry) this.empty();
@@ -287,15 +312,15 @@ export class PageBuffer {
           : node.querySelector("canvas")!;
       return sum + canvas.width * canvas.height;
     }, 0);
-    if (pixels * 12 > 64 * 1024 * 1024) {
-      this.empty();
+    if (document.hidden || pixels * 12 > 64 * 1024 * 1024) {
+      this.trimNeighbors();
       return visible;
     }
     const next = backwards ? pos - spread : pos + spread;
     if (next >= 0 && next < doc.numPages) {
       this.timer = window.setTimeout(async () => {
         for (let n = next; n < Math.min(next + spread, doc.numPages); n++) {
-          if (revision !== this.revision) return;
+          if (document.hidden || revision !== this.revision) return;
           try {
             await get(n);
           } catch {

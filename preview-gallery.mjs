@@ -976,6 +976,51 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   const usage=await page.evaluate(()=>({peak:window.peak,reads:window.coverReads,attached:document.querySelectorAll(".card img[src]").length}));
   assert(usage.peak>0&&usage.peak<=4&&usage.reads<80&&usage.attached<40);
   console.log("OK catálogo de 500 libros y ficha dañada",usage);
+  for (const mode of ["list", "grid"]) {
+    if (mode === "grid") {
+      await page.evaluate(()=>{localStorage.folioPresentation="grid";sessionStorage.folioStart="library"});
+      await page.reload();
+      await hit("Cerrar aviso");
+    }
+    const cards = page.locator(".grid.buffered .card");
+    const shelf = page.locator(".shelf");
+    const height = await shelf.evaluate(el=>el.scrollHeight);
+    for (const fraction of [0, .5, 1]) {
+      await shelf.evaluate((el,f)=>el.scrollTop=f*(el.scrollHeight-el.clientHeight),fraction);
+      await cards.nth(Math.round(fraction*499)).locator(".metadata").waitFor();
+      assert(await cards.locator(".metadata").count() < 70);
+      assert.equal(await shelf.evaluate(el=>el.scrollHeight),height);
+    }
+    await cards.first().locator(".cover").focus();
+    await cards.first().locator(".metadata").waitFor();
+    await page.keyboard.press("Tab");
+    assert(await cards.first().locator(".caption").evaluate(el=>el===document.activeElement));
+    console.log("OK tarjetas bajo demanda y teclado",mode);
+    if (process.argv.includes("--benchmark")) {
+      await shelf.evaluate(el=>el.scrollTop=0);
+      await page.waitForTimeout(500);
+      const client = await page.context().newCDPSession(page);
+      await client.send("HeapProfiler.collectGarbage");
+      const stats = await shelf.evaluate(async el => {
+        const frames = [];
+        let prev = await new Promise(requestAnimationFrame);
+        for (let i=1; i<=60; i++) {
+          el.scrollTop = i*55;
+          const time = await new Promise(requestAnimationFrame);
+          frames.push(time-prev);
+          prev = time;
+        }
+        return {
+          nodes: document.querySelectorAll("*").length,
+          p95ms: frames.sort((a,b)=>a-b)[56],
+          elapsedMs: frames.reduce((a,b)=>a+b),
+        };
+      });
+      const {usedSize} = await client.send("Runtime.getHeapUsage");
+      console.log("Rendimiento", mode, {...stats, jsBytes:usedSize});
+      await client.detach();
+    }
+  }
 } finally {
   await browser.close();
   server.httpServer.close();
