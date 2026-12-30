@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { startBookOpening } from "./bookOpening";
+  import { startBookOpening, bookOrigin, canAnimateBook, type Origin } from "./bookOpening";
   import ThemePicker from "./ThemePicker.svelte";
   import { paletteFor } from "./themes";
   import "./reader-bars.css";
@@ -470,18 +470,24 @@
     await invoke("update", { ...book });
   }
   let fromNotebook = $state(false);
+  let library = $state<Bookshelf>();
+  let returnState: ReturnType<Bookshelf["snapshot"]> | undefined;
+  let origin: Origin | undefined;
   let opening: ReturnType<typeof startBookOpening>;
   async function open(b: Book, target?: Mark | Hit, notebook = false) {
     opening?.cancel();
-    opening = target ? undefined : startBookOpening(b.id, info[b.id]?.title || b.title, () => {
+    origin = target || notebook ? undefined : bookOrigin(b.id);
+    returnState = origin ? library?.snapshot() : undefined;
+    opening = origin && startBookOpening(origin, info[b.id]?.title || b.title, () => {
       opening = undefined;
     });
     try{
       await openDocument({...b},target,notebook);
-      if (book?.id === b.id) opening?.reveal();
+      if (book?.id === b.id) opening?.reveal?.();
       else opening?.cancel();
     }catch(e){
       disposeReader();
+      origin = returnState = undefined;
       retry=()=>open(b,target,notebook);
       throw new Error("No se pudo abrir «"+(info[b.id]?.title||b.title)+"». "+String(e));
     }
@@ -514,7 +520,7 @@
       entries = text.contents();
       b.total = text.chapters.length;
     }
-    opening?.coverReader();
+    opening?.coverReader?.();
     book = { ...b, title: info[b.id]?.title || b.title };
     await display(target?.pos ?? b.pos);
     if (text && !target && $expanded && book) {
@@ -564,13 +570,43 @@
       document.removeEventListener("visibilitychange", countTime);
     };
   });
+  let closing = false;
   function close() {
+    if (closing || !book) return;
+    closing = true;
+    const destination = origin;
+    const title = book.title;
+    const state = returnState;
+    origin = returnState = undefined;
+    const restore = async () => {
+      try {
+        const refreshed = leaveReader();
+        // Recent sorting and the progress filter can move the destination on close.
+        if (destination && canAnimateBook()) {
+          await Promise.race([refreshed, new Promise(resolve => setTimeout(resolve, 90))]);
+        }
+        await tick();
+        if (state) await library?.restore(state);
+        if (destination && !book) {
+          opening = startBookOpening(destination, title, () => { opening = undefined; }, true);
+        }
+      } finally {
+        closing = false;
+      }
+    };
+    // Fade the last rendered page into the closing jacket without retaining PDF canvases.
+    if (destination && canAnimateBook() && document.startViewTransition) {
+      const transition = document.startViewTransition(restore);
+      void transition.ready.catch(() => {});
+    } else void restore();
+  }
+  function leaveReader() {
     animation?.cancel();
     auto = false;
     void speech("stop").catch(() => {});
     if (full) void fullscreen();
     exported = "";
-    if (strip && book) void save(book).catch(reportLibraryError);
+    const refreshed = (strip && book ? save(book) : refresh()).catch(reportLibraryError);
     if ($expanded && book && text && view) {
       scrollFraction();
       void invoke("epub_spot",{id:book.id,pos:book.pos,fraction:paged?spread/Math.max(1,spreads-1):fraction})
@@ -578,7 +614,6 @@
     }
     countTime();
     clockStart = 0;
-    if(!strip)void refresh().catch(reportLibraryError);
     remember();
     disposeReader();
     void indexBooks();
@@ -587,6 +622,7 @@
     }, 500);
     error = "";
     retry=undefined;
+    return refreshed;
   }
   function disposeReader(){
     opening?.cancel();
@@ -1938,6 +1974,7 @@
     </footer>
   {:else}
     <Bookshelf
+      bind:this={library}
       {fromNotebook}
       {books}
       bind:info

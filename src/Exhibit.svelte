@@ -74,6 +74,8 @@
   ];
   let direction = $state(0);
   const exhibitWheel = bookWheel(() => !busy && books.length > 1, turn);
+  export function currentId() { return current.id; }
+  export function restoreSelection(id: number) { selected = id; }
   function choose(b: Book, delta: number) {
     direction = Math.sign(delta);
     selected = b.id;

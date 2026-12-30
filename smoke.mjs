@@ -1140,8 +1140,13 @@ try {
   await opening.waitFor();
   await page.getByText("Segundo").waitFor();
   await opening.waitFor({ state: "detached" });
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await click("Biblioteca");
+  const returning = page.locator(".bookOpening.returning");
+  await returning.waitFor();
+  assert.equal(await returning.getAttribute("data-book"), await page.locator(".readingSlide").getAttribute("data-book"));
+  await returning.waitFor({state:"detached"});
+  await page.getByLabel("Formato", {exact:true}).selectOption("epub");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await cover.first().click();
   await page.getByText("Segundo").waitFor();
   assert.equal(await opening.count(), 0);
@@ -1154,7 +1159,13 @@ try {
   await click("Anotaciones");
   await page.getByText("Mi apunte", { exact: false }).waitFor();
   assert.equal(await page.locator(".record").count(), 2);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await click("Biblioteca");
+  await cover.last().waitFor();
+  assert.equal(await returning.count(), 0);
+  assert.equal(await page.getByLabel("Formato", {exact:true}).inputValue(), "epub");
+  await btn("Limpiar");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await cover.last().click();
   await opening.waitFor();
   await page.locator("article canvas").waitFor();
@@ -1373,6 +1384,11 @@ try {
     "OK portadas, autor, índice, tipografía, enfoque, progreso y PDF",
   );
   await btn("Biblioteca");
+  await returning.waitFor();
+  assert.equal(await returning.getAttribute("data-book"), await cover.last().evaluate(el=>el.closest("[data-book]").dataset.book));
+  await page.keyboard.press("Shift");
+  assert.equal(await returning.count(), 0);
+  console.log("OK retorno al carrusel y cuadrícula, interrupción y movimiento reducido");
   await chooseView("Lista");
   await btn("Libro siguiente");
   await page.locator(".readingSlide").click();

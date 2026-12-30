@@ -257,6 +257,24 @@
   async function reload() {
     shelves = await invoke<string[]>("shelves");
   }
+  let viewport: HTMLElement;
+  let smart = $state<SmartLibrary>();
+  let home = $state<Home>();
+  let exhibit = $state<Exhibit>();
+  export function snapshot() {
+    return { mode, shelf, query, category, format, progress, recentId,
+      hero: home?.currentHero(), selection: exhibit?.currentId(),
+      top: viewport.scrollTop, smart: smart?.snapshot() };
+  }
+  export async function restore(state: ReturnType<typeof snapshot>) {
+    ({ mode, shelf, query, category, format, progress, recentId } = state);
+    await tick();
+    if (state.smart) smart?.restore(state.smart);
+    if (state.hero != null) home?.restoreHero(state.hero);
+    if (state.selection != null) exhibit?.restoreSelection(state.selection);
+    await tick();
+    viewport.scrollTop = state.top;
+  }
   let revision = $state(0);
   onMount(()=>{
     const renew=()=>{revision++;void reload()};
@@ -685,6 +703,7 @@
   tabindex="-1"
   aria-keyshortcuts="F6"
   aria-label={"Sección · "+(sections.find(s=>s.id===mode)?.label||shelf||(mode==="prefs"?"Configuración":"Perfil"))}
+  bind:this={viewport}
   {@attach context}
   {@attach revealOnChange(() => [mode, shelf, layout])}
   class={{
@@ -697,7 +716,7 @@
   {#if mode === "audio"}
     <AudioShelf/>
   {:else if mode === "home"}
-    {#key revision}<Home {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>{/key}
+    {#key revision}<Home bind:this={home} {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>{/key}
   {:else if mode === "history"}
     <History {books} {info} {duration} open={(id) => {
       const b = books.find((item) => item.id === id);
@@ -714,7 +733,7 @@
         {setTheme}
       />{/key}
   {:else if mode === "smart"}
-    {#key revision}<SmartLibrary {books} {info} {busy} {indexing} edit={modify} read={(b) => run(() => open(b))} update={bulkUpdate}/>{/key}
+    {#key revision}<SmartLibrary bind:this={smart} {books} {info} {busy} {indexing} edit={modify} read={(b) => run(() => open(b))} update={bulkUpdate}/>{/key}
   {:else if mode === "notebook"}
     {#key revision}<Notebook
       {books}
@@ -913,7 +932,7 @@
         {/if}
       </div>
     {/if}
-    {#if shown.length && ["gallery", "cinema", "flow3d"].includes(layout)}<Exhibit
+    {#if shown.length && ["gallery", "cinema", "flow3d"].includes(layout)}<Exhibit bind:this={exhibit}
         books={shown}
         {info}
         {busy}

@@ -57,6 +57,10 @@
   const unread = $derived(books.filter((b) => !b.total));
   let index = $state(0);
   const hero = $derived(reading[index] || reading[0] || latest[0]);
+  export function currentHero() { return hero?.id; }
+  export function restoreHero(id: number) {
+    index = Math.max(0, reading.findIndex(b => b.id === id));
+  }
   function move(step: number) {
     index = (index + step + reading.length) % reading.length;
   }

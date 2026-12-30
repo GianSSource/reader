@@ -183,6 +183,12 @@
     };
     return books.reduce((n, book) => n + Number(matches(book, info, rule)), 0);
   });
+  export function snapshot() {
+    return { tab, key, search };
+  }
+  export function restore(state: ReturnType<typeof snapshot>) {
+    ({ tab, key, search } = state);
+  }
   let catalog: HTMLDivElement;
   let headHeight = $state(0);
   function navigate(next: string, selection = "") {
