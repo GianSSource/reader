@@ -459,6 +459,27 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await selectView("Cuadrícula");
   const card = page.locator(".readingCard");
   await card.locator("img").waitFor();
+  const sampleCover = page.locator(".grid .cover").first();
+  const plus = page.locator(".viewActions .plus");
+  await plus.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(120);
+  assert.ok(await plus.evaluate(el => Number(getComputedStyle(el).scale) < 1));
+  await page.mouse.move(2, 2);
+  await page.mouse.up();
+  await sampleCover.hover();
+  await page.waitForTimeout(280);
+  const coverState = () => sampleCover.evaluate(el => [
+    getComputedStyle(el).transform,
+    getComputedStyle(el, "::before").animationName,
+    getComputedStyle(el.closest(".card")).transitionProperty.includes("box-shadow"),
+  ]);
+  assert.deepEqual(await coverState(), ["matrix(1, 0, 0, 1, 0, -3)", "yachay-glint", true]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.deepEqual(await coverState(), ["none", "none", false]);
+  await page.mouse.move(2, 2);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  console.log("OK pulsación, tarjeta, reflejo y movimiento reducido");
   assert.match(await card.innerText(), /Capítulo 7 de 20/);
   assert.equal(await card.locator("progress").evaluate(el => el.value), 0.35);
   for (const width of [1160, 760]) {
