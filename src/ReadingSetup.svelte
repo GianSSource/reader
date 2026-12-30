@@ -15,6 +15,7 @@
     layout: string;
     effect: PageEffect;
     duration: number;
+    intensity: number;
     texture: string;
     strength: number;
     pace: number;

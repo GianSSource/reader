@@ -76,8 +76,13 @@ export async function deleteFont(family: string) {
 
 export type PageEffect = "curl" | "turn" | "slide" | "fade" | "none";
 
-export function defaultPageMotion(format: "pdf" | "epub"): { effect: PageEffect; duration: number } {
-  return format === "pdf" ? { effect: "fade", duration: 100 } : { effect: "turn", duration: 300 };
+export function pageIntensity(value: unknown) {
+  const n = Number(value);
+  return n >= 25 && n <= 125 ? n : 100;
+}
+
+export function defaultPageMotion(format: "pdf" | "epub"): { effect: PageEffect; duration: number; intensity: number } {
+  return format === "pdf" ? { effect: "fade", duration: 100, intensity: 100 } : { effect: "turn", duration: 300, intensity: 100 };
 }
 
 export function pagePreferences(format: "pdf" | "epub") {
@@ -90,19 +95,21 @@ export function pagePreferences(format: "pdf" | "epub") {
       : localStorage.turnAnimation === "false" ? "none" : defaults.effect;
   return {
     effect,
+    intensity: pageIntensity(localStorage.getItem(format + "PageIntensity")),
     duration: duration >= 100 && duration <= 600 ? duration : defaults.duration,
   };
 }
 
 // Animate the live reader without taking snapshots or delaying the next input.
-export function animatePage(view: HTMLElement, delta: number, effect: PageEffect, duration: number) {
+export function animatePage(view: HTMLElement, delta: number, effect: PageEffect, duration: number, intensity: number) {
   if (effect === "none" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const sign = Math.sign(delta);
+  const amount = intensity / 100;
   const start = effect === "turn"
-    ? { transform: "perspective(1500px) rotateY(" + sign * 32 + "deg)", opacity: 0.35 }
+    ? { transform: "perspective(1500px) rotateY(" + sign * 32 * amount + "deg)", opacity: 1 - .65 * amount }
     : effect === "slide"
-      ? { transform: "translateX(" + sign * 9 + "%)", opacity: 0.4 }
-      : { transform: "none", opacity: 0.55 };
+      ? { transform: "translateX(" + sign * 9 * amount + "%)", opacity: 1 - .6 * amount }
+      : { transform: "none", opacity: 1 - .45 * amount };
   const transformOrigin = sign > 0 ? "left center" : "right center";
   return view.animate(
     [{ ...start, transformOrigin }, { transform: "none", opacity: 1, transformOrigin }],

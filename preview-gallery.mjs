@@ -613,12 +613,30 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   const pdfFx = page.getByLabel("Efecto de página PDF");
   const epubMs = page.getByLabel("Duración de página EPUB");
   const pdfMs = page.getByLabel("Duración de página PDF");
+  const epubStrength = page.getByLabel("Intensidad de página EPUB");
+  const pdfStrength = page.getByLabel("Intensidad de página PDF");
+  const numbers = format => page.locator('section[aria-label="Paso de página '+format+'"] .frame > .samplePage em').allTextContents();
+  assert.deepEqual(await numbers("EPUB"),["1"]);
+  await hit("Doble página EPUB");
+  assert.deepEqual(await numbers("EPUB"),["1","2"]);
+  assert.deepEqual(await numbers("PDF"),["1"]);
+  await hit("Página siguiente EPUB");
+  assert.deepEqual(await numbers("EPUB"),["3","4"]);
+  await hit("Página anterior EPUB");
+  await hit("Doble página PDF");
+  await hit("Página anterior PDF");
+  assert.deepEqual(await numbers("PDF"),["5","6"]);
+  await hit("Una página PDF");
+  assert.deepEqual(await numbers("PDF"),["5"]);
+  await hit("Doble página PDF");
   for (const width of [760,1160]) {
     await page.setViewportSize({width,height:width===760?540:780});
     await page.waitForTimeout(320);
     assert(await prefPanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await page.screenshot({path:"docs/v1.0.0/paso-pagina-"+width+".png"});
   }
+  await epubStrength.fill("125");
+  await pdfStrength.fill("50");
   await epubMs.fill("600");
   await epubFx.selectOption("curl");
   await page.locator(".pageDemo .leafScene").waitFor();
@@ -627,7 +645,7 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await pdfMs.fill("500");
   await pdfFx.selectOption("slide");
   const pdfSurface = page.locator(".pageDemo .samplePage").last();
-  assert(await pdfSurface.evaluate(el=>el.getAnimations().some(a=>a.id==="folio-slide" && a.effect.getTiming().duration===500)));
+  assert(await pdfSurface.evaluate(el=>el.getAnimations().some(a=>a.id==="folio-slide" && a.effect.getTiming().duration===500 && a.effect.getKeyframes()[0].transform.includes("4.5%"))));
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.waitForFunction(()=>!document.querySelector(".leafScene"));
   await hit("Probar EPUB");
@@ -641,9 +659,16 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   assert.equal(await epubMs.inputValue(),"600");
   assert.equal(await pdfFx.inputValue(),"slide");
   assert.equal(await pdfMs.inputValue(),"500");
+  assert.equal(await epubStrength.inputValue(),"125");
+  assert.equal(await pdfStrength.inputValue(),"50");
+  assert.deepEqual(await numbers("PDF"),["1","2"]);
+  assert.deepEqual(await numbers("EPUB"),["1","2"]);
   await pdfFx.selectOption("none");
   assert(await pdfMs.isDisabled());
+  assert(await pdfStrength.isDisabled());
   await hit("Restablecer PDF");
+  assert.equal(await pdfStrength.inputValue(),"100");
+  assert.equal(await epubStrength.inputValue(),"125");
   assert.equal(await pdfFx.inputValue(),"fade");
   assert.equal(await epubFx.inputValue(),"curl");
   await hit("Restablecer EPUB");

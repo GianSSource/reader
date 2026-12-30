@@ -45,13 +45,14 @@ export function captureLeaf(view: HTMLElement, delta: number) {
     cancelAnimationFrame(frame);
     host.remove();
   }
-  function play(duration: number) {
+  function play(duration: number, intensity: number) {
+    const amount = intensity / 100;
     const start = performance.now();
     function draw(now: number) {
       const t = Math.min(1, Math.max(0, (now - start) / duration));
       if (t === 1 || !host.isConnected) return cancel();
       const progress = (1 - Math.cos(Math.PI * t)) / 2;
-      const lift = Math.sin(Math.PI * progress);
+      const lift = Math.sin(Math.PI * progress) * amount;
       const edge = origin - direction * progress * w;
       const tilt = direction * lift * Math.min(0.115, (w / h) * 0.15);
       const top = edge + (h * tilt) / 2,
@@ -93,7 +94,7 @@ export function captureLeaf(view: HTMLElement, delta: number) {
       };
       for (let i = 0; i < strips.length; i++) {
         const u = (i + 0.5) / strips.length;
-        const angle = lift * (1.42 * Math.exp(-5 * u) + 0.08 - 0.43 * u);
+        const angle = Math.min(Math.PI / 2, lift * (1.42 * Math.exp(-5 * u) + 0.08 - 0.43 * u));
 
         const panel = strips[i];
         panel.style.width = length + 0.75 + "px";

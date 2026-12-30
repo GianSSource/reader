@@ -826,6 +826,8 @@ try {
   await page.getByLabel("Duración de página EPUB").fill("350");
   await page.getByLabel("Efecto de página PDF").selectOption("turn");
   await page.getByLabel("Duración de página PDF").fill("250");
+  await page.getByLabel("Intensidad de página EPUB").fill("75");
+  await page.getByLabel("Intensidad de página PDF").fill("125");
   await btn("Estadísticas");
   await page.getByText("Tiempo por libro").waitFor();
   await bentoTest("estadisticas");
@@ -932,6 +934,7 @@ try {
   await click("Opciones de lectura");
   assert.equal(await page.locator(".effectPicker [aria-pressed=true]").innerText(),"Fundido");
   assert.equal(await page.getByLabel("Duración del efecto").inputValue(),"350");
+  assert.equal(await page.getByLabel("Intensidad del efecto").inputValue(),"75");
   assert.equal(
     await page.locator("main > header button").first().innerText(),
     "",
@@ -1237,6 +1240,7 @@ try {
   await click("Opciones de lectura");
   assert.equal(await page.locator(".effectPicker [aria-pressed=true]").innerText(),"Giro");
   assert.equal(await page.getByLabel("Duración del efecto").inputValue(),"250");
+  assert.equal(await page.getByLabel("Intensidad del efecto").inputValue(),"125");
   console.log("OK preferencias de paso de página aplicadas al lector EPUB y PDF");
   await click("Hoja 3D");
   await page.getByLabel("Duración del efecto").fill("600");

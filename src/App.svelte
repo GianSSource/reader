@@ -72,6 +72,7 @@
   import {
     animatePage,
     pagePreferences,
+    pageIntensity,
     loadFonts,
     importFont,
     deleteFont,
@@ -96,6 +97,7 @@
     localStorage.readerMargin = margin;
     for (const format of ["epub", "pdf"] as const) {
       localStorage.setItem(format + "PageEffect", preferences[format].effect);
+      localStorage.setItem(format + "PageIntensity", String(preferences[format].intensity));
       localStorage.setItem(format + "PageDuration", String(preferences[format].duration));
     }
   });
@@ -727,8 +729,8 @@
           } else if ((strip || pair) && n) setScroll(0);
         }
         await tick();
-        if (sheet) sheet.play(pageMotion.duration);
-        else if (animate) animation = animatePage(view, n, pageMotion.effect, pageMotion.duration);
+        if (sheet) sheet.play(pageMotion.duration, pageMotion.intensity);
+        else if (animate) animation = animatePage(view, n, pageMotion.effect, pageMotion.duration, pageMotion.intensity);
       } catch (err) {
         sheet?.cancel();
         retry=()=>display(next);
@@ -1165,7 +1167,7 @@
   function snapshot() {
     return {
       font, leading, width, margin, warmth, theme, zoom, texture, strength, pace, line,
-      effect: pageMotion.effect, duration: pageMotion.duration,
+      effect: pageMotion.effect, duration: pageMotion.duration, intensity: pageMotion.intensity,
       layout: pdf ? flow ? "flow" : pair ? "pair" : fitWidth ? "fit" : "page" : layout,
     };
   }
@@ -1186,6 +1188,7 @@
     line = p.line;
     pageMotion.effect = p.effect;
     pageMotion.duration = p.duration;
+    pageMotion.intensity = pageIntensity(p.intensity);
     mode(p.layout, p.zoom);
   }
 
@@ -1613,6 +1616,13 @@
                   aria-label="Duración del efecto"
                   {@attach rangeFill(pageMotion.duration)}
                   bind:value={pageMotion.duration} />
+              </label>
+              <label>
+                Intensidad · {pageMotion.intensity} %
+                <input type="range" min="25" max="125" step="5"
+                  aria-label="Intensidad del efecto" aria-valuetext={pageMotion.intensity + " %"}
+                  {@attach rangeFill(pageMotion.intensity)}
+                  bind:value={pageMotion.intensity} />
               </label>
             {/if}
             <small>{flowOrScroll()
