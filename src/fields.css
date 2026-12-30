@@ -28,7 +28,7 @@ main :is(
     box-shadow: 0 0 0 5px color-mix(in srgb, var(--field-focus) 10%, transparent);
   }
   @media (prefers-reduced-motion: no-preference) {
-    transition: border-color 160ms ease, box-shadow 160ms ease;
+    transition: border-color calc(160ms * var(--micro-time)) ease, box-shadow calc(160ms * var(--micro-time)) ease;
   }
 }
 main :is(input:not([type], [readonly]), input[type="text"], input[type="search"], textarea)::placeholder {

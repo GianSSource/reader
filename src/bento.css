@@ -22,8 +22,8 @@ main .filters select {
   background-size: 5px 5px;
   background-repeat: no-repeat;
   transition:
-    border-color 0.18s,
-    box-shadow 0.18s;
+    border-color calc(180ms * var(--micro-time)),
+    box-shadow calc(180ms * var(--micro-time));
 }
 main .filters select {
   flex: 1 1 110px;
@@ -62,7 +62,7 @@ main .shelf .filters select:is(:hover, :focus-visible) {
     transform: rotate(45deg);
     margin: -3px 3px 0 auto;
     flex-shrink: 0;
-    transition: transform 0.18s;
+    transition: transform calc(180ms * var(--micro-time));
   }
   main select:open::picker-icon {
     transform: rotate(225deg);
@@ -112,7 +112,7 @@ main .shelf .filters select:is(:hover, :focus-visible) {
 }
 @media (prefers-reduced-motion: no-preference) {
   main select:open::picker(select) {
-    animation: yachay-reveal .14s ease-out;
+    animation: yachay-reveal calc(140ms * var(--micro-time)) ease-out;
   }
 }
 /* Paneles */

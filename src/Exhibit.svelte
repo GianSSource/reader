@@ -532,7 +532,7 @@
     min-height: 0;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     filter: drop-shadow(7px 18px 13px #151b254f);
-    transition: transform 0.28s;
+    transition: transform calc(280ms * var(--micro-time));
   }
   .volume img {
     display: block;
@@ -685,7 +685,7 @@
     transform: rotate(-5deg);
   }
   .projector .volume:hover {
-    transform: rotate(0deg) scale(1.04);
+    transform: rotate(calc(-5deg + 5deg * var(--micro-amount))) scale(calc(1 + .04 * var(--micro-amount)));
   }
   .exhibit .spine {
     width: calc(var(--stride) * 0.72);
@@ -970,7 +970,7 @@
     transform: rotateY(-14deg) rotateZ(1deg);
   }
   .plinth .volume:hover {
-    transform: rotateY(-3deg) translateY(-6px);
+    transform: rotateY(calc(-14deg + 11deg * var(--micro-amount))) rotateZ(calc(1deg - 1deg * var(--micro-amount))) translateY(calc(-6px * var(--micro-amount)));
   }
   .exhibit .volume img {
     filter: drop-shadow(2px 0 0 #f7eacd) drop-shadow(3px 1px 0 #c3b49c)
@@ -984,12 +984,12 @@
     border-radius: 4px;
     box-shadow: 0 9px 14px #0008;
     transition:
-      translate 0.3s,
+      translate calc(300ms * var(--micro-time)),
       transform 340ms cubic-bezier(.2,.75,.2,1),
       filter 0.3s;
   }
   .rack .spine:hover {
-    translate: 0 -13px 20px;
+    translate: 0 calc(-13px * var(--micro-amount)) calc(20px * var(--micro-amount));
   }
   @container (max-width:650px) {
     .synopsis {

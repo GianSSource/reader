@@ -127,7 +127,7 @@
   .viewTrigger :global(svg:last-child) {
     width: 14px;
     height: 14px;
-    transition: transform 150ms;
+    transition: transform calc(150ms * var(--micro-time));
   }
   .viewTrigger[aria-expanded="true"] :global(svg:last-child) {
     transform: rotate(180deg);

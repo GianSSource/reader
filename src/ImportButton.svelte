@@ -136,7 +136,7 @@
   .plus :global(svg) {
     width: 24px;
     height: 24px;
-    transition: transform 0.17s;
+    transition: transform calc(170ms * var(--micro-time));
   }
   .plus[aria-expanded="true"] :global(svg) {
     transform: rotate(45deg);

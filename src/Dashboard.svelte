@@ -5,6 +5,8 @@
   import { invoke } from "@tauri-apps/api/core";
   import { colors } from "./workspace";
   import { release } from "./updates";
+  import InterfaceMotion from "./InterfaceMotion.svelte";
+  import { groups, type Group } from "./uiMotion";
   import BookMotionCard from "./BookMotionCard.svelte";
   import ThemePicker from "./ThemePicker.svelte";
   import Updates from "./Updates.svelte";
@@ -52,6 +54,8 @@
     { label: "Animaciones", icon: Clapperboard },
   ];
   let section = $state(0);
+  let group = $state<Group | "books">("books");
+  const motionGroups = Object.keys(groups) as Group[];
   let fetching = $state(false);
   onMount(() => {
     fetching = !profile;
@@ -214,9 +218,23 @@
       <div class="prefs6 settings libraryPrefs"><Workspace {profile} /></div>
     </div>
     {#if section === 3}
-      <div class="prefs6 settings motionPrefs">
-        <BookMotionCard returning={false} />
-        <BookMotionCard returning={true} />
+      <div class="motionPanel">
+        <div class="motionGroups" role="group" aria-label="Tipos de animación">
+          <button aria-pressed={group === "books"} onclick={() => group = "books"}>Libros</button>
+          {#each motionGroups as id}
+            <button aria-pressed={group === id} onclick={() => group = id}>{groups[id].name}</button>
+          {/each}
+        </div>
+        <div {@attach revealOnChange(() => group)}>
+          {#if group === "books"}
+            <div class="prefs6 settings motionPrefs">
+              <BookMotionCard returning={false} />
+              <BookMotionCard returning={true} />
+            </div>
+          {:else}
+            {#key group}<InterfaceMotion {group} />{/key}
+          {/if}
+        </div>
       </div>
     {/if}
     <div hidden={section !== 2}>

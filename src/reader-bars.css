@@ -58,8 +58,8 @@ main > :is(.readerTop, .readerBottom) button {
   justify-content: center;
   border-radius: 10px;
   transition:
-    background-color 150ms,
-    color 150ms;
+    background-color calc(150ms * var(--micro-time)),
+    color calc(150ms * var(--micro-time));
 }
 main > :is(.readerTop, .readerBottom) button svg {
   width: 17px;

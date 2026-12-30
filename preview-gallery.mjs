@@ -632,6 +632,56 @@ if(label==="Galería")assert.equal(await page.evaluate(()=>window.coverReads),1)
   await hit("Restablecer cierre");
   assert.equal(await closeEffect.inputValue(),"fold");
   assert.equal(await openEffect.inputValue(),"fold");
+  await hit("Secciones");
+  await page.getByLabel("Efecto de secciones").selectOption("sweep");
+  await page.getByLabel("Velocidad de secciones").press("Home");
+  await hit("Temas");
+  const section = await page.locator(".motionPanel > div:last-child").evaluate(el => {
+    const effect = el.getAnimations().find(a => a.id === "yachay-section")?.effect;
+    return [effect?.getTiming().duration, effect?.getKeyframes()[0].clipPath];
+  });
+  assert.equal(section[0],440);
+  assert.match(section[1],/72%/);
+  await page.getByLabel("Efecto de temas").selectOption("sweep");
+  await page.getByLabel("Velocidad de temas").press("Home");
+  await page.locator(".rail-theme").click();
+  await page.waitForFunction(()=>document.getAnimations().some(a=>a.animationName==="yachay-theme-sweep" && a.effect.getTiming().duration===440));
+  await page.waitForFunction(()=>!document.documentElement.dataset.themeMotion);
+  await page.locator(".rail-theme").click();
+  await page.waitForFunction(()=>document.querySelector("main").classList.contains("dark") && !document.documentElement.dataset.themeMotion);
+  await hit("Microinteracciones");
+  const micro = page.getByLabel("Efecto de microinteracciones");
+  await micro.selectOption("lift");
+  await page.getByLabel("Intensidad de microinteracciones").press("Home");
+  await page.getByLabel("Velocidad de microinteracciones").press("End");
+  await hit("Probar microinteracciones");
+  assert(await page.locator(".demoBook").evaluate(el=>el.getAnimations().length===1));
+  for (const width of [760,1160]) {
+    await page.setViewportSize({width,height:width===760?540:780});
+    await page.waitForTimeout(420);
+    assert(await prefPanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.screenshot({path:"docs/v1.0.0/interfaz-"+width+".png"});
+  }
+  await page.reload();
+  assert.equal(await page.locator("html").getAttribute("data-micro"),"lift");
+  await selectView("Cuadrícula");
+  await sampleCover.hover();
+  await page.waitForTimeout(200);
+  assert.deepEqual((await coverState()).slice(0,2),["matrix(1, 0, 0, 1, 0, -0.75)","none"]);
+  await hit("Configuración");
+  await hit("Animaciones");
+  await hit("Microinteracciones");
+  await micro.selectOption("none");
+  assert(await page.getByRole("button",{name:"Probar microinteracciones"}).isDisabled());
+  await hit("Restablecer microinteracciones");
+  await hit("Secciones");
+  await page.getByLabel("Efecto de secciones").selectOption("none");
+  await hit("Temas");
+  assert.equal(await page.locator(".motionPanel > div:last-child").evaluate(el=>el.getAnimations().length),0);
+  await hit("Restablecer temas");
+  await hit("Secciones");
+  await hit("Restablecer secciones");
+  console.log("OK movimiento de interfaz, preferencias independientes, temas y microinteracciones");
   await hit("Lectura");
   console.log("OK ajustes de animación independientes, vista previa, persistencia y restablecimiento");
   for(const width of [760,1160]){

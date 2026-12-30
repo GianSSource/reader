@@ -146,10 +146,10 @@ main .rail button:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
   /* Cambiar ambas tintas a la vez evita perder contraste al invertir el tema. */
   .rail button {
-    transition: box-shadow 150ms;
+    transition: box-shadow calc(150ms * var(--micro-time));
   }
   .rail button:hover:not(.selected) {
-    transition: background-color 150ms, box-shadow 150ms;
+    transition: background-color calc(150ms * var(--micro-time)), box-shadow calc(150ms * var(--micro-time));
   }
   .rail .rail-group svg:last-child {
     transition: transform var(--rail-motion);
@@ -162,12 +162,12 @@ main .rail button:focus-visible {
       .sideSearch kbd,
       .rail-heading
     ) {
-    animation: rail-reveal 145ms ease-out 75ms backwards;
+    animation: rail-reveal calc(145ms * var(--micro-time)) ease-out calc(75ms * var(--micro-time)) backwards;
   }
   @keyframes rail-reveal {
     from {
       opacity: 0;
-      transform: translateX(-4px);
+      transform: translateX(calc(-4px * var(--micro-amount)));
     }
     to {
       opacity: 1;

@@ -1,7 +1,7 @@
 /* La barra y el contenido comparten ancho y transición. */
 main:has(> .rail) {
   --rail-width: 202px;
-  --rail-motion: 240ms cubic-bezier(0.22, 0.75, 0.2, 1);
+  --rail-motion: calc(240ms * var(--micro-time)) cubic-bezier(0.22, 0.75, 0.2, 1);
 }
 @media (max-width: 960px) {
   main:has(> .rail) {

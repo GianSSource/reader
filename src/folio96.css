@@ -94,7 +94,7 @@
     7px 3px #7a705e,
     6px 18px 32px #0006;
   transform: perspective(750px) rotateY(16deg) rotateZ(-5deg);
-  transition: transform 0.4s;
+  transition: transform calc(400ms * var(--micro-time));
 }
 .jacket96:after {
   content: "";
@@ -112,7 +112,7 @@
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   .jacket96:hover {
-    transform: perspective(750px) rotateY(-7deg) translateY(-5px);
+    transform: perspective(750px) rotateY(calc(16deg - 23deg * var(--micro-amount))) translateY(calc(-5px * var(--micro-amount)));
   }
 }
 .jacket96 img,

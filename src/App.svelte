@@ -1,5 +1,6 @@
 <script lang="ts">
   import { startBookOpening, bookOrigin, canAnimateBook, type Origin } from "./bookOpening";
+  import { animateTheme, uiMotion } from "./uiMotion";
   import ThemePicker from "./ThemePicker.svelte";
   import { paletteFor } from "./themes";
   import "./reader-bars.css";
@@ -777,17 +778,15 @@
   function chooseTheme(value: string) {
     const revision = ++themeRevision;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    if (theme === value || reduced.matches || !document.startViewTransition) {
+    if (theme === value || uiMotion.themes.effect === "none" || reduced.matches || !document.startViewTransition) {
       setTheme(value);
       return;
     }
-    const fade = document.startViewTransition(async () => {
+    animateTheme(async () => {
       if (revision !== themeRevision) return;
       setTheme(value);
       await tick();
     });
-    // El navegador puede omitir el fundido si llega otra selección.
-    void fade.ready.catch(() => {});
   }
   function setTheme(value: string) {
     themeRevision++;

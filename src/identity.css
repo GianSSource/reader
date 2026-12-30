@@ -153,9 +153,20 @@ main .shelf:has(> .home96)::-webkit-scrollbar {
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) {
     z-index: 1;
-    animation: yachay-theme-out 220ms cubic-bezier(.22, .75, .25, 1);
+    animation: yachay-theme-out var(--theme-duration, 220ms) cubic-bezier(.22, .75, .25, 1);
+  }
+  :root[data-theme-motion="fade"]::view-transition-old(root) {
+    animation-timing-function: var(--theme-easing);
+  }
+  :root[data-theme-motion="sweep"]::view-transition-old(root) {
+    animation-name: yachay-theme-sweep;
+  }
+  @keyframes yachay-theme-sweep {
+    from { clip-path: inset(0); }
+    to { opacity: 0; clip-path: inset(0 0 0 calc(80% * var(--theme-strength))); }
   }
   @keyframes yachay-theme-out {
+    from { opacity: min(1, var(--theme-strength, 1)); }
     to { opacity: 0; }
   }
 }

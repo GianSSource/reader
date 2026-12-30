@@ -1028,8 +1028,8 @@ nav li {
       0 1px 4px #2419154d,
       0 0 0 1px #24191514;
     transition:
-      box-shadow 140ms ease,
-      transform 140ms ease;
+      box-shadow calc(140ms * var(--micro-time)) ease,
+      transform calc(140ms * var(--micro-time)) ease;
   }
   main
     input[type="range"]:enabled:is(
@@ -1039,10 +1039,10 @@ nav li {
     box-shadow:
       0 1px 5px #24191555,
       0 0 0 5px var(--glow);
-    transform: scale(1.08);
+    transform: scale(calc(1 + .08 * var(--micro-amount)));
   }
   main input[type="range"]:enabled:active::-webkit-slider-thumb {
-    transform: scale(1.2);
+    transform: scale(calc(1 + .2 * var(--micro-amount)));
     cursor: grabbing;
   }
   main input[type="range"]:focus-visible {

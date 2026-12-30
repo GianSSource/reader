@@ -317,11 +317,11 @@ main .shelf .smart .smartCard:hover {
 @media (prefers-reduced-motion: no-preference) {
   .smartCard .stack,
   .strip96 :is(img, .blank96) {
-    transition: translate 0.22s ease;
+    transition: translate calc(220ms * var(--micro-time)) ease;
   }
   .smartCard:hover .stack,
   .strip96 button:hover :is(img, .blank96) {
-    translate: 0 -4px;
+    translate: 0 calc(-4px * var(--micro-amount));
   }
 }
 @container (max-width:840px) {

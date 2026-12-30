@@ -1209,7 +1209,7 @@
     border: 1px solid #ffffff36;
     background: #ffffff0d;
     color: inherit;
-    transition: background 150ms;
+    transition: background calc(150ms * var(--micro-time));
   }
   .readingCard .recentArrow:hover { background: #ffffff26; }
   .readingCard button:focus-visible { outline: 2px solid var(--brand-highlight, #f4d7ac); outline-offset: -3px; }
@@ -1232,7 +1232,7 @@
     border-radius: 3px 7px 7px 3px;
     box-shadow: 2px 1px #efdfc4, 5px 6px 15px #03091c88;
     transform: rotate(-4deg);
-    transition: transform 180ms ease;
+    transition: transform calc(180ms * var(--micro-time)) ease;
   }
   .jacket img {
     width: 100%;
@@ -1308,7 +1308,7 @@
   }
   .readingSlide:hover .resumeAction { background: white; }
   @media (prefers-reduced-motion: no-preference) {
-    .readingSlide:hover .jacket { transform: rotate(0); }
+    .readingSlide:hover .jacket { transform: rotate(calc(-4deg + 4deg * var(--micro-amount))); }
   }
   @container (max-width: 600px) {
     .resumeAction { display: none; }
