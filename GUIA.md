@@ -1,4 +1,4 @@
-# Guía de Yachay 1.1.7
+# Guía de Yachay 1.1.8
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
 
@@ -245,9 +245,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.1.7`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.1.8`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.7`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.8`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 
@@ -261,6 +261,21 @@ Las fichas se cargan sin las imágenes al iniciar. Las portadas se solicitan a S
 
 ### Memoria y consumo en segundo plano
 
+En **Configuración → Aplicación → Rendimiento**, pulsa **Actualizar medición** para consultar el consumo actual. Yachay toma una muestra por minuto mientras la ventana permanece visible. El gráfico conserva hasta 480 muestras en memoria, unas ocho horas sin actualizaciones manuales. Al cerrar la aplicación se pierde el historial. Para incluir períodos minimizados usa el monitor de PowerShell.
+
+El gráfico suma la memoria privada del proceso principal y sus procesos WebView2. Las tarjetas muestran memoria residente. La CPU se estima a partir del intervalo entre dos muestras y puede superar el 100 % si se usan varios núcleos. Un guion indica que faltan muestras comparables.
+
+Con menos de 1 GiB o del 12 % de RAM disponible se reduce la carga anticipada. El modo normal vuelve al recuperar al menos 1,5 GiB y el 18 %. Los presupuestos de caché son orientativos y excluyen el contenido que debe permanecer en pantalla.
+
+| Recurso | Normal | Reducida |
+| --- | --- | --- |
+| Portadas | 12 MiB y 4 cargas simultáneas | 4 MiB y 1 carga |
+| Recursos EPUB descomprimidos | 8 MiB | 2 MiB |
+| Páginas de manga | 32 MiB | 12 MiB |
+| PDF paginado | Precarga vecina según tamaño | Solo la vista actual |
+
+Los PDF de más de 256 KiB usan bloques de hasta 256 KiB. El formato interno del documento determina cuántos necesita PDF.js. Si el archivo cambia o se interrumpe el acceso al NAS, restablece la conexión y abre de nuevo el libro. En EPUB se recibe el archivo comprimido completo y se extraen los recursos por separado. El recuento de palabras recorre los capítulos en lotes con la ventana visible.
+
 La interfaz carga los motores de EPUB y PDF cuando necesita abrir o catalogar ese formato. Las fuentes personalizadas se activan al abrir el primer EPUB y la voz de Windows se inicializa al solicitarla. Al ocultar la ventana se pausan las revisiones automáticas del NAS y la cola de fichas después del libro en curso. Al minimizar, Yachay solicita a WebView2 el nivel de memoria bajo si el motor instalado lo admite. La reproducción de audio sigue disponible.
 
 La traducción y la búsqueda semántica comparten un único hilo de trabajo local. Al cambiar de modelo se libera el anterior. El hilo se cierra tras 90 segundos de inactividad o tras 10 segundos con la ventana oculta, una vez finalizado el trabajo en curso. La siguiente consulta puede tardar más por la recarga desde disco. La caché de vectores conserva hasta 2048 textos de hasta 2048 caracteres y se vacía al ocultar la ventana.
@@ -273,6 +288,8 @@ Get-Process -Name 'Yachay*' | Select-Object Id, ProcessName
 ```
 
 El monitor imprime la ruta a un CSV temporal y termina cuando se cierra la app o vence el plazo. Registra únicamente métricas numéricas de Yachay y sus procesos WebView2 descendientes. Las columnas PrivateMiB indican memoria privada comprometida. WorkingMiB mide memoria residente e incluye páginas compartidas que pueden contarse varias veces. CpuSeconds refleja el tiempo de CPU acumulado por los procesos que siguen vivos en cada muestra.
+
+Para resumir un CSV ya generado, ejecuta `.\Resumen-RAM.ps1 -Csv 'ruta-del-archivo.csv'`. La media y el pico corresponden a la memoria privada muestreada. El cálculo de CPU excluye los intervalos en los que los contadores retroceden.
 
 Para comparar versiones, repite con la misma biblioteca, ventana y zoom. Deja un minuto en Inicio, lee PDF y EPUB durante diez minutos cada uno, vuelve a Inicio y minimiza cinco minutos. Compara intervalos estables y picos por separado. Los modelos, las imágenes escaneadas y el zoom pueden cambiar mucho los resultados. En las pruebas automáticas, `node preview-gallery.mjs --benchmark` mide el desplazamiento del catálogo simulado y `$env:CHECK_IDLE="1"` antes de `node smoke.mjs` comprueba el cierre del hilo de IA.
 

@@ -2,13 +2,23 @@
 
 [Inicio](README.md) · [Historial de versiones](CHANGELOG.md)
 
-Partimos de **v1.1.7** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
+Partimos de **v1.1.8** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
+
+## Rendimiento de 1.1.8
+
+La lectura por bloques de PDF se comparte entre el lector, la catalogación y la indexación. El módulo de diagnóstico usa las API locales de Windows y ajusta los presupuestos de caché. La prueba `node performance.test.mjs` simula 510 mediciones, ocultación y recuperación ante errores. La prueba `node smoke.mjs` comprueba que se pueda abrir un PDF sin transferir todos sus bloques.
+
+En una prueba de Windows con el mismo PDF local sintético de 200 páginas y 90 órdenes de avance en tres minutos, el monitor externo registró 301,1 MiB de memoria privada media en 1.1.7 y 290,3 MiB durante el desarrollo de 1.1.8. El pico pasó de 330,8 a 335,8 MiB y la CPU de 3,36 % a 4,39 % de un núcleo. Se midió una vez por versión, con otras pruebas concurrentes, antes del último ajuste de minimización. El resultado depende del equipo y del documento.
+
+Con un EPUB sintético de 12 000 referencias a un capítulo de 700 párrafos, se minimizó la ventana durante el recuento. En unos 25 segundos, el tiempo de CPU conjunto pasó de 6,91 segundos en 1.1.7 a 0,50 en 1.1.8. Windows avisa ahora de la minimización incluso cuando WebView2 sigue declarando visible el documento.
+
+Queda por medir el comportamiento durante varias horas con bibliotecas reales en NAS y escaneos grandes, y evaluar la lectura parcial del contenedor ZIP de los EPUB.
 
 ## Revisión de arquitectura de 1.1.7
 
 El módulo de intercambio comparte el cálculo incremental de SHA-256 con las copias sin conexión. El módulo NAS conserva la validación de tamaño y fecha, el archivo temporal y la actualización de SQLite. La copia se publica después de sincronizar el temporal. El cambio de nombre y la confirmación de SQLite siguen siendo operaciones separadas.
 
-Al copiar un archivo sintético local de 128 MiB, el pico del proceso Rust en Windows pasó de 137,3 MiB a 9,6 MiB en dos ejecuciones aisladas, una por implementación. La prueba comprueba las huellas de origen y destino. Para repetir la medición actual usa `cargo test --manifest-path src-tauri/Cargo.toml memory_pin -- --ignored --nocapture`. La apertura de EPUB y PDF todavía entrega el archivo completo a WebView2 y queda fuera de esta medición.
+Al copiar un archivo sintético local de 128 MiB, el pico del proceso Rust en Windows pasó de 137,3 MiB a 9,6 MiB en dos ejecuciones aisladas, una por implementación. La prueba comprueba las huellas de origen y destino. Para repetir la medición actual usa `cargo test --manifest-path src-tauri/Cargo.toml memory_pin -- --ignored --nocapture`. En 1.1.7 la apertura de EPUB y PDF entregaba el archivo completo a WebView2 y queda fuera de esta medición.
 
 Manga separa los fallos de escritura del progreso de los fallos de carga de páginas. La caché paginada descarta imágenes secundarias cuando supera cuatro páginas o 32 MiB estimados. Las páginas visibles se conservan aunque superen ese presupuesto.
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { backgrounded } from "./visibility";
   import {downloads as transferQueue} from "./downloads.svelte";
   import { startBookOpening, bookOrigin, canAnimateBook, type Origin } from "./bookOpening";
   import { animateTheme, uiMotion } from "./uiMotion";
@@ -11,6 +12,8 @@
   import { watchLoading } from "./loading.svelte";
   import MangaReader from "./MangaReader.svelte";
   import { manga, series, inspectManga } from "./manga";
+  import { monitor } from "./performance";
+  onMount(monitor);
   import { cached, resolveCover, listCopies } from "./cache";
   let ready = false,
     rerun = false;
@@ -45,27 +48,27 @@
     window.addEventListener("folio-refresh", updateList);
     void reload()
       .then(() => {
-        if (ready && !book && !document.hidden) void review();
+        if (ready && !book && !backgrounded()) void review();
       })
       .catch((e) => message.set(String(e)));
     let timer = 0;
     function schedule() {
       clearInterval(timer);
-      if (document.hidden) return;
+      if (backgrounded()) return;
       timer = window.setInterval(check, 60000);
     }
     function resume() {
       schedule();
-      if (!document.hidden && ready && !book) {
+      if (!backgrounded() && ready && !book) {
         if (!indexing) void indexBooks();
         check();
       }
     }
-    document.addEventListener("visibilitychange", resume);
+    document.addEventListener("yachay-visibility", resume);
     schedule();
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", resume);
+      document.removeEventListener("yachay-visibility", resume);
       window.removeEventListener("folio-preferences",applySynced);
       window.removeEventListener("folio-refresh", updateList);
     };
@@ -135,15 +138,18 @@
     const pause = () => {
       auto = false;
       flushScroll();
-      if (document.hidden) buffer.trimNeighbors();
+      if (backgrounded()) buffer.trimNeighbors();
     };
+    const trim = () => buffer.trimNeighbors();
+    window.addEventListener("yachay-budget",trim);
     window.addEventListener("pagehide", flushScroll);
     window.addEventListener("blur", pause);
-    document.addEventListener("visibilitychange", pause);
+    document.addEventListener("yachay-visibility", pause);
     return () => {
+      window.removeEventListener("yachay-budget",trim);
       window.removeEventListener("pagehide", flushScroll);
       window.removeEventListener("blur", pause);
-      document.removeEventListener("visibilitychange", pause);
+      document.removeEventListener("yachay-visibility", pause);
     };
   });
   async function addTypeface(input: HTMLInputElement) {
@@ -299,7 +305,7 @@
       rerun = true;
       return;
     }
-    if (!ready || book || document.hidden) return;
+    if (!ready || book || backgrounded()) return;
     const queue = books.filter((b) => !info[b.id]?.indexed8);
     if (!queue.length) return;
     covers = { done: 0, total: queue.length };
@@ -307,11 +313,11 @@
     pending = 0;
     try {
       for (const b of queue) {
-        if (book || document.hidden) break;
+        if (book || backgrounded()) break;
         await new Promise<void>((done) =>
           window.requestIdleCallback(() => done(), { timeout: 250 }),
         );
-        if (book || document.hidden) break;
+        if (book || backgrounded()) break;
         if (info[b.id]?.indexed8) continue;
         try {
           const scanned = manga(b.kind) ? await inspectManga(b.id,b.title) : await inspect(b.id, b.kind);
@@ -397,7 +403,7 @@
     info=next;
     books=rows;
     if(invalid)error="Fichas que no se pudieron cargar: "+invalid+". Se conservan los datos originales.";
-    if(!ready){ready=true;if(!document.hidden)void review()}
+    if(!ready){ready=true;if(!backgrounded())void review()}
     if(!book)void indexBooks();
   }
   onMount(()=>{void run(retryLibrary)});
@@ -500,7 +506,7 @@
   function startManga(b:Book){
     countTime();
     book={...b,title:info[b.id]?.title||b.title};
-    clockStart=document.hasFocus()&&!document.hidden?performance.now():0;
+    clockStart=document.hasFocus()&&!backgrounded()?performance.now():0;
     void invoke("reading_time",{id:b.id,seconds:0}).catch(e=>error=String(e));
   }
   async function open(b: Book, target?: Mark | Hit, notebook = false) {
@@ -533,9 +539,7 @@
     wheelTime = -Infinity;
     controlsIdle = true;
     fromNotebook = notebook || !!target;
-    const data = new Uint8Array(
-      await invoke<ArrayBuffer>("read_book", { id: b.id }),
-    );
+
     marks=[];
     for(const raw of await invoke<string[]>("marks",{id:b.id})){
       try{
@@ -548,15 +552,20 @@
     entries = [];
     if (b.kind === "pdf") {
       fitWidth = false;
-      const { getDocument } = await import("./pdfRuntime");
-      const task=getDocument({data});
-      try{pdf=await task.promise}catch(e){await task.destroy().catch(()=>{});throw e}
+      const { openPdf } = await import("./pdfRuntime");
+      pdf = await openPdf(b.id, (message) => {
+        if (book?.id !== b.id) return;
+        const position = book.pos;
+        disposeReader();
+        retry = () => open({...b,pos:position});
+        error = message;
+      });
       b.total = pdf.numPages;
       entries = await outline(pdf).catch(() => []);
     } else {
       const { epub } = await import("./epub");
       await readerFonts();
-      text = epub(data);
+      text = epub(new Uint8Array(await invoke<ArrayBuffer>("read_book",{id:b.id})));
       entries = text.contents();
       b.total = text.chapters.length;
     }
@@ -576,7 +585,7 @@
       (e) => (error = String(e)),
     );
     clockStart =
-      document.hasFocus() && !document.hidden ? performance.now() : 0;
+      document.hasFocus() && !backgrounded() ? performance.now() : 0;
   }
   // Keep the latest position per chapter even if navigation follows a scroll.
   const pendingScroll = new Map<string, string>();
@@ -606,24 +615,24 @@
           .catch((e) => (error = String(e)));
       }
     }
-    clockStart = book && document.hasFocus() && !document.hidden ? now : 0;
+    clockStart = book && document.hasFocus() && !backgrounded() ? now : 0;
   }
   onMount(() => {
     let interval = 0;
     function updateClock() {
       countTime();
       clearInterval(interval);
-      if (!document.hidden && document.hasFocus()) interval = window.setInterval(countTime, 15000);
+      if (!backgrounded() && document.hasFocus()) interval = window.setInterval(countTime, 15000);
     }
     updateClock();
     window.addEventListener("blur", updateClock);
     window.addEventListener("focus", updateClock);
-    document.addEventListener("visibilitychange", updateClock);
+    document.addEventListener("yachay-visibility", updateClock);
     return () => {
       clearInterval(interval);
       window.removeEventListener("blur", updateClock);
       window.removeEventListener("focus", updateClock);
-      document.removeEventListener("visibilitychange", updateClock);
+      document.removeEventListener("yachay-visibility", updateClock);
     };
   });
   let closing = false;
@@ -674,7 +683,7 @@
     disposeReader();
     void indexBooks();
     setTimeout(() => {
-      if (ready && !book && !document.hidden) void review();
+      if (ready && !book && !backgrounded()) void review();
     }, 500);
     error = "";
     retry=undefined;
@@ -694,6 +703,7 @@
     void pdf?.destroy().catch(()=>{});
     pdf = undefined;
     clearTimeout(countTimer);
+    resumeCount = undefined;
     lengths = [];
     immersive = false;
     text = undefined;
@@ -1259,10 +1269,19 @@
   let lengths = $state.raw<number[]>([]);
   let fraction = $state(0);
   let countTimer = 0;
+  let resumeCount: (() => void) | undefined;
+  onMount(() => {
+    const visibility = () => {
+      if (backgrounded()) clearTimeout(countTimer);
+      else resumeCount?.();
+    };
+    document.addEventListener("yachay-visibility",visibility);
+    return () => document.removeEventListener("yachay-visibility",visibility);
+  });
   function measureChapters(source: ReturnType<typeof epub>) {
     const sums = [0];
     function batch() {
-      if (text !== source) return;
+      if (text !== source || backgrounded()) return;
       const start = performance.now();
       do {
         let words = 0;
@@ -1270,9 +1289,10 @@
         sums.push(sums[sums.length - 1] + Math.max(1, words));
       } while (sums.length <= source.chapters.length && performance.now() - start < 6);
       if (sums.length <= source.chapters.length) countTimer = window.setTimeout(batch, 24);
-      else lengths = sums;
+      else { lengths = sums; resumeCount = undefined; }
     }
-    countTimer = window.setTimeout(batch, 80);
+    resumeCount = () => {clearTimeout(countTimer); countTimer = window.setTimeout(batch, 80)};
+    if (!backgrounded()) resumeCount();
   }
   function scrollFraction() {
     if (!view || paged || !book) return;

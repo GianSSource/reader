@@ -8,6 +8,14 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.1.8 · Performance
+
+[Etiqueta v1.1.8](https://github.com/GianSSource/yachay-reader/tree/v1.1.8) · [Comparar con v1.1.7](https://github.com/GianSSource/yachay-reader/compare/v1.1.7...v1.1.8)
+
+- Nuevo panel de rendimiento con historial local de memoria privada, RAM residente, CPU estimada y estado de la caché. Resumen de sesiones de Windows mediante `Resumen-RAM.ps1`.
+- Lectura por rangos de PDF con validación de tamaño, origen y fecha. Extracción selectiva de recursos EPUB.
+- WebView2 y las cachés del lector responden a la RAM disponible. Al ocultar la ventana se pausan el diagnóstico, las nuevas cargas de portadas y el recuento de palabras.
+
 ## 1.1.7 · Stability
 
 [Etiqueta v1.1.7](https://github.com/GianSSource/yachay-reader/tree/v1.1.7) · [Comparar con v1.1.6](https://github.com/GianSSource/yachay-reader/compare/v1.1.6...v1.1.7)

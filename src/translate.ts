@@ -1,3 +1,4 @@
+import { backgrounded } from "./visibility";
 import { invoke } from "@tauri-apps/api/core";
 
 // Keep only one WASM heap. Serialize requests so switching models cannot
@@ -14,10 +15,10 @@ function release() {
 }
 function scheduleRelease() {
   clearTimeout(idle);
-  if (worker && !busy) idle = window.setTimeout(release, document.hidden ? 10000 : 90000);
+  if (worker && !busy) idle = window.setTimeout(release, backgrounded() ? 10000 : 90000);
 }
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) memory.clear();
+document.addEventListener("yachay-visibility", () => {
+  if (backgrounded()) memory.clear();
   scheduleRelease();
 });
 
@@ -84,7 +85,7 @@ export async function vectors(
     batch.forEach((text, j) => {
       const vector = data.slice(j * size, (j + 1) * size);
       found.set(text, vector);
-      if (retain && text.length <= 2048 && !document.hidden) memory.set(text, vector);
+      if (retain && text.length <= 2048 && !backgrounded()) memory.set(text, vector);
       if (memory.size > 2048) memory.delete(memory.keys().next().value!);
     });
     progress(unique.length - missing.length + i + batch.length, unique.length);

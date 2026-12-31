@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { backgrounded } from "./visibility";
+  import { constrained } from "./performance";
   import { tick, onMount, onDestroy, untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import {
@@ -63,7 +65,7 @@
   let failedTurn: [number, number] | undefined;
   let saveError = $state(""),
     saveVersion = 0;
-  const budget = 32 * 1024 * 1024;
+  const budget = () => (constrained ? 12 : 32) * 1024 * 1024;
   function release(i: number) {
     cache.delete(i);
     const pic = loaded.get(i);
@@ -77,8 +79,8 @@
     for (const [i, item] of loaded) {
       if (shown.includes(item)) continue;
       if (
-        document.hidden ||
-        cost > budget ||
+        backgrounded() ||
+        cost > budget() ||
         loaded.size > 4 ||
         Math.abs(i - pos) > 3
       ) {
@@ -248,10 +250,10 @@
     const visible = new Set<HTMLElement>();
     let running = false;
     async function paint() {
-      if (running || document.hidden || error) return;
+      if (running || backgrounded() || error) return;
       running = true;
       try {
-        while (alive && version === token && !document.hidden) {
+        while (alive && version === token && !backgrounded()) {
           const slot = [...visible]
             .filter((s) => !s.firstChild)
             .sort(
@@ -263,7 +265,7 @@
           const n = Number(slot.dataset.page);
           const pic = await load(n);
           if (!alive || token !== version) break;
-          if (!visible.has(slot) || document.hidden) {
+          if (!visible.has(slot) || backgrounded()) {
             release(n);
             continue;
           }
@@ -402,13 +404,13 @@
       if (
         n >= 0 &&
         n < list.length &&
-        !document.hidden &&
+        !backgrounded() &&
         !cache.has(n) &&
         [...loaded.values()].reduce((sum, p) => sum + p.cost, 0) + first.cost <=
-          budget
+          budget()
       )
         prefetch = window.setTimeout(() => {
-          if (alive && token === version && !document.hidden)
+          if (alive && token === version && !backgrounded())
             void load(n)
               .then(prune)
               .catch(() => {});
@@ -516,7 +518,7 @@
   }
   onMount(() => {
     function background() {
-      if (!document.hidden) {
+      if (!backgrounded()) {
         void resumePaint?.();
         return;
       }
@@ -533,12 +535,14 @@
       if (!vertical && !waiting)
         for (const [n, p] of loaded) if (!shown.includes(p)) release(n);
     }
-    document.addEventListener("visibilitychange", background);
+    window.addEventListener("yachay-budget", prune);
+    document.addEventListener("yachay-visibility", background);
     window.addEventListener("pagehide", flushSpot);
     wake();
     void start();
     return () => {
-      document.removeEventListener("visibilitychange", background);
+      window.removeEventListener("yachay-budget", prune);
+      document.removeEventListener("yachay-visibility", background);
       window.removeEventListener("pagehide", flushSpot);
     };
   });

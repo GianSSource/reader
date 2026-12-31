@@ -1,10 +1,11 @@
 [package]
 name="yachay"
-version="1.1.7"
+version="1.1.8"
 edition="2021"
 [build-dependencies]
 tauri-build="2"
 [dependencies]
+windows-sys={version="0.61.2",features=["Win32_System_Diagnostics_ToolHelp","Win32_System_ProcessStatus","Win32_System_Threading","Win32_System_SystemInformation","Win32_Foundation"]}
 quick-xml="0.42"
 libloading="0.8.9"
 webview2-com="0.39.1"

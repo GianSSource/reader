@@ -34,14 +34,14 @@ export type Info = {
 };
 export type Entry = { label: string; pos: number; anchor: string };
 export async function inspect(id: number, kind: string): Promise<Info> {
-  const data = new Uint8Array(await invoke<ArrayBuffer>("read_book", { id }));
+
   const extra: Partial<Info> = { indexed8: true };
   const canvas = document.createElement("canvas");
   let title = "",
     author = "",
     cover = "";
   if (kind === "pdf") {
-    const doc = await (await import("./pdfRuntime")).getDocument({ data }).promise;
+    const doc = await (await import("./pdfRuntime")).openPdf(id);
     try {
       const { info, metadata } = await doc.getMetadata();
       const xmp = (key: string) => String(metadata?.get("dc:" + key) || "");
@@ -73,7 +73,7 @@ export async function inspect(id: number, kind: string): Promise<Info> {
       await doc.destroy();
     }
   } else {
-    const doc = (await import("./epub")).epub(data);
+    const doc = (await import("./epub")).epub(new Uint8Array(await invoke<ArrayBuffer>("read_book", { id })));
     const {
       publisher,
       year,

@@ -15,6 +15,7 @@ mod smart;
 mod sync;
 mod fulltext;
 mod nas;
+mod performance;
 mod online;
 mod updates;
 mod organize;
@@ -439,7 +440,11 @@ fn verified_backup() {
 #[tauri::command]
 async fn window_action(window: tauri::WebviewWindow, op: String) -> Result<()> {
     match op.as_str() {
-        "minimize" => window.minimize(),
+        "minimize" => {
+            window.minimize().map_err(err)?;
+            notify_minimized(&window, true);
+            Ok(())
+        },
         "close" => window.close(),
         "drag" => window.start_dragging(),
         "maximize" => {
@@ -474,6 +479,15 @@ fn memory_target(window: &tauri::WebviewWindow, low: bool) {
     });
 }
 
+fn notify_minimized(window: &tauri::WebviewWindow, minimized: bool) {
+    memory_target(window, minimized || performance::reduced());
+    let _ = window.eval(if minimized {
+        "window.dispatchEvent(new Event('yachay-minimized'))"
+    } else {
+        "window.dispatchEvent(new Event('yachay-restored'))"
+    });
+}
+
 fn main() {
     tauri::Builder::default()
         .register_asynchronous_uri_scheme_protocol("folioaudio", |ctx, req, responder| {
@@ -498,10 +512,10 @@ fn main() {
             let target = window.clone();
             let minimized = std::cell::Cell::new(false);
             window.on_window_event(move |event| {
-                if matches!(event, tauri::WindowEvent::Resized(_)) {
+                if matches!(event, tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(_)) {
                     if let Ok(low) = target.is_minimized() {
-                        if minimized.replace(low) != low {
-                            memory_target(&target, low);
+                        if minimized.replace(low) != low || matches!(event, tauri::WindowEvent::Focused(true)) {
+                            notify_minimized(&target, low);
                         }
                     }
                 }
@@ -560,6 +574,8 @@ fn main() {
             create_shelf,
             delete_shelf,
             reading_time,
+            performance::performance_sample,
+            nas::book_range,
             read_book,
             update,
             forget

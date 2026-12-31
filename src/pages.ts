@@ -1,3 +1,5 @@
+import { backgrounded } from "./visibility";
+import {constrained} from "./performance";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { beginLoading } from "./loading.svelte";
 import { selectable } from "./reading";
@@ -312,7 +314,7 @@ export class PageBuffer {
           : node.querySelector("canvas")!;
       return sum + canvas.width * canvas.height;
     }, 0);
-    if (document.hidden || pixels * 12 > 64 * 1024 * 1024) {
+    if (backgrounded() || constrained || pixels * 12 > 64 * 1024 * 1024) {
       this.trimNeighbors();
       return visible;
     }
@@ -320,7 +322,7 @@ export class PageBuffer {
     if (next >= 0 && next < doc.numPages) {
       this.timer = window.setTimeout(async () => {
         for (let n = next; n < Math.min(next + spread, doc.numPages); n++) {
-          if (document.hidden || revision !== this.revision) return;
+          if (backgrounded() || revision !== this.revision) return;
           try {
             await get(n);
           } catch {

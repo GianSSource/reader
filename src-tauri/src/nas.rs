@@ -573,3 +573,84 @@ fn memory_pin() {
     fs::remove_dir(cache_dir(&file)).unwrap();
     fs::remove_dir(dir).unwrap();
 }
+// A range request is always resolved by library ID. No path comes from the WebView.
+fn range_source(file: &Path, id: i64, source: &Path) -> Result<(fs::File, String, u64)> {
+    let open = |path: &Path, prefix: &str| -> Result<_> {
+        let handle = fs::File::open(path).map_err(err)?;
+        let meta = handle.metadata().map_err(err)?;
+        if !meta.is_file() || !(1..=LIMIT).contains(&meta.len()) {
+            return Err("Libro vacío o superior a 256 MiB".into());
+        }
+        Ok((handle, format!("{prefix}{}", stamp(&meta)), meta.len()))
+    };
+    open(&local(file, id), "copy").or_else(|_| open(source, "source"))
+}
+
+fn chunk(mut input: fs::File, length: u64, begin: u64, end: u64) -> Result<Vec<u8>> {
+    use std::io::{Seek, SeekFrom};
+    if end <= begin || end > length || end - begin > 1024 * 1024 {
+        return Err("Intervalo de lectura inválido".into());
+    }
+    input.seek(SeekFrom::Start(begin)).map_err(err)?;
+    let mut bytes = vec![0; (end - begin) as usize];
+    input.read_exact(&mut bytes).map_err(err)?;
+    Ok(bytes)
+}
+#[tauri::command]
+pub async fn book_range(
+    db: State<'_, Db>,
+    home: State<'_, Home>,
+    id: i64,
+    version: Option<String>,
+    begin: u64,
+    end: u64,
+) -> Result<tauri::ipc::Response> {
+    let path: String = db
+        .lock()
+        .map_err(err)?
+        .query_row(
+            "SELECT path FROM books WHERE id=? AND kind='pdf'",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(err)?;
+    let file = home.file();
+    tauri::async_runtime::spawn_blocking(move || {
+        let (input, key, len) = range_source(&file, id, Path::new(&path))?;
+        let Some(version) = version else {
+            return Ok(tauri::ipc::Response::new(
+                json!({"version":key,"length":len}).to_string(),
+            ));
+        };
+        if key != version {
+            return Err("El PDF cambió. Vuelve a abrir el libro.".into());
+        }
+        chunk(input, len, begin, end).map(tauri::ipc::Response::new)
+    })
+    .await
+    .map_err(err)?
+}
+
+#[test]
+fn partial_reads_are_bounded() {
+    let dir = std::env::temp_dir().join(format!("range-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let path = dir.join("book.pdf");
+    fs::write(&path, b"123456789").unwrap();
+    let open = || fs::File::open(&path).unwrap();
+    assert_eq!(chunk(open(), 9, 3, 6).unwrap(), b"456");
+    for (begin, end) in [(3, 2), (9, 9), (0, 10), (u64::MAX, 0)] {
+        assert!(chunk(open(), 9, begin, end).is_err());
+    }
+    assert!(chunk(open(), LIMIT, 0, LIMIT).is_err());
+    let file = dir.join("db");
+    let (_, original, _) = range_source(&file, 1, &path).unwrap();
+    fs::create_dir(cache_dir(&file)).unwrap();
+    fs::copy(&path, local(&file, 1)).unwrap();
+    let (_, copy, _) = range_source(&file, 1, &path).unwrap();
+    assert_ne!(original, copy);
+    unpin(&file, 1).unwrap();
+    fs::remove_file(path).unwrap();
+    fs::remove_dir(cache_dir(&file)).unwrap();
+    fs::remove_dir(dir).unwrap();
+}

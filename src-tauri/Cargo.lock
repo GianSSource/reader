@@ -4513,10 +4513,10 @@ dependencies = [
 
 [[package]]
 name = "yachay"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
- "quick-xml 0.42.0",
  "libloading 0.8.9",
+ "quick-xml 0.42.0",
  "rfd",
  "rusqlite",
  "serde",
@@ -4526,6 +4526,7 @@ dependencies = [
  "tauri-build",
  "webview2-com",
  "windows",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

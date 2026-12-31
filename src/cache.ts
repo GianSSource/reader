@@ -1,3 +1,5 @@
+import { backgrounded } from "./visibility";
+import {constrained} from "./performance";
 import { invoke } from "@tauri-apps/api/core";
 import { writable } from "svelte/store";
 // Count UTF-16 storage conservatively. A pending request occupies one slot.
@@ -13,7 +15,7 @@ function drop(key: string) {
   }
 }
 function trim() {
-  while (covers.size > 64 || total > limit) drop(covers.keys().next().value!);
+  while (covers.size > (constrained ? 24 : 64) || total > (constrained ? limit/3 : limit)) drop(covers.keys().next().value!);
 }
 function remember(key: string, request: Promise<string>) {
   drop(key);
@@ -67,7 +69,7 @@ const observed = new WeakMap<Element, Job>();
 const queue = new Set<Job>();
 let active = 0;
 function drain() {
-  while (queue.size && active < 4) {
+  while (!backgrounded() && queue.size && active < (constrained?1:4)) {
     const job = queue.values().next().value!;
     queue.delete(job);
     active++;
@@ -84,6 +86,11 @@ function drain() {
       });
   }
 }
+window.addEventListener("yachay-budget",trim);
+document.addEventListener("yachay-visibility",()=>{
+  if(backgrounded()){for(const key of covers.keys())drop(key)}
+  else drain()
+});
 const observer = new IntersectionObserver(
   (entries) => {
     for (const entry of entries) {

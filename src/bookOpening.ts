@@ -1,3 +1,4 @@
+import { backgrounded } from "./visibility";
 import "./bookOpening.css";
 import { animateCover, readMotion } from "./bookMotion";
 
@@ -21,7 +22,7 @@ export type Origin = NonNullable<ReturnType<typeof bookOrigin>>;
 
 export function canAnimateBook(returning: boolean) {
   return readMotion(returning).effect !== "none" && !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-    !document.hidden && !!Element.prototype.animate;
+    !backgrounded() && !!Element.prototype.animate;
 }
 
 export function startBookOpening(origin: Origin, title: string, onEnd: () => void, returning = false) {
@@ -90,7 +91,7 @@ export function startBookOpening(origin: Origin, title: string, onEnd: () => voi
     window.addEventListener(type, cancel, { capture: true, passive: true, signal: events.signal });
   }
   motion.addEventListener("change", cancel, { signal: events.signal });
-  document.addEventListener("visibilitychange", cancel, { signal: events.signal });
+  document.addEventListener("yachay-visibility", cancel, { signal: events.signal });
 
   stage.dataset.book = String(origin.id);
   return animateCover(jacket, veil, start, center, width, returning, readMotion(returning), cancel);

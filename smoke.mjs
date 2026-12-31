@@ -98,6 +98,18 @@ try {
         total: i ? 0 : 2,
         fav: false,
       }));
+      // Place the PDF trailer far from its pages without serializing large fixtures.
+      const original=new TextDecoder().decode(new Uint8Array(b));
+      const pad=2*1024*1024;
+      const offset=original.indexOf("xref\n");
+      const stream="8 0 obj\n<< /Length "+pad+" >>\nstream\n"+" ".repeat(pad)+"\nendstream\nendobj\n";
+      const table=original.slice(offset)
+        .replace("0 8\n","0 9\n")
+        .replace("/Size 8","/Size 9")
+        .replace("trailer",String(offset).padStart(10,"0")+" 00000 n \ntrailer")
+        .replace(/startxref\n\d+/,"startxref\n"+(offset+stream.length));
+      const ranged=new TextEncoder().encode(original.slice(0,offset)+stream+table);
+      window.rangeBytes=0;
       const notes = new Map();
       const demo = {};
       if (sessionStorage.graphDemo) {
@@ -383,6 +395,16 @@ try {
           }
           if(cmd==="library"&&!sessionStorage.recovered){sessionStorage.recovered="yes";throw Error("Fallo transitorio de prueba")}
           if (cmd === "library") return structuredClone(books);
+          if(cmd==="performance_sample"){
+            const usage={working:32*1024**2,private:24*1024**2,cpuMs:100,processes:1};
+            return {app:usage,web:usage,available:1024**3,total:8*1024**3,reduced:!!window.lowMemory};
+          }
+          if(cmd==="book_range"){
+            if(!args.version)return {length:ranged.length,version:"demo"};
+            if(args.end-args.begin>262144)throw Error("Bloque demasiado grande");
+            window.rangeBytes+=args.end-args.begin;
+            return ranged.slice(args.begin,args.end).buffer;
+          }
           if(cmd==="read_book"&&window.failNext){window.failNext=false;throw Error("NAS de prueba desconectado")}
           if (cmd === "read_book")
             return new Uint8Array(args.id ? b : a).buffer;
@@ -773,6 +795,17 @@ try {
   await page.getByText(/2 min 8 s/).waitFor();
   await btn("Configuración");
   await bentoTest("lectura");
+  await btn("Aplicación");
+  const diagnostics = page.locator(".diagnostics");
+  await diagnostics.waitFor();
+  await diagnostics.getByText(/Caché\s*normal/).waitFor();
+  await page.evaluate(()=>window.lowMemory=true);
+  await btn("Actualizar medición");
+  await diagnostics.getByText(/Caché\s*reducida/).waitFor();
+  await page.evaluate(()=>window.lowMemory=false);
+  await btn("Actualizar medición");
+  await diagnostics.getByText(/Caché\s*normal/).waitFor();
+  console.log("OK diagnóstico y cambio de presupuesto");
   await btn("Biblioteca y NAS");
   await page.getByText("Carpetas supervisadas", { exact: true }).waitFor();
   await bentoTest("preferencias");
@@ -1196,9 +1229,13 @@ try {
   assert.equal(await page.getByLabel("Formato", {exact:true}).inputValue(), "epub");
   await btn("Limpiar");
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(()=>window.rangeBytes=0);
   await cover.last().click();
   await opening.waitFor();
   await page.locator("article canvas").waitFor();
+  const transfer=await page.evaluate(()=>window.rangeBytes);
+  assert(transfer>0&&transfer<2*1024**2,"Transferencia inicial inesperada de PDF: "+transfer);
+  console.log("OK apertura parcial de PDF",transfer);
   await opening.waitFor({ state: "detached" });
   console.log("OK apertura EPUB y PDF, error de NAS y movimiento reducido");
   assert.ok(

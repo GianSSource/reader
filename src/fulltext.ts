@@ -86,12 +86,9 @@ export async function indexBook(
   const lang = language();
   const { vectors } = await import("./translate");
   signal.throwIfAborted();
-  const data = new Uint8Array(
-    await invoke<ArrayBuffer>("read_book", { id: row.id }),
-  );
-  signal.throwIfAborted();
-  const pdf = kind === "pdf" ? await (await import("./pdfRuntime")).getDocument({ data }).promise : null;
-  const source = pdf ? null : (await import("./epub")).epub(data);
+  const pdf = kind === "pdf" ? await (await import("./pdfRuntime")).openPdf(row.id) : null;
+  const source = pdf ? null : (await import("./epub")).epub(new Uint8Array(await invoke<ArrayBuffer>("read_book", { id: row.id })));
+  if(signal.aborted){await pdf?.destroy();signal.throwIfAborted()}
   const parts: (Passage & { vector: number[] })[] = [];
   const total = pdf ? pdf.numPages : source!.chapters.length;
   let batch: ReturnType<typeof fragments> = [];

@@ -1,3 +1,4 @@
+import { constrained } from "./performance";
 import { unzipSync } from "fflate";
 import clean from "dompurify";
 function resolve(base: string, ref: string) {
@@ -7,20 +8,41 @@ function resolve(base: string, ref: string) {
 }
 export function epub(bytes: Uint8Array) {
   let size = 0;
-  const files = unzipSync(bytes, {
+  const names = new Set<string>();
+  unzipSync(bytes, {
     filter: (f) => {
       if (
         (size += f.originalSize) > 200 * 1024 * 1024 ||
         f.originalSize > 32 * 1024 * 1024
       )
         throw Error("EPUB demasiado grande al descomprimir");
-      return true;
+      names.add(f.name);
+      return false;
     },
   });
+  // Keep the compressed book and only a small working set of expanded resources.
+  const cache = new Map<string, Uint8Array>();
+  let used = 0;
+  function resource(path: string) {
+    if (!names.has(path)) return;
+    const hit = cache.get(path);
+    if (hit) return hit;
+    const data = unzipSync(bytes, { filter: (f) => f.name === path })[path];
+    if (!data) return;
+    used += data.length;
+    cache.set(path, data);
+    while (used > (constrained ? 2 : 8) * 1024 * 1024 || cache.size > 16) {
+      const key = cache.keys().next().value!;
+      used -= cache.get(key)!.length;
+      cache.delete(key);
+    }
+    return data;
+  }
   function xml(path: string) {
-    if (!files[path]) throw Error("Falta un recurso del EPUB: " + path);
+    const data = resource(path);
+    if (!data) throw Error("Falta un recurso del EPUB: " + path);
     const doc = new DOMParser().parseFromString(
-      new TextDecoder().decode(files[path]),
+      new TextDecoder().decode(data),
       "application/xml",
     );
     if (doc.querySelector("parsererror"))
@@ -54,7 +76,7 @@ export function epub(bytes: Uint8Array) {
   const coverPath = items.get(
     opf.querySelector('item[properties~="cover-image"]')?.id || coverId,
   );
-  const cover = coverPath ? files[coverPath] : undefined;
+
   function contents() {
     const entries: { label: string; pos: number; anchor: string }[] = [];
     try {
@@ -90,13 +112,20 @@ export function epub(bytes: Uint8Array) {
     } catch {}
     return entries.length
       ? entries
-      : chapters.map((key, pos) => {
-          let label = "";
-          try {
-            label = xml(key).querySelector("h1,h2")?.textContent?.trim() || "";
-          } catch {}
-          return { label: label || "Capítulo " + (pos + 1), pos, anchor: "" };
-        });
+      : chapters.map((key, pos) => ({
+          get label() {
+            try {
+              return (
+                xml(key).querySelector("h1,h2")?.textContent?.trim() ||
+                "Capítulo " + (pos + 1)
+              );
+            } catch {
+              return "Capítulo " + (pos + 1);
+            }
+          },
+          pos,
+          anchor: "",
+        }));
   }
   return {
     title: fields("title"),
@@ -122,7 +151,9 @@ export function epub(bytes: Uint8Array) {
         ?.getAttribute("content") ||
       opf.querySelector('meta[property="group-position"]')?.textContent ||
       "",
-    cover,
+    get cover() {
+      return coverPath ? resource(coverPath) : undefined;
+    },
     contents,
     chapters,
     words(index: number) {
@@ -130,7 +161,8 @@ export function epub(bytes: Uint8Array) {
       if (!body) return 0;
       const nodes = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
       let count = 0;
-      while (nodes.nextNode()) count += nodes.currentNode.textContent?.match(/\S+/gu)?.length ?? 0;
+      while (nodes.nextNode())
+        count += nodes.currentNode.textContent?.match(/\S+/gu)?.length ?? 0;
       return count;
     },
     render(index: number, el: HTMLElement, images = true) {
@@ -156,7 +188,7 @@ export function epub(bytes: Uint8Array) {
       if (images)
         for (const img of fragment.querySelectorAll("img")) {
           const file = resolve(key, img.dataset.file || ""),
-            data = files[file];
+            data = resource(file);
           const type = file.match(/\.(png|jpe?g|gif|webp)$/i)?.[1];
           if (data && type)
             img.src = URL.createObjectURL(
