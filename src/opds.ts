@@ -40,6 +40,8 @@ const formats = new Map([
   ["application/vnd.comicbook-rar", "CBR"],
 ]);
 export function opdsPage(xml: string, address: string) {
+  if (xml.trimStart().startsWith("{"))
+    return jsonPage(JSON.parse(xml.trimStart()), address);
   if (/<!DOCTYPE/i.test(xml)) throw Error("El catálogo no admite DTD.");
   const root = new DOMParser().parseFromString(
     xml,
@@ -98,5 +100,164 @@ export function opdsPage(xml: string, address: string) {
         host: new URL(href).hostname,
       });
   }
-  return { links, title, description: "", author: "", cover: undefined, files };
+  const search =
+    children(root, "link")
+      .find((el) => el.getAttribute("rel") === "search")
+      ?.getAttribute("href") || undefined;
+  return {
+    links,
+    title,
+    description: "",
+    author: "",
+    cover: undefined,
+    files,
+    search,
+  };
+}
+
+type Obj = Record<string, unknown>;
+const object = (x: unknown): x is Obj =>
+  !!x && typeof x === "object" && !Array.isArray(x);
+const items = (x: unknown) =>
+  Array.isArray(x) ? x.slice(0, 500).filter(object) : [];
+function label(value: unknown): string {
+  if (typeof value === "string") return value.trim().slice(0, 220);
+  if (Array.isArray(value))
+    return value.slice(0, 6).map(label).filter(Boolean).join(", ");
+  if (object(value))
+    return label(value.name ?? value.es ?? value.en ?? Object.values(value)[0]);
+  return "";
+}
+function jsonPage(data: unknown, address: string) {
+  if (
+    !object(data) ||
+    (!Array.isArray(data.publications) &&
+      !Array.isArray(data.navigation) &&
+      !Array.isArray(data.groups) &&
+      !object(data.metadata))
+  )
+    throw Error("El documento no es un catálogo OPDS 2.0.");
+  const title =
+    label(object(data.metadata) ? data.metadata.title : "") ||
+    new URL(address).hostname;
+  const links: Link[] = [];
+  const files = new Map<string, Link[]>();
+  const seen = new Set<string>();
+  const add = (l: Link) => {
+    if (!seen.has(l.href) && links.length < 500) {
+      seen.add(l.href);
+      links.push(l);
+    }
+  };
+  const href = (l: Obj) =>
+    typeof l.href === "string" && !l.templated
+      ? safe(l.href, address)
+      : undefined;
+  const rels = (l: Obj) => (Array.isArray(l.rel) ? l.rel : [l.rel]);
+  for (const group of [data, ...items(data.groups)]) {
+    for (const nav of items(group.navigation)) {
+      const url = href(nav);
+      if (url)
+        add({
+          title: label(nav.title) || new URL(url).hostname,
+          href: url,
+          type: "Ficha",
+          host: new URL(url).hostname,
+        });
+    }
+    const publications = Array.isArray(group.publications)
+      ? items(group.publications)
+      : [group];
+    for (const pub of publications) {
+      if (!object(pub.metadata)) continue;
+      const meta = pub.metadata;
+      const name = label(meta.title);
+      if (!name) continue;
+      const downloads: Link[] = [];
+      let detail: string | undefined;
+      for (const l of items(pub.links)) {
+        const url = href(l);
+        if (!url) continue;
+        const mime = label(l.type).split(";")[0].trim().toLowerCase();
+        const format = formats.get(mime);
+        if (
+          format &&
+          rels(l).some(
+            (r) =>
+              typeof r === "string" &&
+              /^https?:\/\/opds-spec\.org\/acquisition(\/open-access)?$/.test(
+                r,
+              ),
+          )
+        ) {
+          if (!downloads.some((d) => d.href === url))
+            downloads.push({
+              title: name,
+              type: format,
+              href: url,
+              host: new URL(url).hostname,
+            });
+        } else if (
+          mime === "application/opds-publication+json" &&
+          rels(l).includes("alternate")
+        )
+          detail = url;
+      }
+      const url = downloads[0]?.href || detail;
+      if (!url || seen.has(url)) continue;
+      if (downloads.length) files.set(url, downloads);
+      add({
+        title: name,
+        author: label(meta.author),
+        language: label(meta.language),
+        edition: [
+          label(meta.publisher),
+          label(meta.published).slice(0, 4),
+          label(meta.identifier),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        href: url,
+        host: new URL(url).hostname,
+        type: "Ficha",
+      });
+    }
+  }
+  for (const l of items(data.links)) {
+    const url = href(l);
+    if (url && rels(l).includes("next"))
+      add({
+        title: "Siguiente página",
+        type: "Página",
+        href: url,
+        host: new URL(url).hostname,
+      });
+  }
+  const search = items(data.links).find(
+    (l) =>
+      rels(l).includes("search") &&
+      typeof l.href === "string" &&
+      l.href.includes("{"),
+  );
+  return {
+    links,
+    title,
+    description: "",
+    author: "",
+    cover: undefined,
+    files,
+    search: typeof search?.href === "string" ? search.href : undefined,
+  };
+}
+
+// Search only on the chosen origin. Never expand unrelated URI variables.
+export function searchEndpoint(template: string, base: string, term: string) {
+  const encoded = encodeURIComponent(term);
+  const raw = template.replace(
+    /\{([?&]?)(searchTerms|query|q)(?:,[\w]+)*\}/g,
+    (_, sep, key) => (sep ? sep + key + "=" + encoded : encoded),
+  );
+  if (raw === template || /[{}]/.test(raw)) return;
+  const url = safe(raw, base);
+  if (url && new URL(url).origin === new URL(base).origin) return url;
 }

@@ -7,6 +7,7 @@ export async function requestWeb(
   label: string,
   update: (n: number) => void,
   catalog = false,
+  slot = 0,
 ) {
   const progress = new Channel<number>();
   progress.onmessage = update;
@@ -15,6 +16,7 @@ export async function requestWeb(
       url,
       label,
       progress,
+      slot,
     });
   } finally {
     progress.onmessage = () => {};

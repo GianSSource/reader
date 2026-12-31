@@ -1,4 +1,4 @@
-# Guía de Yachay 1.1.4
+# Guía de Yachay 1.1.5
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
 
@@ -56,9 +56,19 @@ En **Gutenberg**, busca en el catálogo de Project Gutenberg por título o autor
 
 ### Fuentes OPDS
 
-Desde **Descubre → OPDS**, elige Ebooks libres et gratuits o Gutenberg en español. También puedes pegar la dirección HTTPS de un catálogo público OPDS 1.x (Atom) y pulsar **Abrir catálogo**. Se admiten fuentes sin autenticación en dominios públicos con IPv4. Los catálogos privados del NAS y OPDS 2.0 en JSON quedan fuera de esta versión.
+Desde **Descubre → OPDS**, elige Ebooks libres et gratuits o Gutenberg en español. También puedes pegar la dirección HTTPS de un catálogo público OPDS 1.x (Atom) u OPDS 2.0 (JSON) y pulsar **Abrir catálogo**. Se admiten fuentes sin autenticación en dominios públicos con IPv4. Los catálogos privados del NAS quedan fuera de esta versión.
 
 Pulsa **Guardar fuente** en el catálogo abierto para conservar hasta 20 direcciones sin parámetros por perfil. **Quitar fuente** retira el acceso guardado y conserva los libros. Explora las categorías y abre un título para elegir entre los formatos disponibles. Las consultas se envían al catálogo que seleccionas.
+
+### Búsqueda conjunta y deseos
+
+Abre **Descubre → Conjunta**. Al iniciar se seleccionan Lectulandia y Gutenberg. Pulsa los nombres para elegir hasta cuatro fuentes, incluidos tus catálogos OPDS guardados. La estrella fija una fuente al principio sin seleccionarla para la búsqueda. Pulsa **Buscar** para consultar las fuentes elegidas. Cada consulta puede cancelarse por separado.
+
+Cuando un catálogo anuncia una plantilla de búsqueda compatible en su propio dominio, Yachay envía el término a ese buscador. En los demás catálogos OPDS filtra localmente la primera página recibida. El indicador **solo esta página** señala ese límite. Puedes explorar el resto del catálogo desde **OPDS**.
+
+Los resultados con título, autor e idioma coincidentes se agrupan. Selecciona una edición para ver los formatos antes de descargar. En una ficha, pulsa **Añadir a deseos**. **Mis deseos** conserva los datos bibliográficos en el perfil. **Buscar título** prepara una nueva consulta para que elijas las fuentes antes de enviarla.
+
+Antes de buscar, **Para ti** muestra hasta cuatro libros sin empezar de tu biblioteca, relacionados por autor o categoría con favoritos y valoraciones de cuatro o cinco estrellas. No se envían datos de lectura a los proveedores.
 
 ### Cola e historial
 
@@ -208,9 +218,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.1.4`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.1.5`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.4`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.5`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 

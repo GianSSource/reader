@@ -1,5 +1,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
+. "$PSScriptRoot\Version.ps1"
+$release = Get-YachayVersion
 $env:Path="$HOME\.cargo\bin;$env:Path"
 $env:CARGO_TARGET_DIR="$env:LOCALAPPDATA\LectorBuild"
 $env:Path="$env:CARGO_TARGET_DIR\mingw64\bin;$env:Path"
@@ -18,5 +20,6 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 if ($LASTEXITCODE) {exit $LASTEXITCODE}
 cargo build --locked --manifest-path src-tauri/Cargo.toml
 if ($LASTEXITCODE) {exit $LASTEXITCODE}
+Assert-YachayExecutable "$env:CARGO_TARGET_DIR\debug\yachay.exe" $release
 Copy-Item "$env:CARGO_TARGET_DIR\debug\WebView2Loader.dll" -Destination .\WebView2Loader.dll
-Copy-Item "$env:CARGO_TARGET_DIR\debug\yachay.exe" -Destination .\Yachay-1.1.4.exe
+Copy-Item "$env:CARGO_TARGET_DIR\debug\yachay.exe" -Destination ".\Yachay-$release.exe"

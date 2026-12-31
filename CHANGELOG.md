@@ -8,6 +8,15 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.1.5 · Discovery
+
+[Etiqueta v1.1.5](https://github.com/GianSSource/yachay-reader/tree/v1.1.5) · [Comparar con v1.1.4](https://github.com/GianSSource/yachay-reader/compare/v1.1.4...v1.1.5)
+
+- Búsqueda simultánea en un máximo de cuatro fuentes, con cancelación independiente y resultados agrupados.
+- Navegación, publicaciones, grupos y enlaces de descarga compatibles en OPDS 2.0 JSON. Se mantiene la lectura de catálogos Atom.
+- Fuentes favoritas y lista de deseos por perfil. Sugerencias locales basadas en autores y categorías.
+- Comprobación de la versión de Tauri, Cargo y el binario de Windows al compilar o empaquetar.
+
 ## 1.1.4 · Reanudación y fuentes OPDS
 
 [Etiqueta v1.1.4](https://github.com/GianSSource/yachay-reader/tree/v1.1.4) · [Comparar con v1.1.3](https://github.com/GianSSource/yachay-reader/compare/v1.1.3...v1.1.4)

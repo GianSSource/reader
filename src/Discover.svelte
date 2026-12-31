@@ -5,10 +5,16 @@
     try {
       storeSources(list);
       feeds = list;
+      s.hub.selected = s.hub.selected.filter(
+        (x) => !x.startsWith("https:") || list.includes(x),
+      );
+      for (const f of [...s.hub.favorites])
+        if (f.startsWith("https:") && !list.includes(f)) s.hub.star(f);
     } catch {
       s.error = "No se pudieron guardar las fuentes en el perfil.";
     }
   }
+  import SearchHub from "./SearchHub.svelte";
   import DownloadPanel from "./DownloadPanel.svelte";
   import { downloads as q } from "./downloads.svelte";
   import { gutenbergSearch } from "./gutenberg";
@@ -142,6 +148,8 @@
   async function reset(source: Source = "Lectulandia") {
     s.reset();
     s.source = source;
+    s.hub.active = false;
+    s.fromHub = false;
     s.manager = false;
     top();
     await tick();
@@ -169,28 +177,50 @@
     <div class="sources">
       <button
         disabled={s.pending}
-        aria-pressed={s.source === "Lectulandia" && !s.manager}
+        aria-pressed={(s.hub.active || s.fromHub) && !s.manager}
+        onclick={() => {
+          s.reset();
+          s.hub.active = true;
+          s.fromHub = false;
+          s.manager = false;
+          top();
+        }}
+      >
+        <Search size={16} />Conjunta
+      </button>
+      <button
+        disabled={s.pending}
+        aria-pressed={s.source === "Lectulandia" &&
+          !s.manager &&
+          !s.hub.active &&
+          !s.fromHub}
         onclick={() => reset()}
       >
         <Compass size={16} />Lectulandia
       </button>
       <button
         disabled={s.pending}
-        aria-pressed={s.source === "Gutenberg" && !s.manager}
+        aria-pressed={s.source === "Gutenberg" &&
+          !s.manager &&
+          !s.hub.active &&
+          !s.fromHub}
         onclick={() => reset("Gutenberg")}
       >
         <BookOpen size={16} />Gutenberg
       </button>
       <button
         disabled={s.pending}
-        aria-pressed={s.source === "OPDS" && !s.manager}
+        aria-pressed={s.source === "OPDS" &&
+          !s.manager &&
+          !s.hub.active &&
+          !s.fromHub}
         onclick={() => reset("OPDS")}
       >
         <Orbit size={16} />OPDS
       </button>
       <button
         disabled={s.pending}
-        aria-pressed={s.direct && !s.manager}
+        aria-pressed={s.direct && !s.manager && !s.hub.active && !s.fromHub}
         onclick={() => reset("HTTPS")}
       >
         <Link2 size={16} />Enlace HTTPS
@@ -210,56 +240,81 @@
   </div>
   {#if s.manager}
     <DownloadPanel {books} {read} />
-  {:else}
-    <div
-      class={{
-        hero: true,
-        compact: !!page || s.pending || !!s.result || s.direct,
+  {:else if s.hub.active}
+    <SearchHub
+      hub={s.hub}
+      {books}
+      {info}
+      {read}
+      {feeds}
+      open={(m) => {
+        s.openMatch(m);
+        top();
       }}
-    >
-      <div class="inner">
-        {#if !page && !s.pending && !s.result && !s.direct}
-          <div class="eyebrow">Catálogo en línea</div>
-          <h2>
-            {s.source === "OPDS" ? "Tus catálogos" : "Tu próxima lectura"}
-          </h2>
-          <div class="art" aria-hidden="true">
-            {#each [Sun, Leaf, MoonStar] as Icon}<div>
-                <Icon strokeWidth={1.1} />
-              </div>{/each}
-          </div>
-        {/if}
-        <form
-          onsubmit={(e) => {
-            e.preventDefault();
-            search(s.query);
-          }}
-        >
-          <input
-            bind:this={field}
-            disabled={s.pending}
-            aria-label={s.source === "OPDS"
-              ? "Catálogo OPDS"
-              : s.direct
-                ? "Enlace HTTPS"
-                : "Buscar en " + s.source}
-            bind:value={s.query}
-            maxlength={s.source === "OPDS" || s.direct ? 8192 : 180}
-            autocomplete="off"
-            placeholder={s.source === "OPDS"
-              ? "URL HTTPS de un catálogo OPDS…"
-              : s.direct
-                ? "https://…"
-                : "Título o autor…"}
-          />
-          <button class="solid" disabled={s.pending || !s.query.trim()}>
-            {#if s.source === "OPDS"}<Orbit size={17} />Abrir catálogo{:else if s.direct}<Download
-                size={17}
-              />Abrir enlace{:else}<Search size={17} />Buscar{/if}
-          </button>
-        </form>
+    />
+  {:else}
+    {#if s.fromHub}<button
+        class="external"
+        disabled={s.pending}
+        onclick={() => {
+          s.reset();
+          s.hub.active = true;
+          s.fromHub = false;
+          top();
+        }}
+      >
+        <ArrowLeft size={16} />Volver a resultados
+      </button>{/if}
+    {#if !s.fromHub}<div
+        class={{
+          hero: true,
+          compact: !!page || s.pending || !!s.result || s.direct,
+        }}
+      >
+        <div class="inner">
+          {#if !page && !s.pending && !s.result && !s.direct}
+            <div class="eyebrow">Catálogo en línea</div>
+            <h2>
+              {s.source === "OPDS" ? "Tus catálogos" : "Tu próxima lectura"}
+            </h2>
+            <div class="art" aria-hidden="true">
+              {#each [Sun, Leaf, MoonStar] as Icon}<div>
+                  <Icon strokeWidth={1.1} />
+                </div>{/each}
+            </div>
+          {/if}
+          {#if !s.fromHub}<form
+              onsubmit={(e) => {
+                e.preventDefault();
+                search(s.query);
+              }}
+            >
+              <input
+                bind:this={field}
+                disabled={s.pending}
+                aria-label={s.source === "OPDS"
+                  ? "Catálogo OPDS"
+                  : s.direct
+                    ? "Enlace HTTPS"
+                    : "Buscar en " + s.source}
+                bind:value={s.query}
+                maxlength={s.source === "OPDS" || s.direct ? 8192 : 180}
+                autocomplete="off"
+                placeholder={s.source === "OPDS"
+                  ? "URL HTTPS de un catálogo OPDS…"
+                  : s.direct
+                    ? "https://…"
+                    : "Título o autor…"}
+              />
+              <button class="solid" disabled={s.pending || !s.query.trim()}>
+                {#if s.source === "OPDS"}<Orbit size={17} />Abrir catálogo{:else if s.direct}<Download
+                    size={17}
+                  />Abrir enlace{:else}<Search size={17} />Buscar{/if}
+              </button>
+            </form>{/if}
+        </div>
       </div>
-    </div>
+    {/if}
     {#if q.count}
       <div class="queueStrip">
         <button
@@ -324,25 +379,28 @@
         </div>
       {/if}
       {#if page}
-        <div class="catalogRow">
-          <button
-            onclick={() => {
-              s.back();
-              top();
-            }}
-          >
-            <ArrowLeft size={16} />{s.history.length ? "Volver" : "Explorar"}
-          </button>
-          {#if s.source === "OPDS" && page.address === safe(s.query) && !new URL(page.address).search && !feeds.includes(page.address) && feeds.length < 20}
-            <button onclick={() => page && saveFeeds([...feeds, page.address])}>
-              Guardar fuente
+        {#if !s.fromHub || s.history.length}<div class="catalogRow">
+            <button
+              onclick={() => {
+                s.back();
+                top();
+              }}
+            >
+              <ArrowLeft size={16} />{s.history.length ? "Volver" : "Explorar"}
             </button>
-          {/if}
-          {#if hits.length}<h2>{page.label}</h2>{/if}
-          <button class="muted" onclick={() => reset(s.source)}>
-            Nueva búsqueda
-          </button>
-        </div>
+            {#if s.source === "OPDS" && page.address === safe(s.query) && !new URL(page.address).search && !feeds.includes(page.address) && feeds.length < 20}
+              <button
+                onclick={() => page && saveFeeds([...feeds, page.address])}
+              >
+                Guardar fuente
+              </button>
+            {/if}
+            {#if hits.length}<h2>{page.label}</h2>{/if}
+            <button class="muted" onclick={() => reset(s.source)}>
+              Nueva búsqueda
+            </button>
+          </div>
+        {/if}
         {#if hits.length}
           <div class="catalogGrid">
             {#each hits as link (link.href)}
@@ -356,7 +414,9 @@
                 {@render cover(link.cover)}
                 <span>
                   <strong>{link.title}</strong><small>
-                    {link.author || link.host}
+                    {[link.author || link.host, link.language, link.edition]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </small>
                   {#if titles.has(key(link.title))}<em>
                       Título en tu biblioteca
@@ -379,6 +439,17 @@
               <small>{new URL(page.address).hostname}</small>
               <h2>{page.title}</h2>
               {#if page.author}<strong>{page.author}</strong>{/if}
+              {#if page.language || page.edition}<small>
+                  {[page.language, page.edition].filter(Boolean).join(" · ")}
+                </small>{/if}
+              <button
+                class="local"
+                aria-pressed={s.hub.has(page)}
+                onclick={() => page && s.hub.wish(page)}
+              >
+                {s.hub.has(page) ? "Quitar de deseos" : "Añadir a deseos"}
+              </button>
+              {#if s.hub.error}<small role="alert">{s.hub.error}</small>{/if}
               {#if page.description}<p>{page.description}</p>{/if}
 
               {#if local && !s.result}<button
@@ -428,8 +499,8 @@
           </div>
         {/each}
         <p>
-          Abre una fuente pública OPDS 1.x (Atom). Puedes guardar hasta 20
-          direcciones sin parámetros en tu perfil.
+          Abre una fuente pública OPDS 1.x (Atom) o 2.0 (JSON). Puedes guardar
+          hasta 20 direcciones sin parámetros en tu perfil.
         </p>
       {:else if s.source === "Gutenberg"}
         <div class="catalogRow">
@@ -524,7 +595,7 @@
   .deskButton {
     border: 1px solid var(--hair);
   }
-  @container (max-width:815px) {
+  @container (max-width:950px) {
     .sources {
       order: 3;
       width: 100%;

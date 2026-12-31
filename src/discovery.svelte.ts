@@ -1,3 +1,4 @@
+import { Hub, type Match } from "./hub.svelte";
 import { opdsPage } from "./opds";
 import type { Link } from "./webLinks";
 import { invoke } from "@tauri-apps/api/core";
@@ -9,10 +10,35 @@ type Page = ReturnType<typeof webLinks> & {
   address: string;
   label: string;
   files?: Map<string, Link[]>;
+  language?: string;
+  edition?: string;
 };
 export const catalog = "https://ww3.lectulandia.com/";
 export type Source = "Lectulandia" | "Gutenberg" | "HTTPS" | "OPDS";
 export class Discovery {
+  hub = new Hub();
+  fromHub = $state(false);
+  openMatch({ source, address, hit, files }: Match) {
+    this.reset();
+    this.hub.active = false;
+    this.fromHub = true;
+    this.source =
+      source === "Lectulandia" || source === "Gutenberg" ? source : "OPDS";
+    if (files) {
+      this.target = address;
+      this.page = {
+        address,
+        title: hit.title,
+        label: hit.title,
+        author: hit.author || "",
+        language: hit.language,
+        edition: hit.edition,
+        description: "",
+        cover: undefined,
+        links: files,
+      };
+    } else void this.load(hit.href, hit.title);
+  }
   source = $state<Source>("Lectulandia");
   direct = $derived(this.source === "HTTPS");
   manager = $state(false);
@@ -56,6 +82,8 @@ export class Discovery {
       files: undefined,
       links: files,
       title: hit.title,
+      language: hit.language,
+      edition: hit.edition,
       author: hit.author || "",
       label: hit.title,
     };

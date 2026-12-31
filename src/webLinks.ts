@@ -1,4 +1,6 @@
 export type Link = {
+  edition?: string;
+  language?: string;
   author?: string;
   cover?: string;
   href: string;

@@ -16,7 +16,8 @@ use tauri::Url;
 
 const LIMIT: u64 = 256 * 1024 * 1024;
 static STATUS: AtomicU8 = AtomicU8::new(0);
-static CATALOG: AtomicU8 = AtomicU8::new(0);
+// Slot zero is reserved for ordinary browsing. The other four run independent searches.
+static CATALOGS: [AtomicU8; 5] = [const { AtomicU8::new(0) }; 5];
 struct Job(&'static AtomicU8);
 impl Drop for Job {
     fn drop(&mut self) {
@@ -105,9 +106,10 @@ fn transfer(
     mut url: Url,
     path: &Path,
     progress: &tauri::ipc::Channel<u64>,
-    catalog: bool,
+    slot: Option<usize>,
 ) -> Result<Url> {
-    let status = if catalog { &CATALOG } else { &STATUS };
+    let catalog = slot.is_some();
+    let status = slot.map_or(&STATUS, |i| &CATALOGS[i]);
     let limit = if catalog { 4 * 1024 * 1024 } else { LIMIT };
     let mut session: Option<(Temp, Url)> = None;
     for _ in 0..8 {
@@ -164,7 +166,7 @@ fn transfer(
                 "--connect-timeout",
                 "12",
                 "--max-time",
-                "180",
+                if catalog { "25" } else { "180" },
                 "--max-filesize",
                 &limit.to_string(),
                 "--user-agent",
@@ -336,7 +338,7 @@ fn fetch(
     let dir = db_path.with_extension("descargas");
     fs::create_dir_all(&dir).map_err(err)?;
     let path = resume::partial(&dir, &url);
-    let final_url = match transfer(url, &path, progress, false)
+    let final_url = match transfer(url, &path, progress, None)
         .and_then(|u| cancelled(status).map(|_| u))
     {
         Ok(u) => u,
@@ -419,16 +421,22 @@ pub async fn web_import(
     .map_err(err)?
 }
 #[tauri::command]
-pub async fn web_catalog(url: String, progress: tauri::ipc::Channel<u64>) -> Result<Value> {
+pub async fn web_catalog(
+    url: String,
+    slot: Option<usize>,
+    progress: tauri::ipc::Channel<u64>,
+) -> Result<Value> {
     let url = address(&url)?;
-    CATALOG
+    let slot = slot.unwrap_or(0);
+    let status = CATALOGS.get(slot).ok_or("Consulta incorrecta.")?;
+    status
         .compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire)
         .map_err(|_| "Hay otra consulta en curso.")?;
-    let guard = Job(&CATALOG);
+    let guard = Job(status);
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = guard;
         let path = std::env::temp_dir().join(format!(
-            "yachay-catalog-{}-{}.part",
+            "yachay-catalog-{slot}-{}-{}.part",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -437,11 +445,15 @@ pub async fn web_catalog(url: String, progress: tauri::ipc::Channel<u64>) -> Res
         ));
         fs::File::create_new(&path).map_err(err)?;
         let tmp = Temp(path);
-        let final_url = transfer(url, &tmp.0, &progress, true)?;
-        cancelled(&CATALOG)?;
+        let final_url = transfer(url, &tmp.0, &progress, Some(slot))?;
+        cancelled(status)?;
         let text =
             fs::read_to_string(&tmp.0).map_err(|_| "El catálogo no devolvió una página válida.")?;
-        if !text.trim_start().starts_with('<') {
+        if !text
+            .trim_start_matches('\u{feff}')
+            .trim_start()
+            .starts_with(['<', '{'])
+        {
             return Err("Respuesta de catálogo no válida.".into());
         }
         Ok(json!({"url":final_url.as_str(),"html":text}))
@@ -457,9 +469,12 @@ pub fn web_discard(home: State<Home>, url: String) -> Result<()> {
     Ok(())
 }
 #[tauri::command]
-pub fn web_cancel(catalog: Option<bool>, pause: Option<bool>) {
+pub fn web_cancel(catalog: Option<bool>, pause: Option<bool>, slot: Option<usize>) {
     let status = if catalog.unwrap_or(false) {
-        &CATALOG
+        let Some(status) = CATALOGS.get(slot.unwrap_or(0)) else {
+            return;
+        };
+        status
     } else {
         &STATUS
     };

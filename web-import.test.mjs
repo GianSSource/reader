@@ -13,7 +13,18 @@ try {
     sessionStorage.folioStart = "library";
     window.calls = [];
     let cancel;
-    const library = [];
+    const library = sessionStorage.recommendations
+      ? [1, 2].map((id) => ({
+          id,
+          title: id === 1 ? "Don Quijote" : "La Galatea",
+          kind: "epub",
+          fav: id === 1,
+          pos: 0,
+          total: 0,
+          notes: 0,
+          seconds: 0,
+        }))
+      : [];
     window.__TAURI_INTERNALS__ = {
       transformCallback: () => 1,
       unregisterCallback: () => {},
@@ -23,6 +34,15 @@ try {
         if (cmd === "shelves") return [];
         if (cmd === "details")
           return {
+            ...(sessionStorage.recommendations
+              ? {
+                  2: JSON.stringify({
+                    title: "La Galatea",
+                    author: "Cervantes",
+                    indexed8: true,
+                  }),
+                }
+              : {}),
             1: JSON.stringify({
               title: "Don Quijote",
               author: "Cervantes",
@@ -36,6 +56,42 @@ try {
         if (cmd !== "web_import" && cmd !== "web_catalog") return null;
         const { url } = args;
         window.calls.push(url);
+        if (
+          url === "https://example.org/opds" ||
+          url.startsWith("https://example.org/find?")
+        ) {
+          const publications = ["es", "es", "en"].map((language, i) => ({
+            metadata: {
+              title: "Mar",
+              author: { name: "Sol" },
+              language,
+              publisher: "Editorial " + i,
+            },
+            links: [
+              {
+                type: "application/epub+zip",
+                rel: "http://opds-spec.org/acquisition",
+                href: "/mar" + i + ".epub",
+              },
+              {
+                type: "application/pdf",
+                rel: "http://opds-spec.org/acquisition",
+                href: "javascript:alert(1)",
+              },
+            ],
+          }));
+          return {
+            url,
+            html: JSON.stringify({
+              metadata: { title: "Catálogo JSON" },
+              publications,
+              links: [{ rel: "search", templated: true, href: "/find{?q}" }],
+            }),
+          };
+        }
+        if (url.includes("query=Mar")) throw Error("No disponible");
+        if (url.includes("query=Frenar"))
+          return new Promise((resolve, reject) => (cancel = reject));
         if (url === "https://example.org/catalog")
           return {
             url,
@@ -263,6 +319,57 @@ try {
   await discover.getByText(/Cola vacía/).waitFor();
   assert.equal(await page.locator(".transferNotice").count(), 0);
   console.log("OK OPDS, recuperación de cola, pausa individual y avisos");
+  await click("OPDS");
+  await discover.getByRole("textbox").fill("https://example.org/opds");
+  await click("Abrir catálogo");
+  await click("Guardar fuente");
+  await discover.locator(".hit").first().click();
+  assert.equal(await discover.locator(".files button").count(), 1);
+  await click("Añadir a deseos");
+  await click("Conjunta");
+  await click("Favorita example.org/opds");
+  await click("example.org/opds");
+  await discover.getByRole("textbox").fill("Mar");
+  await click("Buscar");
+  await discover.getByText(/Gutenberg.*No disponible/).waitFor();
+  await discover.locator(".edition").filter({ hasText: "Editorial 0" }).click();
+  await click("Volver a resultados");
+  assert.equal(
+    await discover.locator("article").filter({ hasText: "Mar" }).count(),
+    2,
+  );
+  assert(
+    await page.evaluate(() =>
+      window.calls.includes("https://example.org/find?q=Mar"),
+    ),
+  );
+  await discover.getByRole("textbox").fill("Frenar");
+  await click("Buscar");
+  await click("Cancelar Gutenberg");
+  await discover.getByText(/Gutenberg.*Cancelada/).waitFor();
+  assert(await discover.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+  await page.reload();
+  await click("Descubre");
+  await click("Conjunta");
+  assert.equal(
+    await discover
+      .getByRole("button", { name: "Favorita example.org/opds" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await click("Mis deseos · 1");
+  await click("Quitar de deseos Mar");
+  assert.equal(await page.evaluate(() => window.calls.length), 0);
+  console.log(
+    "OK JSON OPDS, ediciones, favoritos, deseos, cancelación y fallos aislados",
+  );
+  await page.evaluate(() => (sessionStorage.recommendations = "1"));
+  await page.reload();
+  await click("Descubre");
+  await click("Conjunta");
+  await discover.getByText(/La Galatea/).waitFor();
+  assert.equal(await page.evaluate(() => window.calls.length), 0);
+  console.log("OK recomendaciones de biblioteca sin consultas externas");
   assert.deepEqual(errors, []);
   console.log(
     "OK Descubre, exploración, búsqueda, navegación, fichas, duplicados, enlaces y cancelación",

@@ -4513,7 +4513,7 @@ dependencies = [
 
 [[package]]
 name = "yachay"
-version = "1.1.4"
+version = "1.1.5"
 dependencies = [
  "libloading 0.8.9",
  "rfd",
