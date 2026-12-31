@@ -512,6 +512,7 @@ fn main() {
             manga::manga_read,
             manga::manga_folder,
             download::web_import,
+            download::web_catalog,
             download::web_cancel,
             download::web_browser,
             fulltext::index_scan,

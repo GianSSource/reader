@@ -14,10 +14,11 @@ use tauri::Url;
 
 const LIMIT: u64 = 256 * 1024 * 1024;
 static STATUS: AtomicU8 = AtomicU8::new(0);
-struct Job;
+static CATALOG: AtomicU8 = AtomicU8::new(0);
+struct Job(&'static AtomicU8);
 impl Drop for Job {
     fn drop(&mut self) {
-        STATUS.store(0, Ordering::Release)
+        self.0.store(0, Ordering::Release)
     }
 }
 struct Temp(PathBuf);
@@ -54,8 +55,8 @@ fn public(ip: Ipv4Addr) -> bool {
         && !(a == 192 && b == 0 && c == 0)
         && !(a == 192 && b == 88 && c == 99)
 }
-fn cancelled() -> Result<()> {
-    if STATUS.load(Ordering::Acquire) == 2 {
+fn cancelled(status: &AtomicU8) -> Result<()> {
+    if status.load(Ordering::Acquire) == 2 {
         return Err("Descarga cancelada.".into());
     }
     Ok(())
@@ -95,11 +96,21 @@ fn host_file(page: &Url, html: &str) -> Option<Url> {
     (url.origin() == page.origin() && url.path().starts_with(&format!("/filed/{code}/")))
         .then_some(url)
 }
-fn transfer(mut url: Url, path: &Path, progress: &tauri::ipc::Channel<u64>) -> Result<Url> {
+fn transfer(
+    mut url: Url,
+    path: &Path,
+    progress: &tauri::ipc::Channel<u64>,
+    catalog: bool,
+) -> Result<Url> {
+    let status = if catalog { &CATALOG } else { &STATUS };
+    let limit = if catalog { 4 * 1024 * 1024 } else { LIMIT };
     let mut session: Option<(Temp, Url)> = None;
     for _ in 0..8 {
-        cancelled()?;
+        cancelled(status)?;
         let host = url.domain().ok_or("Dominio incorrecto")?;
+        if catalog && !matches!(host, "www.gutenberg.org" | "ww3.lectulandia.com") {
+            return Err("Destino de catálogo no admitido.".into());
+        }
         let ip = (host, 443)
             .to_socket_addrs()
             .map_err(|_| "No se pudo resolver el dominio.")?
@@ -138,7 +149,7 @@ fn transfer(mut url: Url, path: &Path, progress: &tauri::ipc::Channel<u64>) -> R
                 "--max-time",
                 "180",
                 "--max-filesize",
-                &LIMIT.to_string(),
+                &limit.to_string(),
                 "--user-agent",
                 concat!("Yachay/", env!("CARGO_PKG_VERSION"), " (Windows)"),
                 "--write-out",
@@ -157,10 +168,10 @@ fn transfer(mut url: Url, path: &Path, progress: &tauri::ipc::Channel<u64>) -> R
         let mut last = 0;
         loop {
             let size = fs::metadata(path).map_or(0, |m| m.len());
-            if cancelled().is_err() || size > LIMIT || started.elapsed().as_secs() > 185 {
+            if cancelled(status).is_err() || size > limit || started.elapsed().as_secs() > 185 {
                 let _ = child.kill();
                 let _ = child.wait();
-                cancelled()?;
+                cancelled(status)?;
                 return Err("Se superó el límite de tamaño o tiempo.".into());
             }
             if size != last {
@@ -289,6 +300,7 @@ fn fetch(
     db_path: &Path,
     progress: &tauri::ipc::Channel<u64>,
 ) -> Result<Value> {
+    let status = &STATUS;
     let url = address(input)?;
     let dir = db_path.with_extension("descargas");
     fs::create_dir_all(&dir).map_err(err)?;
@@ -302,8 +314,8 @@ fn fetch(
     ));
     fs::File::create_new(&tmp).map_err(err)?;
     let tmp = Temp(tmp);
-    let final_url = transfer(url, &tmp.0, progress)?;
-    cancelled()?;
+    let final_url = transfer(url, &tmp.0, progress, false)?;
+    cancelled(&STATUS)?;
     let Some(kind) = format(&tmp.0)? else {
         let html = fs::read(&tmp.0).map_err(err)?;
         return Ok(json!({"url":final_url.as_str(),"html":String::from_utf8_lossy(&html)}));
@@ -321,7 +333,7 @@ fn fetch(
         .map_err(err)?;
     let len = tmp.0.metadata().map_err(err)?.len();
     for row in rows {
-        cancelled()?;
+        cancelled(status)?;
         let (id, path) = row.map_err(err)?;
         let p = PathBuf::from(path);
         if p.metadata().is_ok_and(|m| m.len() == len)
@@ -330,7 +342,7 @@ fn fetch(
             return Ok(json!({"id":id,"duplicate":true,"path":p,"kind":kind}));
         }
     }
-    cancelled()?;
+    cancelled(status)?;
     let dest = dir.join(format!("{} - {}.{}", name, &digest[..12], kind));
     if dest.exists() {
         if exchange::digest(&dest)? != digest {
@@ -367,15 +379,52 @@ pub async fn web_import(
         .map_err(|_| "Hay otra descarga en curso.")?;
     let file = home.file();
     tauri::async_runtime::spawn_blocking(move || {
-        let _job = Job;
+        let _job = Job(&STATUS);
         fetch(&url, &label, &file, &progress)
     })
     .await
     .map_err(err)?
 }
 #[tauri::command]
-pub fn web_cancel() {
-    let _ = STATUS.compare_exchange(1, 2, Ordering::AcqRel, Ordering::Acquire);
+pub async fn web_catalog(url: String, progress: tauri::ipc::Channel<u64>) -> Result<Value> {
+    let url = address(&url)?;
+    CATALOG
+        .compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire)
+        .map_err(|_| "Hay otra consulta en curso.")?;
+    let guard = Job(&CATALOG);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = guard;
+        let path = std::env::temp_dir().join(format!(
+            "yachay-catalog-{}-{}.part",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(err)?
+                .as_nanos()
+        ));
+        fs::File::create_new(&path).map_err(err)?;
+        let tmp = Temp(path);
+        let final_url = transfer(url, &tmp.0, &progress, true)?;
+        cancelled(&CATALOG)?;
+        let text =
+            fs::read_to_string(&tmp.0).map_err(|_| "El catálogo no devolvió una página válida.")?;
+        if !text.trim_start().starts_with('<') {
+            return Err("Respuesta de catálogo no válida.".into());
+        }
+        Ok(json!({"url":final_url.as_str(),"html":text}))
+    })
+    .await
+    .map_err(err)?
+}
+
+#[tauri::command]
+pub fn web_cancel(catalog: Option<bool>) {
+    let status = if catalog.unwrap_or(false) {
+        &CATALOG
+    } else {
+        &STATUS
+    };
+    let _ = status.compare_exchange(1, 2, Ordering::AcqRel, Ordering::Acquire);
 }
 #[tauri::command]
 pub fn web_browser(url: String) -> Result<()> {

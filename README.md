@@ -1,16 +1,18 @@
-# Yachay 1.1.2
+# Yachay 1.1.3
 
 Yachay es un lector de escritorio para Windows x64. Reúne libros, manga, audiolibros y notas en una biblioteca local. Puedes guardar los originales en tu equipo o en un NAS y sincronizar el progreso entre equipos.
 
-[Guía de uso](GUIA.md) · [Historial de versiones](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Código de v1.1.2](https://github.com/GianSSource/yachay-reader/tree/v1.1.2)
+[Guía de uso](GUIA.md) · [Historial de versiones](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Código de v1.1.3](https://github.com/GianSSource/yachay-reader/tree/v1.1.3)
 
 ![Descubre con el buscador, ocho géneros y cinco autores](docs/descubre.png)
 
-## Qué cambia en 1.1.2
+## Qué cambia en 1.1.3
 
-Abre **Descubre** en la barra lateral para buscar por título o autor, ver novedades o elegir un género. Consulta la ficha y selecciona un formato para descargarlo. Pulsa **Leer ahora** para abrir el ejemplar añadido o el que ya tenías si se detecta un duplicado.
+Abre **Descubre** y elige **Lectulandia**, **Gutenberg** o **Enlace HTTPS**. Busca una obra y elige el formato en su ficha. Puedes seguir leyendo o consultar otra ficha mientras se descarga.
 
-También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en **Biblioteca → + → Desde la web**. [Comparar con 1.1.1](https://github.com/GianSSource/yachay-reader/compare/v1.1.1...v1.1.2).
+En **Descargas** puedes pausar la cola, dar prioridad a un libro, cancelar una descarga o abrir un ejemplar desde el historial. El historial conserva los últimos 100 resultados. La cola y los enlaces de reintento solo duran hasta cerrar la aplicación.
+
+También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en **Biblioteca → + → Desde la web**. [Comparar con 1.1.2](https://github.com/GianSSource/yachay-reader/compare/v1.1.2...v1.1.3).
 
 ## Funciones destacadas
 
@@ -18,7 +20,7 @@ También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en *
 - **Biblioteca → + → Desde la web** permite buscar en Lectulandia o pegar un enlace HTTPS. Puedes cancelar la transferencia. Yachay comprueba el formato y detecta duplicados antes de importar.
 - **Colecciones** permite eliminar una colección manual con la papelera o con el botón derecho. La confirmación muestra el nombre y el número de libros. Se conservan los archivos, las fichas y las anotaciones.
 
-Desde Folio 1.0.0, Yachay incorpora el nuevo nombre e icono, seis paletas claras y oscuras, animaciones configurables y mejoras de memoria. [Ver los cambios desde v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.1.2).
+Desde Folio 1.0.0, Yachay incorpora el nuevo nombre e icono, seis paletas claras y oscuras, animaciones configurables y mejoras de memoria. [Ver los cambios desde v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.1.3).
 
 ![Yachay Manga con un tomo en curso y cuatro series de ejemplo](docs/manga.png)
 
@@ -46,7 +48,7 @@ Los libros y tomos admiten hasta 256 MiB por archivo. La compatibilidad con arch
 
 - Las fichas y el progreso se guardan en SQLite. La traducción y la búsqueda semántica se procesan en el equipo una vez instalados los modelos.
 - La sincronización por NAS es opcional. El modo ampliado sincroniza también notas, colecciones, valoraciones y preferencias. Los archivos de sincronización y los índices contienen datos sin cifrar. Usa una carpeta privada y conserva copias independientes de la base de datos y los originales.
-- Las consultas manuales de metadatos utilizan Open Library. Al consultar Lectulandia se envía la búsqueda o la ruta seleccionada al sitio. Las portadas se solicitan a su servidor de imágenes y la descarga puede usar una sesión temporal de AntUpload. Descarga solo obras que tengas permiso para obtener.
+- Las consultas manuales de metadatos utilizan Open Library. Gutenberg recibe las búsquedas y solicitudes de fichas, portadas y libros de su catálogo. Al consultar Lectulandia se envía la búsqueda o la ruta seleccionada al sitio. Las portadas se solicitan a su servidor de imágenes y la descarga puede usar una sesión temporal de AntUpload. Descarga solo obras que tengas permiso para obtener.
 - **Configuración → Buscar actualizaciones** consulta las etiquetas estables de GitHub. La comprobación automática es opcional y los resultados se almacenan durante 24 horas. La aplicación no instala ejecutables automáticamente.
 
 ## Compilar en Windows
@@ -60,7 +62,7 @@ node diccionario.mjs
 .\Compilar.ps1
 ```
 
-El script comprueba la interfaz, ejecuta pruebas y genera `Yachay-1.1.2.exe` y `WebView2Loader.dll`. Los modelos y el diccionario se preparan por separado porque están excluidos de Git. El empaquetado opcional con `.\Empaquetar.ps1` escribe en `entregas\v1.1.2`.
+El script comprueba la interfaz, ejecuta pruebas y genera `Yachay-1.1.3.exe` y `WebView2Loader.dll`. Los modelos y el diccionario se preparan por separado porque están excluidos de Git. El empaquetado opcional con `.\Empaquetar.ps1` escribe en `entregas\v1.1.3`.
 
 Para actualizar una copia Git, cierra la aplicación y ejecuta `.\Actualizar.ps1 -SoloConsultar`. En una rama `main` limpia del repositorio oficial, usa `.\Actualizar.ps1` y vuelve a compilar. El script solo avanza a una versión posterior.
 

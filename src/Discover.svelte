@@ -1,4 +1,8 @@
 <script lang="ts">
+  import DownloadPanel from "./DownloadPanel.svelte";
+  import { downloads as q } from "./downloads.svelte";
+  import { gutenbergSearch } from "./gutenberg";
+  import type { Source } from "./discovery.svelte";
   import { tick } from "svelte";
   import {
     ArrowLeft,
@@ -27,13 +31,11 @@
     session: s,
     books,
     info,
-    complete,
     read,
   }: {
     session: Discovery;
     books: Item[];
     info: Details;
-    complete: () => Promise<void>;
     read: (book: Item) => void;
   } = $props();
   const genres = [
@@ -53,7 +55,7 @@
     "Mary Shelley",
     "Rubén Darío",
   ];
-  let field: HTMLInputElement;
+  let field = $state<HTMLInputElement>();
   let root: HTMLDivElement;
   const page = $derived(s.page);
   const hits = $derived(page?.links.filter((l) => l.type === "Ficha") || []);
@@ -78,10 +80,10 @@
   function top() {
     root.closest(".shelf")?.scrollTo(0, 0);
   }
-  function visit(url: string, label: string, fresh = false) {
+  function visit(url: string, label: string, fresh = false, format = "") {
     if (s.pending) return;
     top();
-    void s.load(url, label, complete, fresh);
+    void s.load(url, label, fresh, format);
   }
   function search(value: string) {
     const term = value.trim();
@@ -107,14 +109,19 @@
         s.error = "Introduce una dirección HTTPS válida sin credenciales.";
       }
     } else {
+      if (s.source === "Gutenberg") {
+        visit(gutenbergSearch(term), term, true);
+        return;
+      }
       const url = new URL(catalog);
       url.searchParams.set("s", term);
       visit(url.href, term, true);
     }
   }
-  async function reset(direct = false) {
+  async function reset(source: Source = "Lectulandia") {
     s.reset();
-    s.direct = direct;
+    s.source = source;
+    s.manager = false;
     top();
     await tick();
     field?.focus();
@@ -141,225 +148,319 @@
     <div class="sources">
       <button
         disabled={s.pending}
-        aria-pressed={!s.direct}
+        aria-pressed={s.source === "Lectulandia" && !s.manager}
         onclick={() => reset()}
       >
         <Compass size={16} />Lectulandia
       </button>
       <button
         disabled={s.pending}
-        aria-pressed={s.direct}
-        onclick={() => reset(true)}
+        aria-pressed={s.source === "Gutenberg" && !s.manager}
+        onclick={() => reset("Gutenberg")}
+      >
+        <BookOpen size={16} />Gutenberg
+      </button>
+      <button
+        disabled={s.pending}
+        aria-pressed={s.direct && !s.manager}
+        onclick={() => reset("HTTPS")}
       >
         <Link2 size={16} />Enlace HTTPS
       </button>
     </div>
+    <button
+      class="deskButton"
+      aria-label="Descargas"
+      aria-pressed={s.manager}
+      onclick={() => {
+        s.manager = !s.manager;
+        top();
+      }}
+    >
+      <Download size={16} />Descargas {q.count || ""}
+    </button>
   </div>
-  <div
-    class={{
-      hero: true,
-      compact: !!page || s.pending || !!s.result || s.direct,
-    }}
-  >
-    <div class="inner">
-      {#if !page && !s.pending && !s.result && !s.direct}
-        <div class="eyebrow">Catálogo en línea</div>
-        <h2>Tu próxima lectura</h2>
-        <div class="art" aria-hidden="true">
-          {#each [Sun, Leaf, MoonStar] as Icon}<div>
-              <Icon strokeWidth={1.1} />
-            </div>{/each}
-        </div>
-      {/if}
-      <form
-        onsubmit={(e) => {
-          e.preventDefault();
-          search(s.query);
-        }}
-      >
-        <input
-          bind:this={field}
-          disabled={s.pending}
-          aria-label={s.direct ? "Enlace HTTPS" : "Buscar en Lectulandia"}
-          bind:value={s.query}
-          maxlength={s.direct ? 8192 : 180}
-          autocomplete="off"
-          placeholder={s.direct ? "https://…" : "Título o autor…"}
-        />
-        <button class="solid" disabled={s.pending || !s.query.trim()}>
-          {#if s.direct}<Download size={17} />Abrir enlace{:else}<Search
-              size={17}
-            />Buscar{/if}
-        </button>
-      </form>
-    </div>
-  </div>
-  {#if s.pending}
-    <div class="feedback" role="status">
-      <Loader />
-      <div>
-        <strong>{s.label}</strong><small>
-          {s.bytes
-            ? (s.bytes / 1048576).toFixed(2) + " MiB recibidos"
-            : "Conectando…"}
-        </small>
-      </div>
-      <button disabled={s.cancelled} onclick={() => s.cancel()}>
-        Cancelar
-      </button>
-    </div>
+  {#if s.manager}
+    <DownloadPanel {books} {read} />
   {:else}
-    {#if s.error}<div class="feedback" role="alert">
-        <div>{s.error}</div>
-        {#if s.target}<button onclick={() => visit(s.target, s.label)}>
-            Reintentar
-          </button>{/if}
-      </div>{/if}
-    {#if s.result}
-      <div class="feedback" role="status">
-        <CheckCircle2 />
-        <div>
-          <strong>
-            {s.result.duplicate
-              ? "Ya estaba en tu biblioteca"
-              : "Añadido a tu biblioteca"}
-          </strong><small>
-            {saved ? titleOf(saved, info) : s.label} · {s.result.kind.toUpperCase()}
-          </small>
-        </div>
-        {#if saved}<button class="solid" onclick={() => saved && read(saved)}>
-            <BookOpen size={16} />Leer ahora
-          </button>{/if}
+    <div
+      class={{
+        hero: true,
+        compact: !!page || s.pending || !!s.result || s.direct,
+      }}
+    >
+      <div class="inner">
+        {#if !page && !s.pending && !s.result && !s.direct}
+          <div class="eyebrow">Catálogo en línea</div>
+          <h2>Tu próxima lectura</h2>
+          <div class="art" aria-hidden="true">
+            {#each [Sun, Leaf, MoonStar] as Icon}<div>
+                <Icon strokeWidth={1.1} />
+              </div>{/each}
+          </div>
+        {/if}
+        <form
+          onsubmit={(e) => {
+            e.preventDefault();
+            search(s.query);
+          }}
+        >
+          <input
+            bind:this={field}
+            disabled={s.pending}
+            aria-label={s.direct ? "Enlace HTTPS" : "Buscar en " + s.source}
+            bind:value={s.query}
+            maxlength={s.direct ? 8192 : 180}
+            autocomplete="off"
+            placeholder={s.direct ? "https://…" : "Título o autor…"}
+          />
+          <button class="solid" disabled={s.pending || !s.query.trim()}>
+            {#if s.direct}<Download size={17} />Abrir enlace{:else}<Search
+                size={17}
+              />Buscar{/if}
+          </button>
+        </form>
       </div>
-    {/if}
-    {#if page}
-      <div class="catalogRow">
+    </div>
+    {#if q.count}
+      <div class="queueStrip">
         <button
           onclick={() => {
-            s.back();
+            s.manager = true;
             top();
           }}
         >
-          <ArrowLeft size={16} />{s.history.length ? "Volver" : "Explorar"}
+          <Download size={16} />{q.current
+            ? q.current.label +
+              " · " +
+              (q.current.bytes / 1048576).toFixed(2) +
+              " MiB"
+            : "Cola"} · {q.count} pendientes
         </button>
-        {#if hits.length}<h2>{page.label}</h2>{/if}
-        <button class="muted" onclick={() => reset(s.direct)}>
-          Nueva búsqueda
+        {#if q.current}<button
+            disabled={q.current.stopping}
+            onclick={() => q.current && q.cancel(q.current.id)}
+          >
+            Cancelar
+          </button>{/if}
+      </div>
+    {/if}
+    {#if s.pending}
+      <div class="feedback" role="status">
+        <Loader />
+        <div>
+          <strong>{s.label}</strong><small>
+            {s.bytes
+              ? (s.bytes / 1048576).toFixed(2) + " MiB recibidos"
+              : "Conectando…"}
+          </small>
+        </div>
+        <button disabled={s.cancelled} onclick={() => s.cancel()}>
+          Cancelar
         </button>
       </div>
-      {#if hits.length}
-        <div class="catalogGrid">
-          {#each hits as link (link.href)}
-            <button class="hit" onclick={() => visit(link.href, link.title)}>
-              {@render cover(link.cover)}
-              <span>
-                <strong>{link.title}</strong><small>
-                  {link.author || link.host}
-                </small>
-                {#if titles.has(key(link.title))}<em>
-                    Título en tu biblioteca
-                  </em>{/if}
-              </span>
-            </button>
-          {/each}
-        </div>
-        {#if pages.length}<div class="pages">
-            {#each pages as p}<button
-                onclick={() => visit(p.href, page?.label || p.title)}
-              >
-                {p.title}
-              </button>{/each}
-          </div>{/if}
-      {:else if files.length || page.description || page.cover}
-        <div class="detail">
-          {@render cover(page.cover)}
+    {:else}
+      {#if s.error}<div class="feedback" role="alert">
+          <div>{s.error}</div>
+          {#if s.target}<button onclick={() => visit(s.target, s.label, false, s.lastFormat)}>
+              Reintentar
+            </button>{/if}
+        </div>{/if}
+      {#if s.result}
+        <div class="feedback" role="status">
+          <CheckCircle2 />
           <div>
-            <small>{new URL(page.address).hostname}</small>
-            <h2>{page.title}</h2>
-            {#if page.author}<strong>{page.author}</strong>{/if}
-            {#if page.description}<p>{page.description}</p>{/if}
-
-            {#if local && !s.result}<button
-                class="local"
-                onclick={() => local && read(local)}
-              >
-                <BookOpen size={16} />Abrir título coincidente · {local.kind.toUpperCase()}
-              </button>{/if}
-            <div class="files">
-              {#each files as file}
-                <button
-                  class="solid"
-                  title={file.href}
-                  onclick={() => visit(file.href, file.title)}
+            <strong>
+              {s.result.duplicate
+                ? "Ya estaba en tu biblioteca"
+                : "Añadido a tu biblioteca"}
+            </strong><small>
+              {saved ? titleOf(saved, info) : s.label} · {s.result.kind.toUpperCase()}
+            </small>
+          </div>
+          {#if saved}<button class="solid" onclick={() => saved && read(saved)}>
+              <BookOpen size={16} />Leer ahora
+            </button>{/if}
+        </div>
+      {/if}
+      {#if page}
+        <div class="catalogRow">
+          <button
+            onclick={() => {
+              s.back();
+              top();
+            }}
+          >
+            <ArrowLeft size={16} />{s.history.length ? "Volver" : "Explorar"}
+          </button>
+          {#if hits.length}<h2>{page.label}</h2>{/if}
+          <button class="muted" onclick={() => reset(s.source)}>
+            Nueva búsqueda
+          </button>
+        </div>
+        {#if hits.length}
+          <div class="catalogGrid">
+            {#each hits as link (link.href)}
+              <button class="hit" onclick={() => visit(link.href, link.title)}>
+                {@render cover(link.cover)}
+                <span>
+                  <strong>{link.title}</strong><small>
+                    {link.author || link.host}
+                  </small>
+                  {#if titles.has(key(link.title))}<em>
+                      Título en tu biblioteca
+                    </em>{/if}
+                </span>
+              </button>
+            {/each}
+          </div>
+          {#if pages.length}<div class="pages">
+              {#each pages as p}<button
+                  onclick={() => visit(p.href, page?.label || p.title)}
                 >
-                  <Download size={16} />{file.type === "Descarga"
-                    ? file.title
-                    : file.type}{#if s.direct || file.host !== new URL(page.address).hostname}
-                    · {file.host}{/if}
-                </button>
-              {:else}<p>Sin formatos disponibles en esta ficha.</p>{/each}
+                  {p.title}
+                </button>{/each}
+            </div>{/if}
+        {:else if files.length || page.description || page.cover}
+          <div class="detail">
+            {@render cover(page.cover)}
+            <div>
+              <small>{new URL(page.address).hostname}</small>
+              <h2>{page.title}</h2>
+              {#if page.author}<strong>{page.author}</strong>{/if}
+              {#if page.description}<p>{page.description}</p>{/if}
+
+              {#if local && !s.result}<button
+                  class="local"
+                  onclick={() => local && read(local)}
+                >
+                  <BookOpen size={16} />Abrir título coincidente · {local.kind.toUpperCase()}
+                </button>{/if}
+              <div class="files">
+                {#each files as file}
+                  <button
+                    class="solid"
+                    title={file.href}
+                    onclick={() =>
+                      visit(file.href, file.title, false, file.type)}
+                  >
+                    <Download size={16} />{file.type === "Descarga"
+                      ? file.title
+                      : file.type}{#if s.direct || file.host !== new URL(page.address).hostname}
+                      · {file.host}{/if}
+                  </button>
+                {:else}<p>Sin formatos disponibles en esta ficha.</p>{/each}
+              </div>
             </div>
           </div>
+        {:else}
+          <p>
+            {s.direct
+              ? "No se encontraron enlaces compatibles."
+              : "No encontramos libros. Prueba con otro título o autor."}
+          </p>
+        {/if}
+      {:else if s.source === "Gutenberg"}
+        <div class="catalogRow">
+          <h2>Project Gutenberg</h2>
+          <button onclick={() => search("l.es")}>
+            En español <ArrowUpRight size={16} />
+          </button>
         </div>
-      {:else}
-        <p>
-          {s.direct
-            ? "No se encontraron enlaces compatibles."
-            : "No encontramos libros. Prueba con otro título o autor."}
-        </p>
-      {/if}
-    {:else if !s.direct}
-      <div class="catalogRow">
-        <h2>Explora por género</h2>
-        <button
-          onclick={() => {
-            s.query = "";
-            visit(catalog, "Novedades", true);
-          }}
-        >
-          Novedades <ArrowUpRight size={16} />
-        </button>
-      </div>
-      <div class="genres">
-        {#each genres as [label, slug, Icon]}
+        <div class="authors">
+          {#each ["Cervantes", "Jane Austen", "Charles Dickens", "Frankenstein", "Edgar Allan Poe", "Dante Alighieri"] as term}<button
+              onclick={() => search(term)}
+            >
+              {term}
+            </button>{/each}
+        </div>
+      {:else if !s.direct}
+        <div class="catalogRow">
+          <h2>Explora por género</h2>
           <button
             onclick={() => {
               s.query = "";
-              visit(catalog + "genero/" + slug + "/", label, true);
+              visit(catalog, "Novedades", true);
             }}
           >
-            <Icon size={22} strokeWidth={1.5} />{label}
+            Novedades <ArrowUpRight size={16} />
           </button>
-        {/each}
-      </div>
-      <h2>Autores para empezar</h2>
-      <div class="authors">
-        {#each authors as author}<button onclick={() => search(author)}>
-            {author}
-          </button>{/each}
-      </div>
-    {:else if !s.result}
-      <p>
-        Pega el enlace público de una ficha o un archivo EPUB, PDF, CBZ, CBR,
-        CB7 o CBT. Si es un archivo, se descargará al abrirlo.
-      </p>
+        </div>
+        <div class="genres">
+          {#each genres as [label, slug, Icon]}
+            <button
+              onclick={() => {
+                s.query = "";
+                visit(catalog + "genero/" + slug + "/", label, true);
+              }}
+            >
+              <Icon size={22} strokeWidth={1.5} />{label}
+            </button>
+          {/each}
+        </div>
+        <h2>Autores para empezar</h2>
+        <div class="authors">
+          {#each authors as author}<button onclick={() => search(author)}>
+              {author}
+            </button>{/each}
+        </div>
+      {:else if !s.result}
+        <p>
+          Pega el enlace público de una ficha o un archivo EPUB, PDF, CBZ, CBR,
+          CB7 o CBT. Si es un archivo, se descargará al abrirlo.
+        </p>
+      {/if}
+      {#if s.target && !s.result}<button
+          class="external"
+          onclick={() => s.browser()}
+        >
+          <ExternalLink size={15} />Abrir en el navegador
+        </button>{/if}
     {/if}
-    {#if s.target && !s.result}<button
-        class="external"
-        onclick={() => s.browser()}
-      >
-        <ExternalLink size={15} />Abrir en el navegador
-      </button>{/if}
+    <small class="foot">
+      {s.direct
+        ? "Se consultará el sitio del enlace."
+        : "Las consultas se envían a " + s.source + "."} Descarga solo obras autorizadas.
+      Máximo 256 MiB por archivo.
+    </small>
   {/if}
-  <small class="foot">
-    {s.direct
-      ? "Se consultará el sitio del enlace."
-      : "Las búsquedas y categorías se consultan en Lectulandia."} Descarga solo obras
-    autorizadas. Máximo 256 MiB por archivo.
-  </small>
 </div>
 
 <style>
+  .mast,
+  .sources,
+  .queueStrip {
+    flex-wrap: wrap;
+  }
+  .mast h1 {
+    margin-right: auto;
+  }
+  .queueStrip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--tint);
+    border-radius: 16px;
+  }
+  .queueStrip button:first-child {
+    flex: 1;
+    justify-content: flex-start;
+    overflow-wrap: anywhere;
+  }
+  .deskButton {
+    border: 1px solid var(--hair);
+  }
+  @container (max-width:815px) {
+    .sources {
+      order: 3;
+      width: 100%;
+      justify-content: space-around;
+    }
+    .sources button {
+      padding: 9px 7px;
+    }
+  }
+
   .discover {
     max-width: 1400px;
     margin: auto;

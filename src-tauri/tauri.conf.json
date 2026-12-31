@@ -1,6 +1,6 @@
 {
   "productName": "Yachay",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "identifier": "app.gian.folio",
   "build": {
     "frontendDist": "../dist"
@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "csp": "script-src 'self' 'wasm-unsafe-eval'; default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; media-src 'self' http://folioaudio.localhost https://folioaudio.localhost; img-src 'self' blob: data: https://assets.lectulandia.com; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost blob: data:; font-src 'self' data: blob:"
+      "csp": "script-src 'self' 'wasm-unsafe-eval'; default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; media-src 'self' http://folioaudio.localhost https://folioaudio.localhost; img-src 'self' blob: data: https://assets.lectulandia.com https://www.gutenberg.org/cache/epub/; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost blob: data:; font-src 'self' data: blob:"
     }
   },
   "bundle": {

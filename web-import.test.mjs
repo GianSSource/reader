@@ -33,9 +33,12 @@ try {
           cancel("Descarga cancelada.");
           return;
         }
-        if (cmd !== "web_import") return null;
+        if (cmd !== "web_import" && cmd !== "web_catalog") return null;
         const { url } = args;
         window.calls.push(url);
+        if(url.startsWith("https://www.gutenberg.org/ebooks/search.opds/")) return {url,html:'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Orgullo</title><content>Jane Austen</content><link rel="subsection" href="/ebooks/1342.opds"/></entry></feed>'};
+        if(url.endsWith('/1342.opds'))return{url,html:'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Orgullo</title><author><name>Jane Austen</name></author><link type="application/epub+zip" rel="http://opds-spec.org/acquisition" href="https://www.gutenberg.org/ebooks/1342.epub3.images"/></entry></feed>'};
+        if(url.endsWith('/fail.epub') && window.calls.filter(x=>x===url).length===1) throw Error('fallo de prueba');
         if (url.includes("?s=") || url.includes("/genero/"))
           return {
             url,
@@ -130,6 +133,45 @@ try {
     .getByRole("alert")
     .getByText(/HTTPS válida/)
     .waitFor();
+  await click("Gutenberg");
+  await discover.getByRole("textbox").fill("Austen");
+  await click("Buscar");
+  await discover.locator(".hit").click();
+  await click("EPUB");
+  await discover.getByText("Ya estaba en tu biblioteca").waitFor();
+  await click("Descargas");
+  await click("Pausar cola");
+  await click("Enlace HTTPS");
+  for(const n of ["primero","otro","ultimo"]) {
+    await discover.getByRole("textbox").fill("https://example.org/"+n+".epub?token=no-guardar");
+    await click("Abrir enlace");
+  }
+  await click("Descargas");
+  await click("Priorizar ultimo");
+  await click("Cancelar otro");
+  await click("Biblioteca");
+  await click("Descubre");
+  await click("Reanudar cola");
+  await page.waitForFunction(()=>window.calls.some(url=>url.includes("primero.epub")));
+  assert.deepEqual(await page.evaluate(()=>window.calls.filter(u=>u.includes("no-guardar")).map(u=>new URL(u).pathname)),["/ultimo.epub","/primero.epub"]);
+  await discover.getByText(/Cola vacía/).waitFor();
+  assert(!(await page.evaluate(()=>localStorage["yachay.downloads.v1"].includes("no-guardar"))));
+  await page.reload();
+  await click("Descubre");
+  await click("Descargas");
+  await discover.getByText("ultimo",{exact:true}).waitFor();
+  await click("Borrar historial");
+  await click("Confirmar borrado");
+  assert.equal(await page.evaluate(()=>localStorage["yachay.downloads.v1"]),"[]");
+  await click("Enlace HTTPS");
+  await discover.getByRole("textbox").fill("https://example.org/fail.epub");
+  await click("Abrir enlace");
+  await discover.getByText(/fallo de prueba/).waitFor();
+  await click("Descargas");
+  await click("Reintentar");
+  await discover.getByText("Añadido",{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.calls.filter(u=>u.endsWith("/fail.epub")).length),2);
+  console.log("OK Gutenberg, cola, prioridad, historial local, privacidad y reintento");
   assert.deepEqual(errors, []);
   console.log(
     "OK Descubre, exploración, búsqueda, navegación, fichas, duplicados, enlaces y cancelación",

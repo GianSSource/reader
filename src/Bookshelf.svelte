@@ -50,10 +50,7 @@
   import { Discovery } from "./discovery.svelte";
   import { Compass } from "lucide-svelte";
   let discovery = $state.raw(new Discovery());
-  async function downloaded() {
-    await refresh();
-    void indexBooks();
-  }
+  import {downloads} from "./downloads.svelte";
   import Home from "./Home.svelte";
   import BookSheet from "./BookSheet.svelte";
   import "./folio96.css";
@@ -618,6 +615,7 @@
           onclick={() => switchTo(item.id)}
         >
           <item.icon /><span class="rail-text">{item.label}</span>
+          {#if item.id==="discover" && downloads.count}<span class="downloadCount" title="Descargas pendientes">{downloads.count}</span>{/if}
         </button>
       {/each}
     </div>
@@ -755,7 +753,7 @@
   }}
 >
   {#if mode === "discover"}
-    <Discover session={discovery} {books} {info} complete={downloaded} read={(b)=>run(()=>open(b))}/>
+    <Discover session={discovery} {books} {info} read={(b)=>run(()=>open(b))}/>
   {:else if mode === "manga"}
     <MangaShelf books={shown} {info} read={b=>run(()=>open(b))} details={b=>sheet.show(b)}>
       {#snippet actions()}<ImportButton {busy} {run} complete={imported}/>{/snippet}
@@ -1223,6 +1221,9 @@
 </dialog>
 
 <style>
+  .downloadCount { font:600 11px/18px system-ui; min-width:18px; border-radius:10px; background:var(--ink);color:var(--bg);text-align:center }
+  .rail-links button:has(.downloadCount) {position:relative}
+  :global(.compact) .downloadCount {position:absolute;right:0;top:0}
   .offlineActions {
     display: flex;
     gap: 6px;

@@ -1,4 +1,4 @@
-# Guía de Yachay 1.1.2
+# Guía de Yachay 1.1.3
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
 
@@ -48,9 +48,19 @@ Selecciona una colección manual y pulsa la papelera junto al selector de vista,
 
 Pulsa la brújula de la barra lateral. Puedes escribir un título o autor, pulsar **Novedades**, elegir entre ocho géneros o probar una búsqueda con un autor sugerido. Estas acciones consultan Lectulandia. La búsqueda lateral con Ctrl + K sigue reservada para tu biblioteca local.
 
-Las tarjetas muestran el título, el autor y la portada cuando están disponibles. En la ficha puedes leer la sinopsis y elegir un formato. Las portadas se solicitan a `assets.lectulandia.com`. El aviso **Título en tu biblioteca** compara títulos locales sin distinguir mayúsculas ni acentos. Puede tratarse de otra edición. Al descargar, Yachay comprueba el contenido y ofrece **Leer ahora** para el ejemplar correspondiente.
+Las tarjetas muestran el título, el autor y la portada cuando están disponibles. En la ficha puedes leer la sinopsis y elegir un formato. Las portadas se solicitan al proveedor seleccionado. El aviso **Título en tu biblioteca** compara títulos locales sin distinguir mayúsculas ni acentos. Puede tratarse de otra edición. Al descargar, Yachay comprueba el contenido y ofrece **Leer ahora** para el ejemplar correspondiente.
 
 Usa **Volver** para recuperar resultados, **Nueva búsqueda** para empezar de nuevo o **Enlace HTTPS** para consultar otra página. Los resultados se conservan en memoria al cambiar de sección. El panel muestra los datos recibidos y permite cancelar la operación o reintentar tras un fallo. Se procesa una transferencia a la vez.
+
+En **Gutenberg**, busca en el catálogo de Project Gutenberg por título o autor, elige una sugerencia o pulsa **En español**. Las fichas ofrecen los formatos EPUB o PDF que el catálogo indique para cada obra. Las consultas y portadas se solicitan a www.gutenberg.org.
+
+### Cola e historial
+
+1. Selecciona un formato o pega un enlace HTTPS directo. Puedes añadir hasta 50 descargas, incluida la activa. Los enlaces repetidos se rechazan mientras están en la cola.
+2. Abre **Descargas** para ver el progreso. **Pausar cola** deja terminar el archivo actual. Puedes priorizar otro archivo para que sea el siguiente, cancelar uno o reanudar la cola. Puedes cambiar de sección o abrir el lector durante la transferencia.
+3. En **Historial**, pulsa **Leer** si el libro sigue en tu biblioteca. Los intentos fallidos o cancelados pueden reintentarse durante la misma sesión. **Borrar historial** conserva los libros y la cola.
+
+El historial local conserva los últimos 100 resultados, con título o nombre de archivo, dominio, formato, fecha, estado e identificador del libro si existe. Al cerrar Yachay se descartan los enlaces y la cola pendiente. Para retomar una descarga en otra sesión, vuelve a buscar la obra o pega de nuevo el enlace.
 
 ## Descargar desde la web
 
@@ -188,9 +198,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.1.2`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.1.3`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.2`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.3`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 

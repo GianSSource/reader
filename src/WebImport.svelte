@@ -9,7 +9,7 @@
     Search,
     X,
   } from "lucide-svelte";
-  import { requestWeb } from "./discovery.svelte";
+  import { downloads } from "./downloads.svelte";
   import Loader from "./Loader.svelte";
   import { webLinks, type Link } from "./webLinks";
   let {
@@ -74,7 +74,7 @@
     pending = true;
     bytes = 0;
     try {
-      const reply = await requestWeb(url, label, (n) => (bytes = n));
+      const reply = await downloads.immediate(url, label, (n) => (bytes = n));
       if ("html" in reply) {
         if (cancelled) return;
         if (screen) history.push(screen);

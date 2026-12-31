@@ -8,6 +8,14 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.1.3 · Descargas en segundo plano
+
+[Etiqueta v1.1.3](https://github.com/GianSSource/yachay-reader/tree/v1.1.3) · [Comparar con v1.1.2](https://github.com/GianSSource/yachay-reader/compare/v1.1.2...v1.1.3)
+
+- Catálogo de Project Gutenberg con búsquedas, libros en español, fichas y formatos disponibles junto a Lectulandia y enlaces HTTPS.
+- Consultas independientes de la descarga activa. Cola de hasta 50 archivos con pausa, prioridad y cancelación mientras la aplicación permanece abierta.
+- Historial local de los últimos 100 resultados, apertura de libros y reintento durante la sesión.
+
 ## 1.1.2 · Descubre
 
 [Etiqueta v1.1.2](https://github.com/GianSSource/yachay-reader/tree/v1.1.2) · [Comparar con v1.1.1](https://github.com/GianSSource/yachay-reader/compare/v1.1.1...v1.1.2)
