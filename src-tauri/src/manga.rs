@@ -41,6 +41,12 @@ struct Page {
 
 // Only load the OS copy. Never extract entries or use their names as disk paths.
 pub(super) fn read(path: &Path, target: Option<usize>) -> Result<Vec<u8>> {
+    archive_entry(path, target, None)
+}
+pub(super) fn metadata_xml(path: &Path, epub: bool) -> Result<Vec<u8>> {
+    archive_entry(path, None, Some(epub))
+}
+fn archive_entry(path: &Path, target: Option<usize>, metadata: Option<bool>) -> Result<Vec<u8>> {
     static LIB: OnceLock<Result<Library>> = OnceLock::new();
     let lib = LIB
         .get_or_init(|| unsafe {
@@ -119,7 +125,18 @@ pub(super) fn read(path: &Path, target: Option<usize>) -> Result<Vec<u8>> {
                 continue;
             }
             let filename = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
-            if !image(Path::new(&filename))
+            let wanted = match metadata {
+                Some(true) => filename.to_ascii_lowercase().ends_with(".opf"),
+                Some(false) => {
+                    filename
+                        .to_ascii_lowercase()
+                        .rsplit(['/', char::from(92)])
+                        .next()
+                        == Some("comicinfo.xml")
+                }
+                None => image(Path::new(&filename)),
+            };
+            if !wanted
                 || filename.contains("__MACOSX")
                 || filename.split(['/', '\\']).any(|s| s.starts_with("._"))
             {
@@ -129,7 +146,10 @@ pub(super) fn read(path: &Path, target: Option<usize>) -> Result<Vec<u8>> {
             if length <= 0 || length as u64 > MAX_PAGE {
                 return Err("Imagen vacía o mayor de 32 MiB".into());
             }
-            if target == Some(index) {
+            if metadata.is_some() && length > 2 * 1024 * 1024 {
+                return Err("Metadatos demasiado grandes".into());
+            }
+            if metadata.is_some() || target == Some(index) {
                 let mut bytes = vec![0u8; length as usize];
                 let mut pos = 0;
                 while pos < bytes.len() {

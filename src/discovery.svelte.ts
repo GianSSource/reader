@@ -3,10 +3,21 @@ import { opdsPage } from "./opds";
 import type { Link } from "./webLinks";
 import { invoke } from "@tauri-apps/api/core";
 import { webLinks } from "./webLinks";
-import { downloads, requestWeb, type Download } from "./downloads.svelte";
+import {
+  downloads,
+  renewable,
+  requestWeb,
+  type Download,
+} from "./downloads.svelte";
 import { gutenberg, gutenbergPage } from "./gutenberg";
 
-type Page = ReturnType<typeof webLinks> & {
+type Page = {
+  title: string;
+  links: Link[];
+  author?: string;
+  series?: string;
+  description?: string;
+  cover?: string;
   address: string;
   label: string;
   files?: Map<string, Link[]>;
@@ -31,6 +42,7 @@ export class Discovery {
         title: hit.title,
         label: hit.title,
         author: hit.author || "",
+        series: hit.series,
         language: hit.language,
         edition: hit.edition,
         description: "",
@@ -85,6 +97,7 @@ export class Discovery {
       language: hit.language,
       edition: hit.edition,
       author: hit.author || "",
+      series: hit.series,
       label: hit.title,
     };
     return true;
@@ -113,7 +126,14 @@ export class Discovery {
     try {
       let reply;
       if (format || this.direct) {
-        const job = downloads.enqueue(url, label, format || "HTTPS");
+        const job = downloads.enqueue(url, label, format || "HTTPS", false, {
+          author: this.page?.author,
+          series: this.page?.series,
+          page:
+            this.page && renewable(this.page.address)
+              ? this.page.address
+              : undefined,
+        });
         this.task = job.id;
         reply = await job.promise;
       } else {

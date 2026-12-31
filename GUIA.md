@@ -1,4 +1,4 @@
-# Guía de Yachay 1.1.5
+# Guía de Yachay 1.1.6
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
 
@@ -69,6 +69,26 @@ Cuando un catálogo anuncia una plantilla de búsqueda compatible en su propio d
 Los resultados con título, autor e idioma coincidentes se agrupan. Selecciona una edición para ver los formatos antes de descargar. En una ficha, pulsa **Añadir a deseos**. **Mis deseos** conserva los datos bibliográficos en el perfil. **Buscar título** prepara una nueva consulta para que elijas las fuentes antes de enviarla.
 
 Antes de buscar, **Para ti** muestra hasta cuatro libros sin empezar de tu biblioteca, relacionados por autor o categoría con favoritos y valoraciones de cuatro o cinco estrellas. No se envían datos de lectura a los proveedores.
+
+### Destino y almacenamiento
+
+En **Descubre → Descargas → Almacenamiento**, con la cola vacía, pulsa **Cambiar carpeta**. Selecciona una carpeta local o una carpeta del NAS accesible desde Windows. Se verifica que puedas escribir y eliminar un archivo de prueba. **Abrir carpeta** muestra el destino en el Explorador. **Usar predeterminada** recupera la ubicación original del perfil.
+
+El destino y la organización se guardan por perfil. Se aplican a las nuevas descargas, incluidas las del acceso rápido desde Biblioteca. Los archivos ya importados permanecen en su ubicación. Si eliges el NAS, los datos del archivo se escriben directamente allí. Los temporales del perfil se guardan en una subcarpeta de trabajo. Antes de desconectarte, usa **Guardar sin conexión** para los libros que necesites.
+
+- **Una carpeta** mantiene el comportamiento anterior y es la opción inicial.
+- **Autor** crea una subcarpeta por autor.
+- **Autor y saga** añade un segundo nivel si se conoce la serie.
+
+En los dos modos organizados se intenta leer el título, autor y saga del OPF de un EPUB o de ComicInfo.xml en un cómic. Si faltan datos se usa la ficha de la fuente cuando esté disponible. Para PDF se usa la ficha. Sin autor conocido se utiliza **Sin autor**. Los nombres incluyen un identificador corto del contenido para distinguir archivos.
+
+El panel muestra el espacio disponible cuando Windows puede calcularlo. Si se conoce el tamaño del archivo, Yachay comprueba el espacio necesario y reserva un margen de 1 MiB. **Limpiar temporales** aparece si hay archivos parciales o validadores de Yachay de al menos siete días en el destino actual. Requiere la cola vacía y confirmación. Eliminar esos parciales implica volver a descargar los datos. Los libros terminados se conservan.
+
+### Recuperar descargas
+
+En la cola de Descubre los fallos transitorios de red, la falta de conexión con el destino y ciertos errores del servidor permiten hasta dos reintentos automáticos, tras 2 y 8 segundos. Otros libros pueden avanzar durante la espera. Si el NAS no está disponible, Yachay conserva el destino. Comprueba la conexión y pulsa **Reintentar** si se agotan los intentos.
+
+Si una descarga iniciada en una ficha de Gutenberg o Lectulandia devuelve HTTP 404 o 410, Yachay puede consultar esa misma ficha una vez. Solo utiliza un enlace de sustitución si coinciden título, formato y servidor y hay una única alternativa válida. Para otros enlaces caducados vuelve a buscar la obra. Los errores de acceso, formato y espacio requieren intervención.
 
 ### Cola e historial
 
@@ -218,9 +238,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.1.5`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.1.6`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.5`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.6`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 

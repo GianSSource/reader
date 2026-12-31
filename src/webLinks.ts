@@ -1,5 +1,6 @@
 export type Link = {
   edition?: string;
+  series?: string;
   language?: string;
   author?: string;
   cover?: string;
@@ -30,6 +31,9 @@ export function webLinks(html: string, address: string, label: string) {
   }
   const metadata = detail
     ? {
+        series: clean(
+          doc.querySelector('#serie a, a[href*="/serie/"]')?.textContent || "",
+        ),
         author: clean(doc.querySelector("#autor a")?.textContent || ""),
         cover: coverOf(doc.querySelector("#cover img")),
         description: doc

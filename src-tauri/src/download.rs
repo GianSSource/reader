@@ -1,6 +1,8 @@
 use super::*;
 #[path = "resume.rs"]
 mod resume;
+#[path = "download_storage.rs"]
+pub mod storage;
 use serde_json::{json, Value};
 use std::{
     fs,
@@ -12,12 +14,13 @@ use std::{
     sync::atomic::{AtomicU8, Ordering},
     time::{Duration, Instant},
 };
+use storage::{Destination, Hints};
 use tauri::Url;
 
 const LIMIT: u64 = 256 * 1024 * 1024;
 static STATUS: AtomicU8 = AtomicU8::new(0);
-// Slot zero is reserved for ordinary browsing. The other four run independent searches.
-static CATALOGS: [AtomicU8; 5] = [const { AtomicU8::new(0) }; 5];
+// Slot zero is reserved for ordinary browsing. The other four run independent searches. Slot five refreshes expired links.
+static CATALOGS: [AtomicU8; 6] = [const { AtomicU8::new(0) }; 6];
 struct Job(&'static AtomicU8);
 impl Drop for Job {
     fn drop(&mut self) {
@@ -118,7 +121,7 @@ fn transfer(
 
         let ip = (host, 443)
             .to_socket_addrs()
-            .map_err(|_| "No se pudo resolver el dominio.")?
+            .map_err(|_| "TEMP|No se pudo resolver el dominio.")?
             .find_map(|s| match s.ip() {
                 std::net::IpAddr::V4(ip) if public(ip) => Some(ip),
                 _ => None,
@@ -210,14 +213,20 @@ fn transfer(
         let received = receiver
             .join()
             .map_err(|_| "Error al recibir la descarga.")?;
-        if ranged && matches!(received, Ok((416, _, _)) | Err(_)) && out.status.success() {
+        if ranged && matches!(received, Ok((416, _, _))) && out.status.success() {
             resume::discard(path);
             continue;
+        }
+        if let Err(ref message) = received {
+            if message.starts_with("Espacio insuficiente") || out.status.code() == Some(23) {
+                return Err(message.clone());
+            }
         }
         if !out.status.success() {
             return Err(match out.status.code() {
                 Some(63) => "Descarga mayor de 256 MiB.",
-                Some(28) => "El servidor tardó demasiado en responder.",
+                Some(28) => "TEMP|El servidor tardó demasiado en responder.",
+                Some(6 | 7 | 18 | 52 | 55 | 56 | 92) => "TEMP|Conexión interrumpida.",
                 _ => "No se pudo completar la transferencia HTTPS.",
             }
             .into());
@@ -263,6 +272,13 @@ fn transfer(
                 }
                 url = address(next)?
             }
+            408 | 500 | 502 | 503 | 504 => {
+                return Err("TEMP|Servidor temporalmente no disponible.".into())
+            }
+            404 | 410 => return Err(
+                "EXPIRED|El enlace ha caducado o ya no está disponible. Vuelve a abrir la ficha."
+                    .into(),
+            ),
             403 | 401 | 429 => {
                 return Err(
                     "La web solicita acceso o limita las consultas. Continúa en el navegador."
@@ -327,7 +343,25 @@ fn title(input: &str) -> String {
     }
 }
 
+#[cfg(test)]
 fn fetch(
+    input: &str,
+    label: &str,
+    db_path: &Path,
+    progress: &tauri::ipc::Channel<u64>,
+) -> Result<Value> {
+    fetch_to(
+        Destination::default_for(db_path),
+        Hints::default(),
+        input,
+        label,
+        db_path,
+        progress,
+    )
+}
+fn fetch_to(
+    destination: Destination,
+    hint: Hints,
     input: &str,
     label: &str,
     db_path: &Path,
@@ -335,9 +369,15 @@ fn fetch(
 ) -> Result<Value> {
     let status = &STATUS;
     let url = address(input)?;
-    let dir = db_path.with_extension("descargas");
-    fs::create_dir_all(&dir).map_err(err)?;
-    let path = resume::partial(&dir, &url);
+    destination.prepare()?;
+    let path = resume::partial(&destination.parts, &url);
+    for p in [&path, &path.with_extension("validator")] {
+        if fs::symlink_metadata(p).is_ok_and(|m| {
+            !m.is_file() || std::os::windows::fs::MetadataExt::file_attributes(&m) & 0x400 != 0
+        }) {
+            return Err("Archivo temporal no válido.".into());
+        }
+    }
     let final_url = match transfer(url, &path, progress, None)
         .and_then(|u| cancelled(status).map(|_| u))
     {
@@ -345,6 +385,9 @@ fn fetch(
         Err(e) => {
             if status.load(Ordering::Acquire) == 2 || !path.with_extension("validator").exists() {
                 resume::discard(&path);
+            }
+            if status.load(Ordering::Acquire) == 1 && !destination.root.is_dir() {
+                return Err("TEMP|Se perdió la conexión con la carpeta de descargas.".into());
             }
             return Err(e);
         }
@@ -356,7 +399,7 @@ fn fetch(
         return Ok(json!({"url":final_url.as_str(),"html":String::from_utf8_lossy(&html)}));
     };
     let digest = exchange::digest(&tmp.0)?;
-    let name = title(label);
+
     let conn = Connection::open(db_path).map_err(err)?;
     let mut query = conn
         .prepare("SELECT id,path FROM books WHERE kind=?")
@@ -377,6 +420,9 @@ fn fetch(
             return Ok(json!({"id":id,"duplicate":true,"path":p,"kind":kind}));
         }
     }
+    cancelled(status)?;
+    let (dir, internal_title) = destination.output(&tmp.0, kind, &hint)?;
+    let name = internal_title.unwrap_or_else(|| title(label));
     cancelled(status)?;
     let dest = dir.join(format!("{} - {}.{}", name, &digest[..12], kind));
     if dest.exists() {
@@ -407,15 +453,24 @@ pub async fn web_import(
     home: State<'_, Home>,
     url: String,
     label: String,
+    hints: Option<Hints>,
     progress: tauri::ipc::Channel<u64>,
 ) -> Result<Value> {
+    let destination = Destination::load(&home)?;
     STATUS
         .compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire)
         .map_err(|_| "Hay otra descarga en curso.")?;
     let file = home.file();
     tauri::async_runtime::spawn_blocking(move || {
         let _job = Job(&STATUS);
-        fetch(&url, &label, &file, &progress)
+        fetch_to(
+            destination,
+            hints.unwrap_or_default(),
+            &url,
+            &label,
+            &file,
+            &progress,
+        )
     })
     .await
     .map_err(err)?
@@ -464,7 +519,12 @@ pub async fn web_catalog(
 
 #[tauri::command]
 pub fn web_discard(home: State<Home>, url: String) -> Result<()> {
-    let path = resume::partial(&home.file().with_extension("descargas"), &address(&url)?);
+    let dir = Destination::load(&home)?.parts;
+    if !dir.is_dir() {
+        return Ok(());
+    }
+    storage::normal_dir(&dir)?;
+    let path = resume::partial(&dir, &address(&url)?);
     resume::discard(&path);
     Ok(())
 }

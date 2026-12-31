@@ -511,6 +511,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             manga::manga_read,
             manga::manga_folder,
+            download::storage::download_storage,
             download::web_import,
             download::web_catalog,
             download::web_cancel,

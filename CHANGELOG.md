@@ -8,6 +8,14 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.1.6 · Downloads
+
+[Etiqueta v1.1.6](https://github.com/GianSSource/yachay-reader/tree/v1.1.6) · [Comparar con v1.1.5](https://github.com/GianSSource/yachay-reader/compare/v1.1.5...v1.1.6)
+
+- Destino local o NAS por perfil, acceso desde el Explorador y organización opcional de nuevas descargas por autor y saga.
+- Control de espacio disponible, tamaño de temporales y limpieza confirmada de parciales antiguos con la cola vacía.
+- Dos reintentos espaciados ante errores transitorios y renovación limitada de enlaces caducados en fichas compatibles.
+
 ## 1.1.5 · Discovery
 
 [Etiqueta v1.1.5](https://github.com/GianSSource/yachay-reader/tree/v1.1.5) · [Comparar con v1.1.4](https://github.com/GianSSource/yachay-reader/compare/v1.1.4...v1.1.5)

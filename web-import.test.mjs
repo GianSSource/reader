@@ -13,6 +13,16 @@ try {
     sessionStorage.folioStart = "library";
     window.calls = [];
     let cancel;
+    const destination = {
+      path: "Predeterminada",
+      free: 1000000000,
+      online: true,
+      stale: 8000,
+      partials: 9000,
+      layout: "flat",
+      custom: false,
+      removed: 0,
+    };
     const library = sessionStorage.recommendations
       ? [1, 2].map((id) => ({
           id,
@@ -49,6 +59,24 @@ try {
               indexed8: true,
             }),
           };
+        if (cmd === "download_storage") {
+          if (args.action === "choose") {
+            destination.path = "NAS de prueba";
+            destination.custom = true;
+          }
+          if (args.action === "reset") {
+            destination.path = "Predeterminada";
+            destination.custom = false;
+          }
+          if (["flat", "series", "author"].includes(args.action))
+            destination.layout = args.action;
+          if (args.action === "clean") {
+            destination.removed = destination.stale;
+            destination.partials -= destination.stale;
+            destination.stale = 0;
+          }
+          return structuredClone(destination);
+        }
         if (cmd === "web_cancel") {
           cancel("Descarga cancelada.");
           return;
@@ -56,6 +84,12 @@ try {
         if (cmd !== "web_import" && cmd !== "web_catalog") return null;
         const { url } = args;
         window.calls.push(url);
+        if (
+          url.endsWith("/transient.epub") &&
+          window.calls.filter((x) => x === url).length === 1
+        )
+          throw "TEMP|Prueba de conexión";
+        if (url.endsWith("/full.epub")) throw "Espacio insuficiente";
         if (
           url === "https://example.org/opds" ||
           url.startsWith("https://example.org/find?")
@@ -101,6 +135,15 @@ try {
           return {
             url,
             html: '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Orgullo</title><content>Jane Austen</content><link rel="subsection" href="/ebooks/1342.opds"/></entry></feed>',
+          };
+        if (url.endsWith("/1342.epub3.images")) throw "EXPIRED|Enlace caducado";
+        if (
+          url.endsWith("/1342.opds") &&
+          window.calls.some((x) => x.endsWith("/1342.epub3.images"))
+        )
+          return {
+            url,
+            html: '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Orgullo</title><link type="application/epub+zip" rel="http://opds-spec.org/acquisition" href="/ebooks/1342.epub.noimages"/></entry></feed>',
           };
         if (url.endsWith("/1342.opds"))
           return {
@@ -213,6 +256,11 @@ try {
   await click("EPUB");
   await discover.getByText("Ya estaba en tu biblioteca").waitFor();
   await click("Descargas");
+  assert(
+    await page.evaluate(() =>
+      window.calls.some((x) => x.endsWith("/1342.epub.noimages")),
+    ),
+  );
   await click("Pausar cola");
   await click("Enlace HTTPS");
   for (const n of ["primero", "otro", "ultimo"]) {
@@ -370,6 +418,43 @@ try {
   await discover.getByText(/La Galatea/).waitFor();
   assert.equal(await page.evaluate(() => window.calls.length), 0);
   console.log("OK recomendaciones de biblioteca sin consultas externas");
+  await click("Descargas");
+  await click("Cambiar carpeta");
+  await discover.getByText("NAS de prueba", { exact: true }).waitFor();
+  await click("Autor y saga");
+  await page.waitForFunction(
+    () =>
+      document.querySelector('.discover button[aria-pressed="true"]') !== null,
+  );
+  assert.equal(
+    await discover
+      .getByRole("button", { name: "Autor y saga" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await discover.getByRole("button", { name: /Limpiar temporales/ }).click();
+  await click("Confirmar limpieza");
+  await discover.getByText(/Espacio recuperado/).waitFor();
+  await click("Usar predeterminada");
+  await click("Enlace HTTPS");
+  const send = async (file) => {
+    await discover
+      .getByRole("textbox")
+      .fill("https://example.org/" + file + ".epub");
+    await click("Abrir enlace");
+  };
+  await send("transient");
+  await send("full");
+  await discover.getByText("Espacio insuficiente").waitFor();
+  await click("Descargas");
+  await discover.getByText(/Cola vacía/).waitFor();
+  assert.deepEqual(
+    await page.evaluate(() => window.calls.map((url) => new URL(url).pathname)),
+    ["/transient.epub", "/full.epub", "/transient.epub"],
+  );
+  console.log(
+    "OK almacenamiento, limpieza confirmada, reintentos no bloqueantes y errores permanentes",
+  );
   assert.deepEqual(errors, []);
   console.log(
     "OK Descubre, exploración, búsqueda, navegación, fichas, duplicados, enlaces y cancelación",

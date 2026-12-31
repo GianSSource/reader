@@ -110,6 +110,20 @@ pub(super) fn receive(
     if total.is_some_and(|n| n > limit) {
         return Err("Se superó el tamaño permitido.".into());
     }
+    if durable {
+        if let Some(free) = path.parent().and_then(storage::available) {
+            let reusable = if offset == 0 {
+                path.metadata().map(|m| m.len()).unwrap_or(0)
+            } else {
+                0
+            };
+            if free.saturating_add(reusable)
+                < total.unwrap_or(offset).saturating_sub(offset) + 1024 * 1024
+            {
+                return Err("Espacio insuficiente en el destino.".into());
+            }
+        }
+    }
     let mut file = if offset > 0 {
         fs::OpenOptions::new()
             .append(true)

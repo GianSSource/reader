@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { downloads as q, stable } from "./downloads.svelte";
+  import DownloadStorage from "./DownloadStorage.svelte";
+  import { downloads as q, stable, type Hints } from "./downloads.svelte";
   import {
     BookOpen,
     Pause,
@@ -21,10 +22,10 @@
     dateStyle: "medium",
     timeStyle: "short",
   });
-  function retry(url: string, label: string, format: string) {
+  function retry(url: string, label: string, format: string, hints?: Hints) {
     error = "";
     try {
-      const job = q.enqueue(url, label, format);
+      const job = q.enqueue(url, label, format, false, hints);
       void job.promise
         .then((r) => {
           if ("html" in r)
@@ -63,7 +64,9 @@
     <div class="job active">
       <div>
         <strong>{q.current.label}</strong><small>
-          {q.current.host} · {q.current.format} · {q.current.stopping
+          {q.current.attempts
+            ? "Reintento " + q.current.attempts + " de 2 · "
+            : ""}{q.current.host} · {q.current.format} · {q.current.stopping
             ? "Cancelando…"
             : q.current.bytes
               ? (q.current.bytes / 1048576).toFixed(2) + " MiB recibidos"
@@ -92,7 +95,9 @@
         <strong>{job.label}</strong><small>
           {job.host} · {job.format} · {job.held
             ? "En pausa"
-            : "En espera"}{stable(job.url) ? "" : " · Solo esta sesión"}
+            : job.due
+              ? "Reintento " + job.attempts + " de 2 pendiente"
+              : "En espera"}{stable(job.url) ? "" : " · Solo esta sesión"}
         </small>
       </div>
       {#if job.held}<button onclick={() => q.hold(job)}>
@@ -121,6 +126,7 @@
     duran esta sesión. Si el servidor no admite reanudación, el archivo se
     descarga desde el principio.
   </small>
+  <DownloadStorage />
   <div class="line">
     <h2><History size={19} /> Historial</h2>
     {#if q.history.length}
@@ -159,7 +165,7 @@
           <BookOpen size={16} />Leer
         </button>
       {:else if h.retry}<button
-          onclick={() => retry(h.retry!, h.label, h.format)}
+          onclick={() => retry(h.retry!, h.label, h.format, h.hints)}
         >
           <RotateCcw size={15} />Reintentar
         </button>{/if}

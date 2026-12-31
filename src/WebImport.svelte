@@ -21,7 +21,13 @@
       skipped: number;
     }) => Promise<void>;
   } = $props();
-  type Screen = { address: string; title: string; links: Link[] };
+  type Screen = {
+    author?: string;
+    series?: string;
+    address: string;
+    title: string;
+    links: Link[];
+  };
   let modal: HTMLDialogElement, field: HTMLInputElement;
   let source = $state("Lectulandia"),
     query = $state(""),
@@ -74,7 +80,10 @@
     pending = true;
     bytes = 0;
     try {
-      const reply = await downloads.immediate(url, label, (n) => (bytes = n));
+      const reply = await downloads.immediate(url, label, (n) => (bytes = n), {
+        author: screen?.author,
+        series: screen?.series,
+      });
       if ("html" in reply) {
         if (cancelled) return;
         if (screen) history.push(screen);

@@ -209,6 +209,7 @@ function jsonPage(data: unknown, address: string) {
       add({
         title: name,
         author: label(meta.author),
+        series: object(meta.belongsTo) ? label(meta.belongsTo.series) : "",
         language: label(meta.language),
         edition: [
           label(meta.publisher),

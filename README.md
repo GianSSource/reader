@@ -1,12 +1,18 @@
-# Yachay 1.1.5
+# Yachay 1.1.6
 
 Yachay es un lector de escritorio para Windows x64. Reúne libros, manga, audiolibros y notas en una biblioteca local. Puedes guardar los originales en tu equipo o en un NAS y sincronizar el progreso entre equipos.
 
-[Guía de uso](GUIA.md) · [Historial de versiones](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Código de v1.1.5](https://github.com/GianSSource/yachay-reader/tree/v1.1.5)
+[Guía de uso](GUIA.md) · [Historial de versiones](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Código de v1.1.6](https://github.com/GianSSource/yachay-reader/tree/v1.1.6)
 
 ![Descubre con el buscador, ocho géneros y cinco autores](docs/descubre.png)
 
-## Qué cambia en 1.1.5
+## Qué cambia en 1.1.6
+
+En **Descubre → Descargas → Almacenamiento** puedes elegir una carpeta local o del NAS para cada perfil. Mantén todos los archivos juntos u organiza las nuevas descargas por autor o por autor y saga. Los libros existentes conservan sus rutas. El panel muestra el espacio libre y permite limpiar temporales antiguos con confirmación.
+
+La cola reintenta dos veces los fallos transitorios de conexión y permite avanzar con otros libros mientras espera. [Cómo elegir el destino y recuperar descargas](GUIA.md#destino-y-almacenamiento).
+
+### Buscar y descargar
 
 En **Descubre → Conjunta** puedes consultar hasta cuatro fuentes a la vez. Elige Lectulandia, Gutenberg o tus catálogos OPDS guardados. Se admiten catálogos públicos OPDS 1.x en Atom y 2.0 en JSON. Puedes comparar ediciones, fijar fuentes favoritas y guardar títulos en **Mis deseos**.
 
@@ -14,7 +20,7 @@ En **Descubre → Conjunta** puedes consultar hasta cuatro fuentes a la vez. Eli
 
 En **Descargas** puedes pausar un archivo, reanudarlo y activar o silenciar avisos dentro de la aplicación. Al reiniciar se recuperan la cola y las pausas de los enlaces estables. Si el servidor admite rangos y confirma la versión, se aprovechan los datos ya recibidos. Los enlaces marcados **Solo esta sesión** se descartan al salir.
 
-También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en **Biblioteca → + → Desde la web**. [Comparar con 1.1.4](https://github.com/GianSSource/yachay-reader/compare/v1.1.4...v1.1.5).
+También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en **Biblioteca → + → Desde la web**. [Comparar con 1.1.5](https://github.com/GianSSource/yachay-reader/compare/v1.1.5...v1.1.6).
 
 ## Funciones destacadas
 
@@ -22,7 +28,7 @@ También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en *
 - **Biblioteca → + → Desde la web** permite buscar en Lectulandia o pegar un enlace HTTPS. Puedes cancelar la transferencia. Yachay comprueba el formato y detecta duplicados antes de importar.
 - **Colecciones** permite eliminar una colección manual con la papelera o con el botón derecho. La confirmación muestra el nombre y el número de libros. Se conservan los archivos, las fichas y las anotaciones.
 
-Desde Folio 1.0.0, Yachay incorpora el nuevo nombre e icono, seis paletas claras y oscuras, animaciones configurables y mejoras de memoria. [Ver los cambios desde v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.1.5).
+Desde Folio 1.0.0, Yachay incorpora el nuevo nombre e icono, seis paletas claras y oscuras, animaciones configurables y mejoras de memoria. [Ver los cambios desde v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.1.6).
 
 ![Yachay Manga con un tomo en curso y cuatro series de ejemplo](docs/manga.png)
 
@@ -64,7 +70,7 @@ node diccionario.mjs
 .\Compilar.ps1
 ```
 
-El script comprueba la interfaz, ejecuta pruebas y genera `Yachay-1.1.5.exe` y `WebView2Loader.dll`. Los modelos y el diccionario se preparan por separado porque están excluidos de Git. El empaquetado opcional con `.\Empaquetar.ps1` escribe en `entregas\v1.1.5`.
+El script comprueba la interfaz, ejecuta pruebas y genera `Yachay-1.1.6.exe` y `WebView2Loader.dll`. Los modelos y el diccionario se preparan por separado porque están excluidos de Git. El empaquetado opcional con `.\Empaquetar.ps1` escribe en `entregas\v1.1.6`.
 
 Para actualizar una copia Git, cierra la aplicación y ejecuta `.\Actualizar.ps1 -SoloConsultar`. En una rama `main` limpia del repositorio oficial, usa `.\Actualizar.ps1` y vuelve a compilar. El script solo avanza a una versión posterior.
 
