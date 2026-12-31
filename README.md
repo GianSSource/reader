@@ -1,18 +1,22 @@
-# Yachay 1.1.0
+# Yachay 1.1.1
 
 Yachay es un lector de escritorio para Windows x64. Reúne libros, manga, audiolibros y notas en una biblioteca local. Puedes guardar los originales en tu equipo o en un NAS y sincronizar el progreso entre equipos.
 
-[Guía de uso](GUIA.md) · [Historial de versiones](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Código de v1.1.0](https://github.com/GianSSource/yachay-reader/tree/v1.1.0)
+[Guía de uso](GUIA.md) · [Historial de versiones](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Código de v1.1.1](https://github.com/GianSSource/yachay-reader/tree/v1.1.1)
 
 ![Yachay Manga con un tomo en curso y cuatro series de ejemplo](docs/manga.png)
 
-## Qué cambia en 1.1.0
+## Qué cambia en 1.1.1
+
+El lector de manga recupera el punto dentro de la imagen en modo Vertical, incluso al cambiar el tamaño de la ventana. Los saltos con el teclado y el deslizador mantienen activa la carga de páginas. Al ocultar la ventana se liberan las imágenes de la tira. [Ver las correcciones de 1.1.1](https://github.com/GianSSource/yachay-reader/compare/v1.1.0...v1.1.1).
+
+## Funciones destacadas
 
 - **Manga** agrupa los tomos por serie. Elige lectura japonesa, occidental o vertical, ajusta los márgenes y continúa con el tomo siguiente.
 - **Biblioteca → + → Desde la web** permite buscar en Lectulandia o pegar un enlace HTTPS. Puedes cancelar la transferencia. Yachay comprueba el formato y detecta duplicados antes de importar.
 - **Colecciones** permite eliminar una colección manual con la papelera o con el botón derecho. La confirmación muestra el nombre y el número de libros. Se conservan los archivos, las fichas y las anotaciones.
 
-Esta versión también reúne los cambios posteriores a Folio 1.0.0. Incluye el nuevo nombre e icono, seis paletas claras y oscuras, animaciones configurables y mejoras de memoria. [Ver los cambios desde v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.1.0).
+Desde Folio 1.0.0, Yachay incorpora el nuevo nombre e icono, seis paletas claras y oscuras, animaciones configurables y mejoras de memoria. [Ver los cambios desde v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.1.1).
 
 ## Empezar a leer
 
@@ -52,7 +56,7 @@ node diccionario.mjs
 .\Compilar.ps1
 ```
 
-El script comprueba la interfaz, ejecuta pruebas y genera `Yachay-1.1.0.exe` y `WebView2Loader.dll`. Los modelos y el diccionario se preparan por separado porque están excluidos de Git. El empaquetado opcional con `.\Empaquetar.ps1` escribe en `entregas\v1.1.0`.
+El script comprueba la interfaz, ejecuta pruebas y genera `Yachay-1.1.1.exe` y `WebView2Loader.dll`. Los modelos y el diccionario se preparan por separado porque están excluidos de Git. El empaquetado opcional con `.\Empaquetar.ps1` escribe en `entregas\v1.1.1`.
 
 Para actualizar una copia Git, cierra la aplicación y ejecuta `.\Actualizar.ps1 -SoloConsultar`. En una rama `main` limpia del repositorio oficial, usa `.\Actualizar.ps1` y vuelve a compilar. El script solo avanza a una versión posterior.
 

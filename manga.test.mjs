@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const server = await preview({ preview: { host: "127.0.0.1" } });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
-const out = "docs/v1.1.0";
+const out = "docs/v1.1.1";
 mkdirSync(out, { recursive: true });
 try {
   const page = await browser.newPage({
@@ -115,13 +115,13 @@ try {
           if (args.index == null)
             return new TextEncoder().encode(
               JSON.stringify(
-                [10, 1, 2, 3, 4, 5, 6].map((n, i) => ({
+                (args.id === 2 ? Array.from({ length: 5000 }, (_, i) => i + 1) : [10, 1, 2, 3, 4, 5, 6]).map((n, i) => ({
                   index: i,
                   name: n + ".jpg",
                 })),
               ),
             ).buffer;
-          const index = [6, 0, 5, 4, 5, 4, 5][args.index];
+          const index = args.id === 2 ? 4 : [6, 0, 5, 4, 5, 4, 5][args.index];
           return (await fetch(art[index])).arrayBuffer();
         }
         return null;
@@ -199,6 +199,55 @@ try {
   await page.locator(".mReader strong").filter({ hasText: "Tomo 2" }).waitFor();
   await img.first().waitFor();
   assert.equal(await img.count(), 1);
+  // Exercise the real vertical observer on a long simulated volume.
+  await page.mouse.move(500, 10);
+  await click("Vertical");
+  const strip = page.locator(".panels.vertical");
+  await strip.locator("img").first().waitFor();
+  const jump = async (number) => {
+    await page.locator(".bottom input").evaluate((input, n) => {
+      input.value = String(n);
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }, number);
+    await strip.locator('img[alt="Página ' + number + '"]').waitFor();
+  };
+  for (const n of [4800, 5, 4999, 500, 2300]) {
+    await jump(n);
+    assert(await strip.locator("img").count() <= 6);
+  }
+  await page.keyboard.press("PageDown");
+  await strip.locator('img[alt="Página 2301"]').waitFor();
+  await strip.evaluate((el) => {
+    const slot = el.children[2300];
+    el.scrollTop = slot.offsetTop + slot.offsetHeight * 0.38;
+  });
+  const fraction = () => strip.evaluate((el) => {
+    const slot = el.children[2300];
+    return (el.scrollTop - slot.offsetTop) / slot.offsetHeight;
+  });
+  await page.waitForTimeout(120);
+  assert(Math.abs(await fraction() - 0.38) < 0.005);
+  await page.keyboard.press("Escape");
+  await page.locator(".mangaShelf").waitFor();
+  await page.setViewportSize({width: 800, height: 600});
+  await page.locator('.mangaShelf .hero[data-book="2"]').waitFor();
+  await click("Retomar");
+  await strip.locator('img[alt="Página 2301"]').waitFor();
+  assert(Math.abs(await fraction() - 0.38) < 0.005, "Reabrir en la misma viñeta");
+  await page.setViewportSize({width: 1100, height: 760});
+  await page.waitForTimeout(180);
+  assert(Math.abs(await fraction() - 0.38) < 0.005, "Mantener la viñeta al redimensionar");
+  const setHidden = (hidden) => page.evaluate(value => {
+    Object.defineProperty(document, "hidden", { configurable: true, value });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+  await setHidden(true);
+  assert.equal(await strip.locator("img").count(), 0);
+  await setHidden(false);
+  await strip.locator('img[alt="Página 2301"]').waitFor();
+  assert(Math.abs(await fraction() - 0.38) < 0.005);
+  console.log("OK liberar páginas al ocultar y restaurar al volver");
+  console.log("OK 5000 páginas, saltos, caché vertical y reanudación tras cambio de ventana");
   await page.keyboard.press("Escape");
   await page.locator(".mangaShelf").waitFor();
   await page.setViewportSize({ width: 760, height: 540 });

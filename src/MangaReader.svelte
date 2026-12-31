@@ -56,7 +56,9 @@
     observer: IntersectionObserver | undefined;
   const vertical = $derived(layout === "Vertical"),
     pair = $derived(layout === "Doble");
-  const last = $derived(pos + (vertical ? 1 : shown.length) >= list.length);
+  const last = $derived(
+    list.length > 0 && pos + (vertical ? 1 : shown.length) >= list.length,
+  );
   function release(i: number) {
     cache.delete(i);
     const pic = loaded.get(i);
@@ -68,8 +70,13 @@
     let cost = 0;
     for (const item of loaded.values()) cost += item.cost;
     for (const [i, item] of loaded) {
-      if (shown.includes(item) || Math.abs(i - pos) <= 1) continue;
-      if (cost > 48 * 1024 * 1024 || loaded.size > 6 || Math.abs(i - pos) > 3) {
+      if (shown.includes(item)) continue;
+      if (
+        document.hidden ||
+        cost > 48 * 1024 * 1024 ||
+        loaded.size > 6 ||
+        Math.abs(i - pos) > 3
+      ) {
         release(i);
         cost -= item.cost;
       }
@@ -85,6 +92,8 @@
     const job: Promise<Pic> = (async (): Promise<Pic> => {
       const { bitmap, blob } = await image(book.id, list[i].index);
       try {
+        if (!alive || cache.get(i) !== currentJob())
+          throw Error("Lectura interrumpida");
         let w = bitmap.width,
           h = bitmap.height,
           source = blob;
@@ -145,10 +154,58 @@
     clearTimeout(timer);
     timer = window.setTimeout(() => (show = false), 2100);
   }
+  // One local bookmark per volume. Each profile has its own WebView storage.
+  const spotKey = untrack(() => "mangaSpot:" + book.id);
+  type Spot = { page: number; total: number; fraction: number; end: boolean };
+  let spot: Spot | undefined;
+  let writeTimer = 0;
+  let resize: ResizeObserver | undefined;
+  function restoreSpot(page: number): Spot {
+    try {
+      const saved = JSON.parse(localStorage.getItem(spotKey) || "null");
+      if (
+        saved?.page === page &&
+        saved.total === list.length &&
+        Number.isFinite(saved.fraction) &&
+        saved.fraction >= 0 &&
+        saved.fraction < 1 &&
+        typeof saved.end === "boolean" &&
+        (!saved.end || page === list.length - 1)
+      )
+        return saved;
+    } catch {
+      /* A damaged bookmark should not block reading. */
+    }
+    return { page, total: list.length, fraction: 0, end: false };
+  }
+  function flushSpot() {
+    clearTimeout(writeTimer);
+    writeTimer = 0;
+    if (!spot) return;
+    try {
+      localStorage.setItem(spotKey, JSON.stringify(spot));
+    } catch {
+      /* The page number is still saved in SQLite. */
+    }
+  }
   function stopFlow() {
+    version++;
     observer?.disconnect();
     observer = undefined;
+    resize?.disconnect();
+    resize = undefined;
+    resumePaint = undefined;
     clearTimeout(prefetch);
+    flushSpot();
+    spot = undefined;
+  }
+  function align() {
+    if (!spot) return;
+    const slot = stage.children[spot.page] as HTMLElement;
+    if (slot)
+      stage.scrollTop = spot.end
+        ? stage.scrollHeight
+        : slot.offsetTop + spot.fraction * slot.offsetHeight;
   }
   async function flow(start: number, token: number) {
     shown = [];
@@ -158,62 +215,90 @@
     if (!alive || token !== version) return;
     const slots = list.map((_, i) => {
       const slot = document.createElement("div");
-      slot.style.aspectRatio = first.w + "/" + first.h;
+      // A panorama is not representative of the height of a whole volume.
+      slot.style.aspectRatio = i === start ? first.w + "/" + first.h : "2/3";
       slot.dataset.page = String(i);
       return slot;
     });
     stage.replaceChildren(...slots);
-    stage.scrollTop = slots[start].offsetTop;
+    spot = restoreSpot(start);
+    align();
+    flowWidth = stage.clientWidth;
+    resize = new ResizeObserver(() => {
+      if (!alive || version !== token) return;
+      flowWidth = stage.clientWidth;
+      align();
+    });
+    resize.observe(stage);
     const visible = new Set<HTMLElement>();
     let running = false;
     async function paint() {
-      if (running) return;
+      if (running || document.hidden || error) return;
       running = true;
       try {
-        while (alive && version === token) {
-          const slot = [...visible].find((s) => !s.firstChild);
+        while (alive && version === token && !document.hidden) {
+          const slot = [...visible]
+            .filter((s) => !s.firstChild)
+            .sort(
+              (a, b) =>
+                Math.abs(Number(a.dataset.page) - pos) -
+                Math.abs(Number(b.dataset.page) - pos),
+            )[0];
           if (!slot) break;
           const n = Number(slot.dataset.page);
           const pic = await load(n);
           if (!alive || token !== version) break;
-          if (!visible.has(slot)) {
+          if (!visible.has(slot) || document.hidden) {
             release(n);
             continue;
           }
           const img = new Image();
           img.src = pic.url;
           img.alt = "Página " + (n + 1);
-          img.style.cssText = "display:block;width:100%";
+          img.style.cssText = "display:block;width:100%;height:100%";
           slot.style.aspectRatio = pic.w + "/" + pic.h;
           slot.append(img);
+          // Correct estimates above the viewport without moving the reading point.
+          if (spot && (spot.end || n <= spot.page)) align();
         }
       } catch (e) {
-        if (token === version) error = String(e);
+        if (alive && token === version) error = String(e);
       } finally {
         running = false;
       }
     }
+    resumePaint = paint;
     observer = new IntersectionObserver(
       (entries) => {
-        if (version !== token) return;
+        if (version !== token || !observer) return;
         for (const entry of entries) {
           const slot = entry.target as HTMLElement;
           if (entry.isIntersecting) visible.add(slot);
-          else if (visible.delete(slot)) {
+          else {
+            visible.delete(slot);
             slot.replaceChildren();
             release(Number(slot.dataset.page));
           }
         }
         void paint();
       },
-      { root: stage, rootMargin: "500px 0px" },
+      { root: stage, rootMargin: "360px 0px" },
     );
     for (const slot of slots) observer.observe(slot);
     save(start);
   }
+  let resumePaint: (() => Promise<void>) | undefined;
+  let flowWidth = 0;
   function track() {
-    if (!vertical || waiting || !stage.children.length) return;
-    const y = stage.scrollTop + stage.clientHeight * 0.4;
+    if (
+      !vertical ||
+      waiting ||
+      !spot ||
+      !stage?.children.length ||
+      stage.clientWidth !== flowWidth
+    )
+      return;
+    const y = stage.scrollTop;
     let lo = 0,
       hi = stage.children.length - 1;
     while (lo < hi) {
@@ -221,12 +306,21 @@
       if ((stage.children[mid] as HTMLElement).offsetTop <= y) lo = mid;
       else hi = mid - 1;
     }
-    if (stage.scrollHeight - stage.scrollTop - stage.clientHeight < 2)
-      lo = stage.children.length - 1;
+    const end =
+      stage.scrollHeight > stage.clientHeight &&
+      stage.scrollHeight - y - stage.clientHeight < 2;
+    if (end) lo = list.length - 1;
+    const slot = stage.children[lo] as HTMLElement;
+    const fraction = Math.max(
+      0,
+      Math.min(0.999999, (y - slot.offsetTop) / Math.max(1, slot.offsetHeight)),
+    );
+    spot = { page: lo, total: list.length, fraction, end };
+    if (!writeTimer) writeTimer = window.setTimeout(flushSpot, 350);
     if (pos !== lo) save(lo);
   }
   async function go(i: number, dir = 0) {
-    if (!list.length || waiting) return;
+    if (!list.length || waiting || error) return;
     if (i >= list.length) {
       if (next) advance(next);
       else wake();
@@ -237,18 +331,21 @@
     animation?.cancel();
     waiting = true;
     error = "";
+    // An in-place jump must keep the current observer and its token alive.
+    if (vertical && dir && observer && stage.children[i]) {
+      stage.scrollTop = (stage.children[i] as HTMLElement).offsetTop;
+      waiting = false;
+      track();
+      return;
+    }
     const token = ++version;
     try {
       if (vertical) {
-        if (dir && stage.children[i]) {
-          stage.scrollTop = (stage.children[i] as HTMLElement).offsetTop;
-          save(i);
-          return;
-        }
         await flow(i, token);
         return;
       }
       const first = await load(i);
+      if (!alive || token !== version) return;
       let group = [first];
       if (pair && i > 0 && first.w <= first.h) {
         const neighbor = dir < 0 ? i - 1 : i + 1;
@@ -293,7 +390,7 @@
               .catch(() => {});
         }, 120);
     } catch (e) {
-      if (alive) error = String(e);
+      if (alive && token === version) error = String(e);
     } finally {
       waiting = false;
     }
@@ -304,7 +401,7 @@
     void go(pos + (delta > 0 && !vertical ? shown.length : delta), delta);
   }
   function change(mode: string) {
-    if (waiting) return;
+    if (waiting || mode === layout || error) return;
     stopFlow();
     if (vertical || mode === "Vertical") {
       for (const i of loaded.keys()) release(i);
@@ -330,7 +427,13 @@
       else close();
       return;
     }
-    if (e.target instanceof HTMLInputElement || e.ctrlKey || e.altKey || menu)
+    if (
+      e.target instanceof HTMLInputElement ||
+      e.ctrlKey ||
+      e.altKey ||
+      menu ||
+      e.defaultPrevented
+    )
       return;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
@@ -370,27 +473,43 @@
   async function start() {
     try {
       list = await pages(book.id);
-      if (alive) await go(Math.min(pos, list.length - 1));
+      if (!alive) return;
+      if (!list.length) throw Error("El tomo no contiene páginas compatibles.");
+      await go(Math.max(0, Math.min(pos, list.length - 1)));
     } catch (e) {
       error = String(e);
     }
   }
   onMount(() => {
     function background() {
-      if (!document.hidden) return;
+      if (!document.hidden) {
+        void resumePaint?.();
+        return;
+      }
+      flushSpot();
+      if (vertical && observer) {
+        // Keep slot dimensions but release decoded pages while minimized.
+        for (const i of loaded.keys()) {
+          stage.children[i]?.replaceChildren();
+          release(i);
+        }
+      }
       clearTimeout(prefetch);
       animation?.cancel();
       if (!vertical && !waiting)
         for (const [n, p] of loaded) if (!shown.includes(p)) release(n);
     }
     document.addEventListener("visibilitychange", background);
+    window.addEventListener("pagehide", flushSpot);
     wake();
     void start();
-    return () => document.removeEventListener("visibilitychange", background);
+    return () => {
+      document.removeEventListener("visibilitychange", background);
+      window.removeEventListener("pagehide", flushSpot);
+    };
   });
   onDestroy(() => {
     alive = false;
-    version++;
     stopFlow();
     animation?.cancel();
     clearTimeout(timer);
@@ -501,6 +620,8 @@
         onclick={() => {
           error = "";
           stopFlow();
+          for (const i of loaded.keys()) release(i);
+          cache.clear();
           void start();
         }}
       >
@@ -579,6 +700,7 @@
   .panels.vertical {
     display: block;
     overflow: auto;
+    overflow-anchor: none;
     scrollbar-width: thin;
   }
   img {

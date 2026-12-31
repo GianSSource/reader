@@ -46,7 +46,7 @@
   const volume = (b: Tome) =>
     info[b.id]?.volume || identity(b.title).volume || "1";
   const pct = (b: Tome) =>
-    b.total ? Math.round((100 * (b.pos + 1)) / b.total) : 0;
+    b.total ? (b.pos + 1 >= b.total ? 100 : Math.min(99, Math.round((100 * (b.pos + 1)) / b.total))) : 0;
   const cards = $derived(
     groups.map((g) => ({
       g,

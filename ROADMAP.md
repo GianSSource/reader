@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Historial de versiones](CHANGELOG.md)
 
-Partimos de **v1.1.0** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
+Partimos de **v1.1.1** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
 
 ## Próxima revisión de mantenimiento
 
@@ -15,7 +15,7 @@ Partimos de **v1.1.0** para Windows x64. Las siguientes prioridades son propuest
 
 ## Siguientes mejoras propuestas
 
-- **Manga**. Recuperar la posición dentro de una imagen vertical y guardar el sentido de lectura por serie. Al reabrir un tomo, comprobar que se vuelve a la misma viñeta incluso después de cambiar el tamaño de la ventana.
+- **Manga**. Guardar el sentido de lectura por serie y estudiar la sincronización de la posición interna de la tira entre equipos. La recuperación local está disponible desde 1.1.1.
 - **Biblioteca**. Identificar huecos en la numeración de una serie y permitir corregirlos sin renombrar archivos.
 - **Descargas**. Evaluar una cola con reintentos manuales y estado por archivo. Evitar guardar credenciales o direcciones temporales en el historial.
 - **Publicación**. Automatizar la comprobación de versiones entre Cargo, Tauri, scripts de distribución, documentación y etiqueta antes de publicar.

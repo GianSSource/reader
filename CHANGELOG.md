@@ -8,6 +8,16 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.1.1 · Estabilidad del lector de manga
+
+[Etiqueta v1.1.1](https://github.com/GianSSource/yachay-reader/tree/v1.1.1) · [Comparar con v1.1.0](https://github.com/GianSSource/yachay-reader/compare/v1.1.0...v1.1.1)
+
+- Reanudación local dentro de la imagen vertical por tomo y perfil. Se mantiene la posición relativa al cambiar el ancho de la ventana y al ajustar la altura real de las páginas.
+- Corrección de las páginas en blanco después de saltar con el deslizador o el teclado. Las cargas pendientes se descartan si el lector cambia de modo o se cierra.
+- Carga prioritaria de la página actual. Al ocultar la ventana se liberan las imágenes de la tira y se suspende la precarga. En modo paginado se pueden descartar también las páginas vecinas si se supera el presupuesto de caché.
+- Los tomos largos ya no aparecen como leídos por redondear el porcentaje antes de llegar a la última página.
+- Prueba de interfaz con 5.000 páginas simuladas, saltos largos, cambio de ventana, reanudación y ocultación.
+
 ## 1.1.0 · Yachay Manga
 
 [Etiqueta v1.1.0](https://github.com/GianSSource/yachay-reader/tree/v1.1.0) · [Comparar con v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.1.0)
