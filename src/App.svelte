@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {downloads as transferQueue} from "./downloads.svelte";
   import { startBookOpening, bookOrigin, canAnimateBook, type Origin } from "./bookOpening";
   import { animateTheme, uiMotion } from "./uiMotion";
   import ThemePicker from "./ThemePicker.svelte";
@@ -2107,7 +2108,16 @@
   {/if}
 </main>
 
+{#if transferQueue.notice}
+  <div class="transferNotice" role="status">
+    {transferQueue.notice}
+    <button aria-label="Cerrar notificación" onclick={()=>transferQueue.notice=""}>×</button>
+  </div>
+{/if}
 <style>
+  .transferNotice{position:fixed;z-index:9999;bottom:32px;right:24px;max-width:min(380px,85vw);background:var(--ink);color:var(--bg);box-shadow:0 8px 32px #0003;border-radius:16px;padding:12px 18px;font:500 14px/1.5 system-ui;overflow-wrap:anywhere;display:flex;align-items:center;gap:18px;pointer-events:none}
+  .transferNotice button{pointer-events:auto;color:inherit;font-size:20px;background:none;border:0}
+
   .fragment-preview {
     position: fixed;
     bottom: 65px;

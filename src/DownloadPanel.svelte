@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { downloads as q } from "./downloads.svelte";
+  import { downloads as q, stable } from "./downloads.svelte";
   import {
     BookOpen,
     Pause,
@@ -40,6 +40,12 @@
 <div class="desk">
   <div class="line">
     <h2><Download size={19} /> Cola de descargas</h2>
+    <button
+      aria-pressed={q.notifications}
+      onclick={() => q.toggleNotifications()}
+    >
+      Avisos {q.notifications ? "activos" : "inactivos"}
+    </button>
     <button aria-pressed={q.paused} onclick={() => q.toggle()}>
       {#if q.paused}<Play size={15} />Reanudar cola{:else}<Pause
           size={15}
@@ -50,6 +56,9 @@
       Cola en pausa. La transferencia activa puede terminar.
     </small>{/if}
   {#if error}<p role="alert">{error}</p>{/if}
+  {#if q.queueError}<p role="alert">
+      No se pudo guardar o recuperar la cola.
+    </p>{/if}
   {#if q.current}
     <div class="job active">
       <div>
@@ -59,10 +68,17 @@
             : q.current.bytes
               ? (q.current.bytes / 1048576).toFixed(2) + " MiB recibidos"
               : "Conectando…"}
+          {stable(q.current.url) ? "" : " · Solo esta sesión"}
         </small><progress aria-label="Descargando"></progress>
       </div>
       <button
-        disabled={q.current.stopping}
+        disabled={q.current.stopping || q.current.held}
+        onclick={() => q.current && q.hold(q.current)}
+      >
+        <Pause size={16} />Pausar descarga
+      </button>
+      <button
+        disabled={q.current.stopping || q.current.held}
         onclick={() => q.current && q.cancel(q.current.id)}
       >
         <X size={16} />Cancelar
@@ -74,9 +90,14 @@
       <Clock size={16} />
       <div>
         <strong>{job.label}</strong><small>
-          {job.host} · {job.format} · En espera
+          {job.host} · {job.format} · {job.held
+            ? "En pausa"
+            : "En espera"}{stable(job.url) ? "" : " · Solo esta sesión"}
         </small>
       </div>
+      {#if job.held}<button onclick={() => q.hold(job)}>
+          <Play size={16} />Reanudar descarga
+        </button>{/if}
       {#if i > 0}<button
           aria-label={"Priorizar " + job.label}
           title="Pasar al primer lugar"
@@ -96,8 +117,9 @@
       Cola vacía. Elige un formato en la ficha de un libro para descargarlo.
     </p>{/if}
   <small>
-    Las descargas continúan mientras Yachay esté abierto. Al salir se descarta
-    la cola pendiente.
+    Al reiniciar se recuperan los enlaces estables. Los enlaces temporales solo
+    duran esta sesión. Si el servidor no admite reanudación, el archivo se
+    descarga desde el principio.
   </small>
   <div class="line">
     <h2><History size={19} /> Historial</h2>

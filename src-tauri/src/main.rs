@@ -514,6 +514,7 @@ fn main() {
             download::web_import,
             download::web_catalog,
             download::web_cancel,
+            download::web_discard,
             download::web_browser,
             fulltext::index_scan,
             fulltext::index_store,

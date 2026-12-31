@@ -37,8 +37,29 @@ type Task = {
   format: string;
   bytes: number;
   stopping: boolean;
+  held: boolean;
 };
 type RecordItem = Entry & { retry?: string; reason?: string };
+const queueKey = "yachay.queue.v1";
+export function stable(raw: string) {
+  try {
+    const u = new URL(raw);
+    return (
+      raw.length <= 8192 &&
+      u.protocol === "https:" &&
+      !u.username &&
+      !u.password &&
+      !u.port &&
+      !u.hash &&
+      (!u.search ||
+        (u.hostname === "ww3.lectulandia.com" &&
+          u.pathname === "/download.php" &&
+          [...u.searchParams.keys()].every((k) => k === "d" || k === "t")))
+    );
+  } catch {
+    return false;
+  }
+}
 const key = "yachay.downloads.v1";
 function restore(): RecordItem[] {
   try {
@@ -52,7 +73,8 @@ function restore(): RecordItem[] {
             typeof e.label === "string" &&
             typeof e.host === "string" &&
             typeof e.format === "string" &&
-            Number.isFinite(e.time) && Math.abs(e.time) <= 8.64e15 &&
+            Number.isFinite(e.time) &&
+            Math.abs(e.time) <= 8.64e15 &&
             ["Añadido", "Duplicado", "Cancelado", "Error"].includes(e.state),
         )
         .map(({ label, host, format, time, state, book }) => ({
@@ -81,6 +103,89 @@ class Downloads {
     number,
     { resolve: (value: Reply) => void; reject: (e: string) => void }
   >();
+  notice = $state("");
+  notifications = $state(true);
+  queueError = $state(false);
+  private timer?: number;
+  notify(message: string) {
+    if (!this.notifications) return;
+    this.notice = message;
+    clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => (this.notice = ""), 5500);
+  }
+  toggleNotifications() {
+    this.notifications = !this.notifications;
+    this.notice = "";
+    this.saveQueue();
+  }
+  private saveQueue() {
+    if (this.restoring) return;
+    const tasks = this.current ? [this.current, ...this.queued] : this.queued;
+    try {
+      localStorage.setItem(
+        queueKey,
+        JSON.stringify({
+          paused: this.paused,
+          notifications: this.notifications,
+          tasks: tasks
+            .filter((t) => !t.stopping && stable(t.url))
+            .map(({ url, label, format, held }) => ({
+              url,
+              label,
+              format,
+              held,
+            })),
+        }),
+      );
+      this.queueError = false;
+    } catch {
+      this.queueError = true;
+    }
+  }
+  private restoring = true;
+  constructor() {
+    try {
+      const data = JSON.parse(localStorage.getItem(queueKey) || "{}");
+      this.paused = data.paused === true;
+      this.notifications = data.notifications !== false;
+      if (Array.isArray(data.tasks))
+        for (const t of data.tasks.slice(0, 50)) {
+          if (
+            typeof t?.url !== "string" ||
+            !stable(t.url) ||
+            typeof t.label !== "string" ||
+            typeof t.format !== "string"
+          )
+            continue;
+          try {
+            const job = this.enqueue(t.url, t.label, t.format, t.held === true);
+            void job.promise.catch(() => {});
+          } catch {}
+        }
+    } catch {
+      this.queueError = true;
+    }
+    this.restoring = false;
+    if (this.count)
+      queueMicrotask(() => {
+        this.notify("Cola recuperada · " + this.count + " pendientes");
+        void this.pump();
+      });
+  }
+  async hold(job: Task) {
+    if (job.stopping) return;
+    job.held = !job.held;
+    this.saveQueue();
+    if (this.current?.id === job.id) {
+      try {
+        await invoke("web_cancel", { catalog: false, pause: true });
+      } catch {
+        job.held = false;
+        this.saveQueue();
+        this.notify("No se pudo pausar la descarga");
+      }
+    } else void this.pump();
+  }
   private persist() {
     try {
       localStorage.setItem(
@@ -102,6 +207,13 @@ class Downloads {
     }
   }
   clear() {
+    for (const item of this.history)
+      if (
+        item.retry &&
+        !this.queued.some((t) => t.url === item.retry) &&
+        this.current?.url !== item.retry
+      )
+        void invoke("web_discard", { url: item.retry }).catch(() => {});
     this.history = [];
     this.persist();
   }
@@ -111,6 +223,7 @@ class Downloads {
     book?: Download,
     reason?: string,
   ) {
+    this.notify(state + " · " + task.label);
     this.history.unshift({
       label: task.label,
       host: task.host,
@@ -124,11 +237,12 @@ class Downloads {
     this.history.length = Math.min(100, this.history.length);
     this.persist();
   }
-  enqueue(url: string, label: string, format: string) {
+  enqueue(url: string, label: string, format: string, held = false) {
     if (this.current?.url === url || this.queued.some((j) => j.url === url))
       throw Error("El enlace ya está en la cola.");
     if (this.count >= 50)
       throw Error("La cola está llena. Espera a que termine una descarga.");
+    const host = new URL(url).hostname;
     const id = ++this.serial;
     const promise = new Promise<Reply>((resolve, reject) =>
       this.callbacks.set(id, { resolve, reject }),
@@ -137,44 +251,55 @@ class Downloads {
       id,
       url,
       label: label.slice(0, 180),
-      host: new URL(url).hostname,
+      host,
+      held,
       format,
       bytes: 0,
       stopping: false,
     });
+    this.saveQueue();
     void this.pump();
     return { id, promise };
   }
   toggle() {
     this.paused = !this.paused;
+    this.saveQueue();
     void this.pump();
   }
   first(id: number) {
     const i = this.queued.findIndex((t) => t.id === id);
     if (i > 0) this.queued.unshift(this.queued.splice(i, 1)[0]);
+    this.saveQueue();
   }
   async cancel(id: number) {
     if (this.current?.id === id) {
       this.current.stopping = true;
+      this.saveQueue();
       try {
         await invoke("web_cancel", { catalog: false });
       } catch {
         if (this.current?.id === id) this.current.stopping = false;
+        this.saveQueue();
       }
       return;
     }
     const i = this.queued.findIndex((t) => t.id === id);
     if (i < 0) return;
     const task = this.queued.splice(i, 1)[0];
+    this.saveQueue();
+    void invoke("web_discard", { url: task.url }).catch(() => {});
     this.record(task, "Cancelado");
     this.callbacks.get(id)?.reject("Descarga cancelada.");
     this.callbacks.delete(id);
   }
   async pump() {
-    if (this.current || this.paused || this.quick) return;
-    const task = this.queued.shift();
+    if (this.restoring || this.current || this.paused || this.quick) return;
+    const i = this.queued.findIndex((t) => !t.held);
+    if (i < 0) return;
+    const task = this.queued.splice(i, 1)[0];
     if (!task) return;
     this.current = task;
+    this.saveQueue();
     const cb = this.callbacks.get(task.id)!;
     try {
       const reply = await requestWeb(
@@ -193,6 +318,10 @@ class Downloads {
       }
       cb.resolve(reply);
     } catch (e) {
+      if (task.held && !task.stopping) {
+        this.queued.unshift(task);
+        return;
+      }
       const message = String(e);
       this.record(
         task,
@@ -202,8 +331,9 @@ class Downloads {
       );
       cb.reject(message);
     } finally {
-      this.callbacks.delete(task.id);
+      if (!this.queued.includes(task)) this.callbacks.delete(task.id);
       this.current = undefined;
+      this.saveQueue();
       void this.pump();
     }
   }
@@ -226,6 +356,7 @@ class Downloads {
             format: "",
             bytes: 0,
             stopping: false,
+            held: false,
           },
           reply.duplicate ? "Duplicado" : "Añadido",
           reply,

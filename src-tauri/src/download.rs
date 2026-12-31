@@ -1,4 +1,6 @@
 use super::*;
+#[path = "resume.rs"]
+mod resume;
 use serde_json::{json, Value};
 use std::{
     fs,
@@ -56,6 +58,9 @@ fn public(ip: Ipv4Addr) -> bool {
         && !(a == 192 && b == 88 && c == 99)
 }
 fn cancelled(status: &AtomicU8) -> Result<()> {
+    if status.load(Ordering::Acquire) == 3 {
+        return Err("Descarga pausada.".into());
+    }
     if status.load(Ordering::Acquire) == 2 {
         return Err("Descarga cancelada.".into());
     }
@@ -108,9 +113,7 @@ fn transfer(
     for _ in 0..8 {
         cancelled(status)?;
         let host = url.domain().ok_or("Dominio incorrecto")?;
-        if catalog && !matches!(host, "www.gutenberg.org" | "ww3.lectulandia.com") {
-            return Err("Destino de catálogo no admitido.".into());
-        }
+
         let ip = (host, 443)
             .to_socket_addrs()
             .map_err(|_| "No se pudo resolver el dominio.")?
@@ -121,6 +124,20 @@ fn transfer(
             .ok_or("Se necesita una dirección IPv4 pública.")?;
         // Pin the validated address. Revalidate each redirect, including its scheme.
         let mut command = windows("System32/curl.exe")?;
+        command.arg("-q");
+        let prior = if catalog {
+            None
+        } else {
+            resume::checkpoint(path, &url)
+        };
+        if let Some((n, tag)) = &prior {
+            command.args([
+                "--range",
+                &format!("{n}-"),
+                "--header",
+                &format!("If-Range: {tag}"),
+            ]);
+        }
         if let Some((jar, page)) = &session {
             if page == &url {
                 command.arg("--cookie-jar").arg(&jar.0);
@@ -134,7 +151,7 @@ fn transfer(
         }
         let mut child = command
             .args([
-                "-q",
+                "--include",
                 "--silent",
                 "--globoff",
                 "--proto",
@@ -152,11 +169,7 @@ fn transfer(
                 &limit.to_string(),
                 "--user-agent",
                 concat!("Yachay/", env!("CARGO_PKG_VERSION"), " (Windows)"),
-                "--write-out",
-                "%{http_code}\n%{redirect_url}\n",
-                "--output",
             ])
-            .arg(path)
             .arg("--url")
             .arg(url.as_str())
             .stdin(Stdio::null())
@@ -164,6 +177,13 @@ fn transfer(
             .stdout(Stdio::piped())
             .spawn()
             .map_err(|_| "No se pudo iniciar curl de Windows.")?;
+        let input = child.stdout.take().unwrap();
+        let dest = path.to_owned();
+        let source = url.clone();
+        let ranged = prior.is_some();
+        let receiver = std::thread::spawn(move || {
+            resume::receive(input, &dest, &source, prior, limit, !catalog)
+        });
         let started = Instant::now();
         let mut last = 0;
         loop {
@@ -171,6 +191,7 @@ fn transfer(
             if cancelled(status).is_err() || size > limit || started.elapsed().as_secs() > 185 {
                 let _ = child.kill();
                 let _ = child.wait();
+                let _ = receiver.join();
                 cancelled(status)?;
                 return Err("Se superó el límite de tamaño o tiempo.".into());
             }
@@ -184,6 +205,13 @@ fn transfer(
             std::thread::sleep(Duration::from_millis(100));
         }
         let out = child.wait_with_output().map_err(err)?;
+        let received = receiver
+            .join()
+            .map_err(|_| "Error al recibir la descarga.")?;
+        if ranged && matches!(received, Ok((416, _, _)) | Err(_)) && out.status.success() {
+            resume::discard(path);
+            continue;
+        }
         if !out.status.success() {
             return Err(match out.status.code() {
                 Some(63) => "Descarga mayor de 256 MiB.",
@@ -192,10 +220,12 @@ fn transfer(
             }
             .into());
         }
-        let meta = String::from_utf8_lossy(&out.stdout);
-        let mut lines = meta.lines();
-        match lines.next() {
-            Some("200") => {
+        let (code, location, size) = received?;
+        match code {
+            200 | 206 => {
+                if size == 0 {
+                    return Err("Respuesta vacía.".into());
+                }
                 let intermediate = host == "ww3.lectulandia.com" && url.path() == "/download.php";
                 let hosted = session.as_ref().is_some_and(|(_, page)| page == &url);
                 if (intermediate || hosted)
@@ -221,8 +251,9 @@ fn transfer(
                 }
                 return Ok(url);
             }
-            Some("301" | "302" | "303" | "307" | "308") => {
-                let next = lines.next().unwrap_or_default();
+            301 | 302 | 303 | 307 | 308 => {
+                let next = url.join(&location).map_err(err)?;
+                let next = next.as_str();
                 if session.is_some() && next.starts_with("http:") {
                     return Err(
                         "El alojamiento rechazó la descarga segura. Prueba en el navegador.".into(),
@@ -230,7 +261,7 @@ fn transfer(
                 }
                 url = address(next)?
             }
-            Some("403" | "401" | "429") => {
+            403 | 401 | 429 => {
                 return Err(
                     "La web solicita acceso o limita las consultas. Continúa en el navegador."
                         .into(),
@@ -304,18 +335,20 @@ fn fetch(
     let url = address(input)?;
     let dir = db_path.with_extension("descargas");
     fs::create_dir_all(&dir).map_err(err)?;
-    let tmp = dir.join(format!(
-        "{}-{}.part",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_err(err)?
-            .as_nanos()
-    ));
-    fs::File::create_new(&tmp).map_err(err)?;
-    let tmp = Temp(tmp);
-    let final_url = transfer(url, &tmp.0, progress, false)?;
-    cancelled(&STATUS)?;
+    let path = resume::partial(&dir, &url);
+    let final_url = match transfer(url, &path, progress, false)
+        .and_then(|u| cancelled(status).map(|_| u))
+    {
+        Ok(u) => u,
+        Err(e) => {
+            if status.load(Ordering::Acquire) == 2 || !path.with_extension("validator").exists() {
+                resume::discard(&path);
+            }
+            return Err(e);
+        }
+    };
+    let _ = fs::remove_file(path.with_extension("validator"));
+    let tmp = Temp(path);
     let Some(kind) = format(&tmp.0)? else {
         let html = fs::read(&tmp.0).map_err(err)?;
         return Ok(json!({"url":final_url.as_str(),"html":String::from_utf8_lossy(&html)}));
@@ -418,13 +451,24 @@ pub async fn web_catalog(url: String, progress: tauri::ipc::Channel<u64>) -> Res
 }
 
 #[tauri::command]
-pub fn web_cancel(catalog: Option<bool>) {
+pub fn web_discard(home: State<Home>, url: String) -> Result<()> {
+    let path = resume::partial(&home.file().with_extension("descargas"), &address(&url)?);
+    resume::discard(&path);
+    Ok(())
+}
+#[tauri::command]
+pub fn web_cancel(catalog: Option<bool>, pause: Option<bool>) {
     let status = if catalog.unwrap_or(false) {
         &CATALOG
     } else {
         &STATUS
     };
-    let _ = status.compare_exchange(1, 2, Ordering::AcqRel, Ordering::Acquire);
+    let _ = status.compare_exchange(
+        1,
+        if pause.unwrap_or(false) { 3 } else { 2 },
+        Ordering::AcqRel,
+        Ordering::Acquire,
+    );
 }
 #[tauri::command]
 pub fn web_browser(url: String) -> Result<()> {

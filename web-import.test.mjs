@@ -36,9 +36,26 @@ try {
         if (cmd !== "web_import" && cmd !== "web_catalog") return null;
         const { url } = args;
         window.calls.push(url);
-        if(url.startsWith("https://www.gutenberg.org/ebooks/search.opds/")) return {url,html:'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Orgullo</title><content>Jane Austen</content><link rel="subsection" href="/ebooks/1342.opds"/></entry></feed>'};
-        if(url.endsWith('/1342.opds'))return{url,html:'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Orgullo</title><author><name>Jane Austen</name></author><link type="application/epub+zip" rel="http://opds-spec.org/acquisition" href="https://www.gutenberg.org/ebooks/1342.epub3.images"/></entry></feed>'};
-        if(url.endsWith('/fail.epub') && window.calls.filter(x=>x===url).length===1) throw Error('fallo de prueba');
+        if (url === "https://example.org/catalog")
+          return {
+            url,
+            html: '<feed xmlns="http://www.w3.org/2005/Atom"><title>Pruebas</title><entry><title>Ejemplo</title><author><name>Autor</name></author><link rel="http://opds-spec.org/acquisition/open-access" type="application/epub+zip" href="/demo.epub"/><link rel="http://opds-spec.org/acquisition" type="application/pdf" href="javascript:alert(1)"/></entry></feed>',
+          };
+        if (url.startsWith("https://www.gutenberg.org/ebooks/search.opds/"))
+          return {
+            url,
+            html: '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Orgullo</title><content>Jane Austen</content><link rel="subsection" href="/ebooks/1342.opds"/></entry></feed>',
+          };
+        if (url.endsWith("/1342.opds"))
+          return {
+            url,
+            html: '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Orgullo</title><author><name>Jane Austen</name></author><link type="application/epub+zip" rel="http://opds-spec.org/acquisition" href="https://www.gutenberg.org/ebooks/1342.epub3.images"/></entry></feed>',
+          };
+        if (
+          url.endsWith("/fail.epub") &&
+          window.calls.filter((x) => x === url).length === 1
+        )
+          throw Error("fallo de prueba");
         if (url.includes("?s=") || url.includes("/genero/"))
           return {
             url,
@@ -142,36 +159,110 @@ try {
   await click("Descargas");
   await click("Pausar cola");
   await click("Enlace HTTPS");
-  for(const n of ["primero","otro","ultimo"]) {
-    await discover.getByRole("textbox").fill("https://example.org/"+n+".epub?token=no-guardar");
+  for (const n of ["primero", "otro", "ultimo"]) {
+    await discover
+      .getByRole("textbox")
+      .fill("https://example.org/" + n + ".epub?token=no-guardar");
     await click("Abrir enlace");
   }
   await click("Descargas");
+  assert(
+    !(await page.evaluate(() =>
+      localStorage["yachay.queue.v1"].includes("no-guardar"),
+    )),
+  );
   await click("Priorizar ultimo");
   await click("Cancelar otro");
   await click("Biblioteca");
   await click("Descubre");
   await click("Reanudar cola");
-  await page.waitForFunction(()=>window.calls.some(url=>url.includes("primero.epub")));
-  assert.deepEqual(await page.evaluate(()=>window.calls.filter(u=>u.includes("no-guardar")).map(u=>new URL(u).pathname)),["/ultimo.epub","/primero.epub"]);
+  await page.waitForFunction(() =>
+    window.calls.some((url) => url.includes("primero.epub")),
+  );
+  assert.deepEqual(
+    await page.evaluate(() =>
+      window.calls
+        .filter((u) => u.includes("no-guardar"))
+        .map((u) => new URL(u).pathname),
+    ),
+    ["/ultimo.epub", "/primero.epub"],
+  );
   await discover.getByText(/Cola vacía/).waitFor();
-  assert(!(await page.evaluate(()=>localStorage["yachay.downloads.v1"].includes("no-guardar"))));
+  assert(
+    !(await page.evaluate(() =>
+      localStorage["yachay.downloads.v1"].includes("no-guardar"),
+    )),
+  );
   await page.reload();
   await click("Descubre");
   await click("Descargas");
-  await discover.getByText("ultimo",{exact:true}).waitFor();
+  await discover.getByText("ultimo", { exact: true }).waitFor();
   await click("Borrar historial");
   await click("Confirmar borrado");
-  assert.equal(await page.evaluate(()=>localStorage["yachay.downloads.v1"]),"[]");
+  assert.equal(
+    await page.evaluate(() => localStorage["yachay.downloads.v1"]),
+    "[]",
+  );
   await click("Enlace HTTPS");
   await discover.getByRole("textbox").fill("https://example.org/fail.epub");
   await click("Abrir enlace");
   await discover.getByText(/fallo de prueba/).waitFor();
   await click("Descargas");
   await click("Reintentar");
-  await discover.getByText("Añadido",{exact:true}).waitFor();
-  assert.equal(await page.evaluate(()=>window.calls.filter(u=>u.endsWith("/fail.epub")).length),2);
-  console.log("OK Gutenberg, cola, prioridad, historial local, privacidad y reintento");
+  await discover.getByText("Añadido", { exact: true }).waitFor();
+  assert.equal(
+    await page.evaluate(
+      () => window.calls.filter((u) => u.endsWith("/fail.epub")).length,
+    ),
+    2,
+  );
+  console.log(
+    "OK Gutenberg, cola, prioridad, historial local, privacidad y reintento",
+  );
+  await click("OPDS");
+  await discover.getByRole("textbox").fill("https://example.org/catalog");
+  await click("Abrir catálogo");
+  await click("Guardar fuente");
+  await discover.locator(".hit").click();
+  assert.equal(await discover.locator(".files button").count(), 1);
+  await click("Descargas");
+  await click("Pausar cola");
+  await click("Descargas");
+  await click("EPUB");
+  await page.reload();
+  await click("Descubre");
+  await click("Descargas");
+  await discover.getByText("Ejemplo", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.calls.length), 0);
+  await click("Reanudar cola");
+  await discover.getByText(/Cola vacía/).waitFor();
+  assert.equal(
+    await page.evaluate(() => window.calls[0]),
+    "https://example.org/demo.epub",
+  );
+  await page
+    .locator(".transferNotice")
+    .getByText(/Añadido/)
+    .waitFor();
+  await click("Avisos activos");
+  await click("OPDS");
+  await click("Quitar fuente");
+  await click("Enlace HTTPS");
+  await discover.getByRole("textbox").fill("https://example.org/slow");
+  await click("Abrir enlace");
+  await click("Descargas");
+  await click("Pausar descarga");
+  await discover.getByText(/En pausa/).waitFor();
+  await page.reload();
+  await click("Descubre");
+  await click("Descargas");
+  await discover.getByText(/En pausa/).waitFor();
+  assert.equal(await page.evaluate(() => window.calls.length), 0);
+  await click("Reanudar descarga");
+  await click("Cancelar");
+  await discover.getByText(/Cola vacía/).waitFor();
+  assert.equal(await page.locator(".transferNotice").count(), 0);
+  console.log("OK OPDS, recuperación de cola, pausa individual y avisos");
   assert.deepEqual(errors, []);
   console.log(
     "OK Descubre, exploración, búsqueda, navegación, fichas, duplicados, enlaces y cancelación",

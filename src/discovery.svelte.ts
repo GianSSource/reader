@@ -1,11 +1,17 @@
+import { opdsPage } from "./opds";
+import type { Link } from "./webLinks";
 import { invoke } from "@tauri-apps/api/core";
 import { webLinks } from "./webLinks";
 import { downloads, requestWeb, type Download } from "./downloads.svelte";
 import { gutenberg, gutenbergPage } from "./gutenberg";
 
-type Page = ReturnType<typeof webLinks> & { address: string; label: string };
+type Page = ReturnType<typeof webLinks> & {
+  address: string;
+  label: string;
+  files?: Map<string, Link[]>;
+};
 export const catalog = "https://ww3.lectulandia.com/";
-export type Source = "Lectulandia" | "Gutenberg" | "HTTPS";
+export type Source = "Lectulandia" | "Gutenberg" | "HTTPS" | "OPDS";
 export class Discovery {
   source = $state<Source>("Lectulandia");
   direct = $derived(this.source === "HTTPS");
@@ -36,6 +42,28 @@ export class Discovery {
     this.task = undefined;
     this.page = this.history.pop();
     this.target = this.page?.address || "";
+    this.result = undefined;
+    this.error = "";
+  }
+  openFile(hit: Link) {
+    const page = this.page;
+    const files = page?.files?.get(hit.href);
+    if (!page || !files) return false;
+    this.resetSelection();
+    this.history.push(page);
+    this.page = {
+      ...page,
+      files: undefined,
+      links: files,
+      title: hit.title,
+      author: hit.author || "",
+      label: hit.title,
+    };
+    return true;
+  }
+  private resetSelection() {
+    this.version++;
+    this.task = undefined;
     this.result = undefined;
     this.error = "";
   }
@@ -71,10 +99,16 @@ export class Discovery {
           new URL(reply.url).origin === gutenberg &&
           new URL(reply.url).pathname.includes(".opds")
             ? gutenbergPage(reply.html, reply.url, label)
-            : webLinks(reply.html, reply.url, label);
+            : this.source === "OPDS"
+              ? opdsPage(reply.html, reply.url)
+              : webLinks(reply.html, reply.url, label);
         if (this.page) this.history.push(this.page);
         if (this.history.length > 12) this.history.shift();
-        this.page = { ...parsed, address: reply.url, label };
+        this.page = {
+          ...parsed,
+          address: reply.url,
+          label: this.source === "OPDS" ? parsed.title : label,
+        };
         this.target = reply.url;
       } else this.result = reply;
     } catch (e) {

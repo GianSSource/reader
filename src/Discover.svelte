@@ -1,4 +1,14 @@
 <script lang="ts">
+  import { presets, sources, storeSources, safe } from "./opds";
+  let feeds = $state(sources());
+  function saveFeeds(list: string[]) {
+    try {
+      storeSources(list);
+      feeds = list;
+    } catch {
+      s.error = "No se pudieron guardar las fuentes en el perfil.";
+    }
+  }
   import DownloadPanel from "./DownloadPanel.svelte";
   import { downloads as q } from "./downloads.svelte";
   import { gutenbergSearch } from "./gutenberg";
@@ -89,6 +99,17 @@
     const term = value.trim();
     if (!term || s.pending) return;
     s.query = term;
+    if (s.source === "OPDS") {
+      const href = safe(term);
+      if (!href) {
+        s.reset();
+        s.error =
+          "Introduce una URL HTTPS de un catálogo OPDS sin credenciales.";
+        return;
+      }
+      visit(href, new URL(href).hostname, true);
+      return;
+    }
     if (s.direct) {
       try {
         const u = new URL(term);
@@ -162,6 +183,13 @@
       </button>
       <button
         disabled={s.pending}
+        aria-pressed={s.source === "OPDS" && !s.manager}
+        onclick={() => reset("OPDS")}
+      >
+        <Orbit size={16} />OPDS
+      </button>
+      <button
+        disabled={s.pending}
         aria-pressed={s.direct && !s.manager}
         onclick={() => reset("HTTPS")}
       >
@@ -192,7 +220,9 @@
       <div class="inner">
         {#if !page && !s.pending && !s.result && !s.direct}
           <div class="eyebrow">Catálogo en línea</div>
-          <h2>Tu próxima lectura</h2>
+          <h2>
+            {s.source === "OPDS" ? "Tus catálogos" : "Tu próxima lectura"}
+          </h2>
           <div class="art" aria-hidden="true">
             {#each [Sun, Leaf, MoonStar] as Icon}<div>
                 <Icon strokeWidth={1.1} />
@@ -208,16 +238,24 @@
           <input
             bind:this={field}
             disabled={s.pending}
-            aria-label={s.direct ? "Enlace HTTPS" : "Buscar en " + s.source}
+            aria-label={s.source === "OPDS"
+              ? "Catálogo OPDS"
+              : s.direct
+                ? "Enlace HTTPS"
+                : "Buscar en " + s.source}
             bind:value={s.query}
-            maxlength={s.direct ? 8192 : 180}
+            maxlength={s.source === "OPDS" || s.direct ? 8192 : 180}
             autocomplete="off"
-            placeholder={s.direct ? "https://…" : "Título o autor…"}
+            placeholder={s.source === "OPDS"
+              ? "URL HTTPS de un catálogo OPDS…"
+              : s.direct
+                ? "https://…"
+                : "Título o autor…"}
           />
           <button class="solid" disabled={s.pending || !s.query.trim()}>
-            {#if s.direct}<Download size={17} />Abrir enlace{:else}<Search
+            {#if s.source === "OPDS"}<Orbit size={17} />Abrir catálogo{:else if s.direct}<Download
                 size={17}
-              />Buscar{/if}
+              />Abrir enlace{:else}<Search size={17} />Buscar{/if}
           </button>
         </form>
       </div>
@@ -262,7 +300,9 @@
     {:else}
       {#if s.error}<div class="feedback" role="alert">
           <div>{s.error}</div>
-          {#if s.target}<button onclick={() => visit(s.target, s.label, false, s.lastFormat)}>
+          {#if s.target}<button
+              onclick={() => visit(s.target, s.label, false, s.lastFormat)}
+            >
               Reintentar
             </button>{/if}
         </div>{/if}
@@ -293,6 +333,11 @@
           >
             <ArrowLeft size={16} />{s.history.length ? "Volver" : "Explorar"}
           </button>
+          {#if s.source === "OPDS" && page.address === safe(s.query) && !new URL(page.address).search && !feeds.includes(page.address) && feeds.length < 20}
+            <button onclick={() => page && saveFeeds([...feeds, page.address])}>
+              Guardar fuente
+            </button>
+          {/if}
           {#if hits.length}<h2>{page.label}</h2>{/if}
           <button class="muted" onclick={() => reset(s.source)}>
             Nueva búsqueda
@@ -301,7 +346,13 @@
         {#if hits.length}
           <div class="catalogGrid">
             {#each hits as link (link.href)}
-              <button class="hit" onclick={() => visit(link.href, link.title)}>
+              <button
+                class="hit"
+                onclick={() => {
+                  if (s.openFile(link)) top();
+                  else visit(link.href, link.title);
+                }}
+              >
                 {@render cover(link.cover)}
                 <span>
                   <strong>{link.title}</strong><small>
@@ -360,6 +411,26 @@
               : "No encontramos libros. Prueba con otro título o autor."}
           </p>
         {/if}
+      {:else if s.source === "OPDS"}
+        <h2>Catálogos disponibles</h2>
+        <div class="authors">
+          {#each presets as feed}<button onclick={() => search(feed.url)}>
+              <BookOpen size={16} />{feed.name}
+            </button>{/each}
+        </div>
+        {#each feeds as feed}
+          <div class="queueStrip">
+            <button onclick={() => search(feed)}>{feed.slice(8)}</button><button
+              onclick={() => saveFeeds(feeds.filter((f) => f !== feed))}
+            >
+              Quitar fuente
+            </button>
+          </div>
+        {/each}
+        <p>
+          Abre una fuente pública OPDS 1.x (Atom). Puedes guardar hasta 20
+          direcciones sin parámetros en tu perfil.
+        </p>
       {:else if s.source === "Gutenberg"}
         <div class="catalogRow">
           <h2>Project Gutenberg</h2>
@@ -420,7 +491,9 @@
     <small class="foot">
       {s.direct
         ? "Se consultará el sitio del enlace."
-        : "Las consultas se envían a " + s.source + "."} Descarga solo obras autorizadas.
+        : s.source === "OPDS"
+          ? "Cada consulta se envía al catálogo elegido."
+          : "Las consultas se envían a " + s.source + "."} Descarga solo obras autorizadas.
       Máximo 256 MiB por archivo.
     </small>
   {/if}
@@ -429,6 +502,7 @@
 <style>
   .mast,
   .sources,
+  .catalogRow,
   .queueStrip {
     flex-wrap: wrap;
   }

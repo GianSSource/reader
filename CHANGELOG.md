@@ -8,6 +8,15 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.1.4 · Reanudación y fuentes OPDS
+
+[Etiqueta v1.1.4](https://github.com/GianSSource/yachay-reader/tree/v1.1.4) · [Comparar con v1.1.3](https://github.com/GianSSource/yachay-reader/compare/v1.1.3...v1.1.4)
+
+- Pausa individual y reanudación mediante rangos HTTP con comprobación de versión y posición.
+- Recuperación de la cola por perfil con prioridades y pausas. Los enlaces temporales se identifican en la interfaz.
+- Avisos opcionales dentro de la aplicación sobre la cola y el resultado de cada descarga.
+- Fuentes públicas OPDS 1.x (Atom), navegación por categorías, selección de formatos y hasta 20 fuentes guardadas.
+
 ## 1.1.3 · Descargas en segundo plano
 
 [Etiqueta v1.1.3](https://github.com/GianSSource/yachay-reader/tree/v1.1.3) · [Comparar con v1.1.2](https://github.com/GianSSource/yachay-reader/compare/v1.1.2...v1.1.3)
