@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
     fs,
-    io::{Read, Write},
+    io::Read,
     os::windows::fs::MetadataExt,
     path::Path,
 };
@@ -66,23 +66,33 @@ pub async fn read_book(
     .map_err(err)?
 }
 fn pin(c: &Connection, file: &Path, id: i64, source: &Path) -> Result<()> {
-    use sha2::{Digest, Sha256};
-    let before = stamp(&source.metadata().map_err(err)?);
-    let data = bytes(source)?;
-    let hash = exchange::hex(Sha256::digest(&data));
-    if before != stamp(&source.metadata().map_err(err)?) {
-        return Err("El original ha cambiado. Vuelve a intentarlo.".into());
+    let input = fs::File::open(source).map_err(err)?;
+    let meta = input.metadata().map_err(err)?;
+    let len = meta.len();
+    if !(1..=LIMIT).contains(&len) {
+        return Err("Archivo vacío o superior a 256 MiB".into());
     }
+    let before = stamp(&meta);
     let dst = local(file, id);
     fs::create_dir_all(cache_dir(file)).map_err(err)?;
-    let tmp = dst.with_extension(format!("{}.tmp", std::process::id()));
+    let tmp = dst.with_extension(format!(
+        "{}-{}.tmp",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(err)?
+            .as_nanos()
+    ));
     let mut f = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&tmp)
         .map_err(err)?;
     let result = (|| {
-        f.write_all(&data).map_err(err)?;
+        let (hash, count) = exchange::digest_into(input.take(len + 1), &mut f)?;
+        if count != len || before != stamp(&source.metadata().map_err(err)?) {
+            return Err("El original ha cambiado. Vuelve a intentarlo.".into());
+        }
         f.sync_all().map_err(err)?;
         drop(f);
         let tx = c.unchecked_transaction().map_err(err)?;
@@ -148,7 +158,11 @@ pub struct Report {
     pub errors: usize,
     pub hashed: usize,
 }
-fn inventory(roots: Vec<PathBuf>, report: &mut Report) -> HashMap<PathBuf, String> {
+fn inventory(
+    roots: Vec<PathBuf>,
+    report: &mut Report,
+    unavailable: &mut HashSet<PathBuf>,
+) -> HashMap<PathBuf, String> {
     let mut todo = roots;
     let mut found = HashMap::new();
     let mut visited = HashSet::new();
@@ -161,18 +175,22 @@ fn inventory(roots: Vec<PathBuf>, report: &mut Report) -> HashMap<PathBuf, Strin
             .is_ok_and(|m| m.is_dir() && m.file_attributes() & 0x400 == 0)
         {
             report.errors += 1;
+            unavailable.insert(dir);
             continue;
         }
         let Ok(entries) = dir.read_dir() else {
+            unavailable.insert(dir);
             report.errors += 1;
             continue;
         };
         for e in entries {
             let Ok(e) = e else {
+                unavailable.insert(dir.clone());
                 report.errors += 1;
                 continue;
             };
             let Ok(m) = e.metadata() else {
+                unavailable.insert(e.path());
                 report.errors += 1;
                 continue;
             };
@@ -217,12 +235,23 @@ pub fn scan(c: &Connection, roots: Vec<PathBuf>, audit: bool) -> Result<Report> 
     if roots.is_empty() && !audit {
         return Ok(report);
     }
-    let mut files = inventory(roots.clone(), &mut report);
+    let mut unavailable = HashSet::new();
+    let mut files = inventory(roots.clone(), &mut report, &mut unavailable);
     let mut known: HashMap<String, PathBuf> = HashMap::new();
     let mut absent: HashMap<String, Vec<(i64, PathBuf)>> = HashMap::new();
     let rows=c.prepare("SELECT books.id,path,coalesce(time,''),coalesce(hash,'') FROM books LEFT JOIN fingerprints USING(id) ORDER BY books.id").map_err(err)?.query_map([],|r|Ok((r.get::<_,i64>(0)?,PathBuf::from(r.get::<_,String>(1)?),r.get::<_,String>(2)?,r.get::<_,String>(3)?))).map_err(err)?.collect::<rusqlite::Result<Vec<_>>>().map_err(err)?;
     for (id, p, old, mut hash) in rows {
         let stamp_now = files.remove(&p);
+        // A failed directory listing is not evidence of a deleted book.
+        if stamp_now.is_none()
+            && !unavailable.is_empty()
+            && p.ancestors().any(|a| unavailable.contains(a))
+        {
+            if !hash.is_empty() {
+                known.entry(hash).or_insert(p);
+            }
+            continue;
+        }
         if !audit
             && stamp_now.is_none()
             && !roots.iter().any(|r| p.starts_with(r))
@@ -448,6 +477,7 @@ fn incremental_scan_and_offline() {
     change(&c, 1, "m", Some("{}")).unwrap();
     pin(&c, &file, 1, &p).unwrap();
     fs::rename(&p, &q).unwrap();
+    assert!(pin(&c, &file, 1, &p).is_err());
     assert_eq!(read(&file, 1, &p).unwrap(), b"book");
     assert_eq!(scan_now().moved, 1);
     assert_eq!(
@@ -467,6 +497,79 @@ fn incremental_scan_and_offline() {
     assert!(q.exists());
     fs::remove_file(q).unwrap();
     fs::remove_file(other).unwrap();
+    fs::remove_dir(cache_dir(&file)).unwrap();
+    fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn disconnected_root_is_not_a_mass_deletion() {
+    let dir = std::env::temp_dir().join(format!("yachay-scan-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let root = dir.join("offline");
+    let other = dir.join("available.epub");
+    fs::write(&other, b"ok").unwrap();
+    let c = Connection::open_in_memory().unwrap();
+    initialize(&c).unwrap();
+    for i in 0..100 {
+        c.execute(
+            "INSERT INTO books(path,title,kind) VALUES(?,'Test','pdf')",
+            [root.join(format!("{i}.pdf")).to_string_lossy()],
+        )
+        .unwrap();
+    }
+    for audit in [false, true] {
+        let report = scan(&c, vec![dir.clone(), root.clone()], audit).unwrap();
+        assert_eq!(report.errors, 1);
+        assert!(report.missing.is_empty());
+        assert_eq!(report.hashed, usize::from(!audit));
+    }
+    fs::remove_file(other).unwrap();
+    fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+#[ignore = "Windows working set benchmark, run alone"]
+fn memory_pin() {
+    let dir = std::env::temp_dir().join(format!("yachay-memory-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let file = dir.join("db.sqlite");
+    let source = dir.join("sample.pdf");
+    fs::File::create_new(&source)
+        .unwrap()
+        .set_len(128 * 1024 * 1024)
+        .unwrap();
+    let c = Connection::open_in_memory().unwrap();
+    initialize(&c).unwrap();
+    c.execute(
+        "INSERT INTO books(path,title,kind) VALUES(?,'Sample','pdf')",
+        [source.to_string_lossy()],
+    )
+    .unwrap();
+    let peak = || {
+        let output = std::process::Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-Command",
+                &format!("(Get-Process -Id {}).PeakWorkingSet64", std::process::id()),
+            ])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .trim()
+            .parse::<u64>()
+            .unwrap()
+    };
+    let before = peak();
+    pin(&c, &file, 1, &source).unwrap();
+    println!("Peak working set bytes before {before} after {}", peak());
+    assert_eq!(
+        exchange::digest(&local(&file, 1)).unwrap(),
+        exchange::digest(&source).unwrap()
+    );
+    unpin(&file, 1).unwrap();
+    fs::remove_file(source).unwrap();
     fs::remove_dir(cache_dir(&file)).unwrap();
     fs::remove_dir(dir).unwrap();
 }

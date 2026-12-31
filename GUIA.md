@@ -1,6 +1,13 @@
-# Guía de Yachay 1.1.6
+# Guía de Yachay 1.1.7
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
+
+## Recuperación y teclado
+
+- Si una carpeta vigilada del NAS está inaccesible, restablece la conexión y repite la revisión de la biblioteca. Los archivos de una carpeta que sí se pudo leer siguen sujetos a la comprobación normal.
+- Si falla la lectura de una página de manga, usa **Reintentar**. En una vista doble se conserva el sentido del salto. En vertical se vuelven a cargar las imágenes pendientes en pantalla.
+- Si aparece **Reintentar guardado**, puedes continuar leyendo. El siguiente guardado correcto conserva la posición más reciente. Comprueba que el aviso desaparezca antes de cerrar el lector.
+- En Manga, pulsa **F6** para enfocar el botón de regreso, **Tab** para recorrer los controles y **Escape** para cerrar los ajustes y recuperar el foco.
 
 ## Biblioteca y perfiles
 
@@ -238,9 +245,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.1.6`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.1.7`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.6`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.7`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 

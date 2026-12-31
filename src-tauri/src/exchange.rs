@@ -12,17 +12,30 @@ struct Point {
 }
 type Points = BTreeMap<String, Point>;
 pub(super) fn digest(p: &Path) -> Result<String> {
-    let mut f = fs::File::open(p).map_err(err)?;
+    let file = fs::File::open(p).map_err(err)?;
+    digest_into(file, std::io::sink()).map(|(hash, _)| hash)
+}
+
+// One pass for hashing alone and for streaming a copy from a network share.
+pub(super) fn digest_into(
+    mut input: impl Read,
+    mut output: impl std::io::Write,
+) -> Result<(String, u64)> {
     let mut h = Sha256::new();
-    let mut buf = [0; 65536];
+    let mut buf = vec![0; 256 * 1024];
+    let mut count = 0;
     loop {
-        let n = f.read(&mut buf).map_err(err)?;
-        if n == 0 {
-            break;
-        }
+        let n = match input.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(err(e)),
+        };
+        output.write_all(&buf[..n]).map_err(err)?;
         h.update(&buf[..n]);
+        count += n as u64;
     }
-    Ok(hex(h.finalize()))
+    Ok((hex(h.finalize()), count))
 }
 fn exchange(c: &Connection, root: &Path, profile: &str, device: &str) -> Result<usize> {
     if !root.is_dir() {

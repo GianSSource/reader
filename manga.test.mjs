@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const server = await preview({ preview: { host: "127.0.0.1" } });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
-const out = "docs/v1.1.1";
+const out = process.env.MANGA_OUT || "docs/v1.1.1";
 mkdirSync(out, { recursive: true });
 try {
   const page = await browser.newPage({
@@ -105,6 +105,7 @@ try {
         if (cmd === "details") return details;
         if (cmd === "shelves" || cmd === "activity") return [];
         if (cmd === "update") {
+          if(window.failSave) throw Error("Prueba de escritura");
           Object.assign(
             books.find((b) => b.id === args.id),
             args,
@@ -121,6 +122,7 @@ try {
                 })),
               ),
             ).buffer;
+          if(window.failPage === args.index) throw Error("Prueba de desconexión");
           const index = args.id === 2 ? 4 : [6, 0, 5, 4, 5, 4, 5][args.index];
           return (await fetch(art[index])).arrayBuffer();
         }
@@ -148,6 +150,14 @@ try {
   const img = page.locator(".screen > .panels img");
   await img.nth(1).waitFor();
   await snap("04-lector");
+  await page.keyboard.press("F6");
+  assert(await page.getByLabel("Volver a Manga").evaluate(e=>e===document.activeElement));
+  const settings=page.getByLabel("Ajustes de manga");
+  await settings.click();
+  assert.equal(await settings.getAttribute("aria-expanded"),"true");
+  await page.keyboard.press("Escape");
+  assert(await settings.evaluate(e=>e===document.activeElement && e.getAttribute("aria-expanded")==="false"));
+  await page.evaluate(()=>{window.failPage=4;window.failSave=true;});
   await click("Ajustes de manga");
   const direction = page.getByLabel("Lectura de derecha a izquierda");
   await direction.uncheck();
@@ -169,7 +179,15 @@ try {
   );
   await page.mouse.move(400, 390);
   await page.mouse.wheel(0, 120);
+  await page.getByRole("alert").waitFor();
+  assert.equal(await img.first().getAttribute("alt"), "Página 2");
+  await page.evaluate(()=>{window.failPage=null;});
+  await click("Reintentar");
   await page.locator(".spreadScene").waitFor({ state: "attached" });
+  await page.evaluate(()=>{window.failSave=false;});
+  await click("Reintentar guardado");
+  await page.locator(".saveWarning").waitFor({state:"detached"});
+  console.log("OK foco, recuperación de página y reintento de progreso");
   await page.locator(".spreadScene").waitFor({ state: "detached" });
   assert.equal(await img.first().getAttribute("alt"), "Página 4");
   await page.keyboard.press("ArrowLeft");

@@ -8,6 +8,15 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.1.7 · Stability
+
+[Etiqueta v1.1.7](https://github.com/GianSSource/yachay-reader/tree/v1.1.7) · [Comparar con v1.1.6](https://github.com/GianSSource/yachay-reader/compare/v1.1.6...v1.1.7)
+
+- Las copias sin conexión calculan SHA-256 mientras escriben bloques de 256 KiB. Un temporal residual de una ejecución anterior ya no impide repetir la copia.
+- El escaneo evita consultar cada libro de una carpeta vigilada inaccesible y conserva sus referencias.
+- Manga reduce la precarga, permite reintentar páginas y guardados por separado, indica el foco del teclado y respeta el movimiento reducido.
+- Se añadieron pruebas de desconexión, recuperación y memoria. Consulta la [revisión de arquitectura](ROADMAP.md).
+
 ## 1.1.6 · Downloads
 
 [Etiqueta v1.1.6](https://github.com/GianSSource/yachay-reader/tree/v1.1.6) · [Comparar con v1.1.5](https://github.com/GianSSource/yachay-reader/compare/v1.1.5...v1.1.6)

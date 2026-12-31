@@ -59,6 +59,11 @@
   const last = $derived(
     list.length > 0 && pos + (vertical ? 1 : shown.length) >= list.length,
   );
+  let settingsButton: HTMLButtonElement, backButton: HTMLButtonElement;
+  let failedTurn: [number, number] | undefined;
+  let saveError = $state(""),
+    saveVersion = 0;
+  const budget = 32 * 1024 * 1024;
   function release(i: number) {
     cache.delete(i);
     const pic = loaded.get(i);
@@ -73,8 +78,8 @@
       if (shown.includes(item)) continue;
       if (
         document.hidden ||
-        cost > 48 * 1024 * 1024 ||
-        loaded.size > 6 ||
+        cost > budget ||
+        loaded.size > 4 ||
         Math.abs(i - pos) > 3
       ) {
         release(i);
@@ -108,15 +113,18 @@
               -Math.round(x * bitmap.width),
               -Math.round(y * bitmap.height),
             );
-            source = await new Promise<Blob>((resolve, reject) =>
-              c.toBlob(
-                (b) =>
-                  b ? resolve(b) : reject(Error("Recorte no disponible")),
-                "image/webp",
-                0.96,
-              ),
-            );
-            c.width = 0;
+            try {
+              source = await new Promise<Blob>((resolve, reject) =>
+                c.toBlob(
+                  (b) =>
+                    b ? resolve(b) : reject(Error("Recorte no disponible")),
+                  "image/webp",
+                  0.96,
+                ),
+              );
+            } finally {
+              c.width = 0;
+            }
           }
         }
         if (!alive || crop !== trim || cache.get(i) !== currentJob())
@@ -145,9 +153,16 @@
     const saved =
       !vertical && i + shown.length === list.length ? list.length - 1 : i;
     move(saved, list.length);
-    void invoke("update", { ...book, pos: saved, total: list.length }).catch(
-      (e) => (error = String(e)),
-    );
+    void persist(saved);
+  }
+  async function persist(saved: number) {
+    const revision = ++saveVersion;
+    try {
+      await invoke("update", { ...book, pos: saved, total: list.length });
+      if (alive && revision === saveVersion) saveError = "";
+    } catch (e) {
+      if (alive && revision === saveVersion) saveError = String(e);
+    }
   }
   function wake() {
     show = true;
@@ -358,7 +373,13 @@
       if (!alive || token !== version) return;
       const effect = pagePreferences("pdf");
       if (!localStorage.pdfPageDuration) effect.duration = 420;
-      if (dir && curl && zoom === 1 && shown.length)
+      if (
+        dir &&
+        curl &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+        zoom === 1 &&
+        shown.length
+      )
         animation = captureLeaf(
           stage,
           rtl ? -dir : dir,
@@ -381,16 +402,22 @@
       if (
         n >= 0 &&
         n < list.length &&
-        shown.reduce((sum, p) => sum + p.cost, 0) < 32000000
+        !document.hidden &&
+        !cache.has(n) &&
+        [...loaded.values()].reduce((sum, p) => sum + p.cost, 0) + first.cost <=
+          budget
       )
         prefetch = window.setTimeout(() => {
-          if (!document.hidden)
+          if (alive && token === version && !document.hidden)
             void load(n)
               .then(prune)
               .catch(() => {});
         }, 120);
     } catch (e) {
-      if (alive && token === version) error = String(e);
+      if (alive && token === version) {
+        failedTurn = [i, dir];
+        error = String(e);
+      }
     } finally {
       waiting = false;
     }
@@ -421,9 +448,17 @@
     void go(pos);
   }
   function key(e: KeyboardEvent) {
+    if (e.key === "F6" && !e.altKey && !e.ctrlKey) {
+      e.preventDefault();
+      wake();
+      backButton.focus();
+      return;
+    }
     if (e.key === "Escape") {
-      if (menu) menu = false;
-      else if (full) fullscreen();
+      if (menu) {
+        menu = false;
+        settingsButton.focus();
+      } else if (full) fullscreen();
       else close();
       return;
     }
@@ -443,7 +478,6 @@
       e.preventDefault();
       step(e.key === "PageDown" ? 1 : -1);
     }
-    if (e.key === "F6") wake();
   }
   let wheelAt = -Infinity;
   function wheel(node: HTMLElement) {
@@ -568,7 +602,9 @@
     {/if}
   </div>
   <div class="bar top">
-    <button aria-label="Volver a Manga" onclick={close}><ArrowLeft /></button>
+    <button bind:this={backButton} aria-label="Volver a Manga" onclick={close}>
+      <ArrowLeft />
+    </button>
     <strong>{book.title}</strong>
     {#each ["Una página", "Doble", "Vertical"] as mode}
       <button
@@ -579,14 +615,23 @@
         {mode}
       </button>
     {/each}
-    <button aria-label="Ajustes de manga" onclick={() => (menu = !menu)}>
+    <button
+      bind:this={settingsButton}
+      aria-expanded={menu}
+      aria-label="Ajustes de manga"
+      onclick={() => (menu = !menu)}
+    >
       <Settings2 />
     </button>
-    <button aria-label="Pantalla completa" onclick={fullscreen}>
+    <button
+      aria-pressed={full}
+      aria-label="Pantalla completa"
+      onclick={fullscreen}
+    >
       {#if full}<Minimize />{:else}<Maximize />{/if}
     </button>
   </div>
-  {#if menu}<div class="opts">
+  {#if menu}<div class="opts" role="group" aria-label="Opciones de manga">
       <label>
         <input
           type="checkbox"
@@ -615,10 +660,26 @@
         La portada y las panorámicas se muestran solas en modo doble.
       </small>
     </div>{/if}
+  {#if saveError && !error}
+    <div class="problem saveWarning" role="status">
+      <span>No se guardó el progreso. {saveError}</span>
+      <button onclick={() => save(pos)}>Reintentar guardado</button>
+    </div>
+  {/if}
   {#if error}<div class="problem" role="alert">
       {error}<button
         onclick={() => {
           error = "";
+          if (failedTurn) {
+            const turn = failedTurn;
+            failedTurn = undefined;
+            void go(...turn);
+            return;
+          }
+          if (vertical && resumePaint) {
+            void resumePaint();
+            return;
+          }
           stopFlow();
           for (const i of loaded.keys()) release(i);
           cache.clear();
@@ -827,5 +888,21 @@
     bottom: 84px;
     right: 5%;
     padding: 12px 16px;
+  }
+  .problem.saveWarning {
+    top: auto;
+    bottom: 84px;
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+  .mReader :is(button, input):focus-visible {
+    outline: 2px solid #ffe3a4;
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar,
+    .following {
+      transition: none;
+    }
   }
 </style>
