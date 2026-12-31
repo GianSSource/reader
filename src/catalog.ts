@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 export function isbn(value: string) {
   for (const match of value.matchAll(
@@ -73,7 +72,7 @@ export async function inspect(id: number, kind: string): Promise<Info> {
       await doc.destroy();
     }
   } else {
-    const doc = (await import("./epub")).epub(new Uint8Array(await invoke<ArrayBuffer>("read_book", { id })));
+    const doc = await (await import("./epub")).epub(id);
     const {
       publisher,
       year,
@@ -96,18 +95,18 @@ export async function inspect(id: number, kind: string): Promise<Info> {
     });
     title = doc.title;
     author = doc.author;
-    if (doc.cover) {
+    const image = await doc.cover()?.catch(() => undefined);
+    if (image) {
       try {
-        const bitmap = await createImageBitmap(
-          new Blob([new Uint8Array(doc.cover)]),
-        );
-        const ratio = Math.min(320 / bitmap.width, 480 / bitmap.height, 1);
-        canvas.width = ratio * bitmap.width;
-        canvas.height = ratio * bitmap.height;
-        canvas
-          .getContext("2d")!
-          .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        bitmap.close();
+        const bitmap = await createImageBitmap(new Blob([image]));
+        try {
+          const ratio = Math.min(320 / bitmap.width, 480 / bitmap.height, 1);
+          canvas.width = ratio * bitmap.width;
+          canvas.height = ratio * bitmap.height;
+          canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        } finally {
+          bitmap.close();
+        }
         cover = canvas.toDataURL("image/jpeg", 0.85);
       } catch {}
     }

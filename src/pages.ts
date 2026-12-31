@@ -1,8 +1,37 @@
 import { backgrounded } from "./visibility";
-import {constrained} from "./performance";
+import { constrained } from "./performance";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { beginLoading } from "./loading.svelte";
 import { selectable } from "./reading";
+import { TurnPredictor } from "./turnPredictor";
+
+// Bound simultaneous image decodes across continuous reading, sheets and thumbnails.
+const waiting = new Set<() => void>();
+let active = 0;
+function dispatch() {
+  while (active < (constrained ? 1 : 2) && waiting.size) {
+    const start = waiting.values().next().value!;
+    waiting.delete(start);
+    start();
+  }
+}
+function acquire(signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    signal?.throwIfAborted();
+    function start() {
+      signal?.removeEventListener("abort", cancel);
+      active++;
+      resolve();
+    }
+    function cancel() {
+      waiting.delete(start);
+      reject(signal?.reason);
+    }
+    signal?.addEventListener("abort", cancel, { once: true });
+    waiting.add(start);
+    dispatch();
+  });
+}
 export async function pageImage(
   doc: PDFDocumentProxy,
   pos: number,
@@ -19,10 +48,12 @@ export async function pageImage(
     signal?: AbortSignal;
   } = {},
 ) {
+  await acquire(signal);
   const done = silent
     ? undefined
     : beginLoading(thumb ? "Cargando miniaturas…" : "Cargando página…");
   try {
+    signal?.throwIfAborted();
     const page = await doc.getPage(pos + 1);
     try {
       signal?.throwIfAborted();
@@ -36,7 +67,9 @@ export async function pageImage(
       const ratio = Math.min(
         thumb ? 1 : Math.min(2, devicePixelRatio),
         4500 / (Math.max(size.width, size.height) * scale),
-        Math.sqrt((6 * 1024 * 1024) / (size.width * size.height)) / scale,
+        Math.sqrt(
+          ((constrained ? 3 : 6) * 1024 * 1024) / (size.width * size.height),
+        ) / scale,
       );
       const viewport = page.getViewport({ scale: scale * ratio });
       const canvas = document.createElement("canvas");
@@ -49,6 +82,10 @@ export async function pageImage(
       signal?.addEventListener("abort", cancel, { once: true });
       try {
         await task.promise;
+        signal?.throwIfAborted();
+      } catch (e) {
+        canvas.width = 0;
+        throw e;
       } finally {
         signal?.removeEventListener("abort", cancel);
       }
@@ -65,6 +102,8 @@ export async function pageImage(
       page.cleanup();
     }
   } finally {
+    active--;
+    dispatch();
     done?.();
   }
 }
@@ -84,7 +123,7 @@ const thumbs = new WeakMap<Element, Thumb>();
 const pendingThumbs = new Set<Thumb>();
 let rendering = 0;
 function drain() {
-  while (rendering < 2 && pendingThumbs.size) {
+  while (!backgrounded() && rendering < 1 && pendingThumbs.size) {
     const t = pendingThumbs.values().next().value!;
     pendingThumbs.delete(t);
     const controller = new AbortController();
@@ -99,7 +138,7 @@ function drain() {
         if (!controller.signal.aborted) {
           t.el.replaceChildren(node);
           t.el.style.minHeight = Math.max(130, node.offsetHeight) + "px";
-        }
+        } else releaseBitmaps(node);
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -111,6 +150,7 @@ function drain() {
       });
   }
 }
+document.addEventListener("yachay-visibility", drain);
 function release(t: Thumb) {
   pendingThumbs.delete(t);
   t.controller?.abort();
@@ -186,7 +226,8 @@ export async function continuousPages(
           signal: controller.signal,
         })
           .then((node) => {
-            if (!alive || !visible.has(s) || controller.signal.aborted) return releaseBitmaps(node);
+            if (!alive || !visible.has(s) || controller.signal.aborted)
+              return releaseBitmaps(node);
             const above =
               s.getBoundingClientRect().bottom <
               root.getBoundingClientRect().top;
@@ -231,6 +272,7 @@ export async function continuousPages(
 
 // Keep only the current spread and its neighbors, including in-flight renders.
 export class PageBuffer {
+  private predictor = new TurnPredictor();
   private pages = new Map<
     number,
     { task: Promise<HTMLElement>; controller: AbortController }
@@ -240,9 +282,12 @@ export class PageBuffer {
     if (!entry) return;
     entry.controller.abort();
     // The outgoing sheet may still be on screen while a replacement renders.
-    void entry.task.then(node => {
-      if (!node.isConnected) releaseBitmaps(node);
-    }, () => {});
+    void entry.task.then(
+      (node) => {
+        if (!node.isConnected) releaseBitmaps(node);
+      },
+      () => {},
+    );
     this.pages.delete(n);
   }
   private empty() {
@@ -263,6 +308,7 @@ export class PageBuffer {
   reset() {
     clearTimeout(this.timer);
     this.revision++;
+    this.predictor = new TurnPredictor();
     this.empty();
   }
 
@@ -272,7 +318,6 @@ export class PageBuffer {
     width: number,
     height: number,
     spread: number,
-    backwards: boolean,
   ) {
     clearTimeout(this.timer);
     const revision = ++this.revision;
@@ -280,7 +325,11 @@ export class PageBuffer {
     this.end = pos + spread;
     // One buffer per open document. A zoom or resize invalidates every sheet.
     const geometry = [width, height, devicePixelRatio, spread].join(":");
-    if (geometry !== this.geometry) this.empty();
+    if (geometry !== this.geometry) {
+      this.empty();
+      this.predictor = new TurnPredictor();
+    }
+    const plan = this.predictor.observe(pos, spread);
     this.geometry = geometry;
     for (const n of this.pages.keys()) {
       if (n < pos - spread || n >= pos + 2 * spread) this.discard(n);
@@ -318,11 +367,18 @@ export class PageBuffer {
       this.trimNeighbors();
       return visible;
     }
-    const next = backwards ? pos - spread : pos + spread;
+    if (!plan) return visible;
+    const next = plan.next;
     if (next >= 0 && next < doc.numPages) {
       this.timer = window.setTimeout(async () => {
         for (let n = next; n < Math.min(next + spread, doc.numPages); n++) {
-          if (backgrounded() || revision !== this.revision) return;
+          if (
+            backgrounded() ||
+            constrained ||
+            revision !== this.revision ||
+            waiting.size
+          )
+            return;
           try {
             await get(n);
           } catch {
@@ -330,7 +386,7 @@ export class PageBuffer {
             return;
           }
         }
-      }, 40);
+      }, plan.delay);
     }
     return visible;
   }

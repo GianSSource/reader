@@ -609,7 +609,7 @@ pub async fn book_range(
         .lock()
         .map_err(err)?
         .query_row(
-            "SELECT path FROM books WHERE id=? AND kind='pdf'",
+            "SELECT path FROM books WHERE id=? AND kind IN ('pdf','epub')",
             [id],
             |r| r.get(0),
         )
@@ -623,7 +623,7 @@ pub async fn book_range(
             ));
         };
         if key != version {
-            return Err("El PDF cambió. Vuelve a abrir el libro.".into());
+            return Err("El archivo cambió. Vuelve a abrir el libro.".into());
         }
         chunk(input, len, begin, end).map(tauri::ipc::Response::new)
     })

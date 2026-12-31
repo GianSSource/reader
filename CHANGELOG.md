@@ -8,6 +8,15 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.1.9 · Reader Optimization
+
+[Etiqueta v1.1.9](https://github.com/GianSSource/yachay-reader/tree/v1.1.9) · [Comparar con v1.1.8](https://github.com/GianSSource/yachay-reader/compare/v1.1.8...v1.1.9)
+
+- El lector, la catalogación y el indexador de EPUB usan el índice ZIP y bloques de 128 KiB. Los tiempos de lectura se ajustan a medida que se visitan los capítulos.
+- PDF limita el trabajo simultáneo y adapta la resolución de escaneos grandes. Las páginas sin texto evitan reconstruir una capa de selección vacía.
+- La precarga de PDF y EPUB sigue la dirección y el ritmo de los últimos cambios. Se pausa con poca RAM o al minimizar.
+- Se añaden pruebas de recuperación del NAS y una sesión reproducible de diez minutos para comparar versiones en Windows.
+
 ## 1.1.8 · Performance
 
 [Etiqueta v1.1.8](https://github.com/GianSSource/yachay-reader/tree/v1.1.8) · [Comparar con v1.1.7](https://github.com/GianSSource/yachay-reader/compare/v1.1.7...v1.1.8)

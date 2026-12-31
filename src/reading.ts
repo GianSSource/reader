@@ -16,6 +16,7 @@ export type Hit = {
   quote: string;
   context: string;
 };
+const imageOnly = new WeakSet<PDFPageProxy>();
 export async function selectable(
   page: PDFPageProxy,
   canvas: HTMLCanvasElement,
@@ -28,11 +29,18 @@ export async function selectable(
   layer.className = "textLayer";
   layer.style.setProperty("--total-scale-factor", String(scale));
   sheet.append(canvas, layer);
+  // Retain identical geometry for spreads and OCR, without building an empty PDF.js layer.
+  if (imageOnly.has(page)) return sheet;
+  const content = await page.getTextContent();
+  if (!content.items.length) {
+    imageOnly.add(page);
+    return sheet;
+  }
   const { TextLayer } = await import('./pdfRuntime');
   const text = new TextLayer({
     container: layer,
     viewport: page.getViewport({ scale }),
-    textContentSource: await page.getTextContent(),
+    textContentSource: content,
   });
   await text.render();
   return sheet;

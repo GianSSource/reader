@@ -2,7 +2,29 @@
 
 [Inicio](README.md) · [Historial de versiones](CHANGELOG.md)
 
-Partimos de **v1.1.8** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
+Partimos de **v1.1.9** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
+
+## Reader Optimization · 1.1.9
+
+El lector abrió un EPUB sintético de 16 MiB en el NAS. El índice y el primer capítulo requirieron 263 333 bytes de datos en tres bloques. La catalogación realizó otra lectura equivalente. Al abrir el segundo capítulo se pidió un bloque adicional de 128 KiB. Son bytes solicitados por la interfaz, sin incluir tráfico de protocolo o cachés del sistema operativo.
+
+### Prueba de PDF escaneado en Windows
+
+Se usó un PDF sintético de 200 páginas en escala de grises, con 300 órdenes de navegación en diez minutos por versión. [Repetir la prueba](GUIA.md#prueba-prolongada-de-pdf-escaneado).
+
+| Métrica | 1.1.8 | 1.1.9 |
+| --- | ---: | ---: |
+| Memoria privada media | 451,2 MiB | 434,7 MiB |
+| Pico de memoria privada muestreado | 554,6 MiB | 474,8 MiB |
+| CPU media, porcentaje de un núcleo | 14,26 % | 7,69 % |
+| CPU máxima por intervalo | 32,16 % | 17,25 % |
+| Cambios detectados en 1450 ms | 290 de 300 | 300 de 300 |
+| Mediana del reemplazo de lienzo | 13 ms | 7 ms |
+| Percentil 95 del reemplazo | 132 ms | 13 ms |
+
+Cada columna corresponde a una ejecución completa. En 1.1.8 coincidieron otras pruebas y en 1.1.9 la repetición final se hizo de forma aislada. La comparación es orientativa. Los registros de CPU y memoria suman Yachay y sus procesos WebView2 cada cinco segundos aproximadamente. Los tiempos incluyen solo cambios detectados. En una ejecución anterior de 1.1.9 la ventana se cerró tras unos siete minutos sin un fallo registrado por Windows. La causa sigue sin confirmar.
+
+Queda pendiente repetir la comparación en condiciones idénticas durante varias horas con escaneos reales, incluidos documentos en color y NAS con latencia variable.
 
 ## Rendimiento de 1.1.8
 
@@ -12,7 +34,7 @@ En una prueba de Windows con el mismo PDF local sintético de 200 páginas y 90 
 
 Con un EPUB sintético de 12 000 referencias a un capítulo de 700 párrafos, se minimizó la ventana durante el recuento. En unos 25 segundos, el tiempo de CPU conjunto pasó de 6,91 segundos en 1.1.7 a 0,50 en 1.1.8. Windows avisa ahora de la minimización incluso cuando WebView2 sigue declarando visible el documento.
 
-Queda por medir el comportamiento durante varias horas con bibliotecas reales en NAS y escaneos grandes, y evaluar la lectura parcial del contenedor ZIP de los EPUB.
+La lectura parcial del contenedor ZIP se incorporó en la versión 1.1.9.
 
 ## Revisión de arquitectura de 1.1.7
 

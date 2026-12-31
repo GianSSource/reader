@@ -1,4 +1,4 @@
-# Guía de Yachay 1.1.8
+# Guía de Yachay 1.1.9
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
 
@@ -245,9 +245,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.1.8`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.1.9`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.8`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.9`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 
@@ -270,11 +270,18 @@ Con menos de 1 GiB o del 12 % de RAM disponible se reduce la carga anticipada. E
 | Recurso | Normal | Reducida |
 | --- | --- | --- |
 | Portadas | 12 MiB y 4 cargas simultáneas | 4 MiB y 1 carga |
+| Bloques del ZIP de EPUB | 8 × 128 KiB | 3 × 128 KiB |
 | Recursos EPUB descomprimidos | 8 MiB | 2 MiB |
 | Páginas de manga | 32 MiB | 12 MiB |
-| PDF paginado | Precarga vecina según tamaño | Solo la vista actual |
+| PDF paginado | Hasta dos renderizados simultáneos | Uno a la vez y sin precarga |
 
-Los PDF de más de 256 KiB usan bloques de hasta 256 KiB. El formato interno del documento determina cuántos necesita PDF.js. Si el archivo cambia o se interrumpe el acceso al NAS, restablece la conexión y abre de nuevo el libro. En EPUB se recibe el archivo comprimido completo y se extraen los recursos por separado. El recuento de palabras recorre los capítulos en lotes con la ventana visible.
+Los PDF de más de 256 KiB usan bloques de hasta 256 KiB. El formato interno del documento determina cuántos necesita PDF.js. Si el archivo cambia o se interrumpe el acceso al NAS, restablece la conexión y abre de nuevo el libro. En los PDF escaneados se limita la resolución de las imágenes grandes. Las páginas sin texto conservan la misma geometría y el OCR sigue disponible.
+
+Para abrir un EPUB se consultan el índice ZIP, los metadatos y el capítulo solicitado con sus recursos. Los archivos pequeños pueden caber en un solo bloque. La ficha y el lector tienen cachés independientes. La búsqueda de texto y la indexación completa sí pueden recorrer el libro entero. Para leer sin acceso al NAS, guarda una copia local antes de desconectarte.
+
+Los tiempos de capítulos sin visitar se estiman a partir del tamaño descomprimido. La cifra mejora al abrir cada capítulo. Los libros con muchas imágenes, etiquetas o tablas pueden dar estimaciones imprecisas. Si falta el índice de navegación, los encabezados de los capítulos se incorporan al índice al visitarlos.
+
+Tras dos avances consecutivos, el lector puede preparar la siguiente página o pareja de páginas de PDF, o el texto del próximo capítulo EPUB de hasta 512 KiB. El intervalo se adapta al ritmo de lectura. También funciona al retroceder. Cambiar de dirección, saltar de posición o desplazarse muy rápido interrumpe la predicción. Se evita iniciar precargas al minimizar o con memoria reducida.
 
 La interfaz carga los motores de EPUB y PDF cuando necesita abrir o catalogar ese formato. Las fuentes personalizadas se activan al abrir el primer EPUB y la voz de Windows se inicializa al solicitarla. Al ocultar la ventana se pausan las revisiones automáticas del NAS y la cola de fichas después del libro en curso. Al minimizar, Yachay solicita a WebView2 el nivel de memoria bajo si el motor instalado lo admite. La reproducción de audio sigue disponible.
 
@@ -289,7 +296,15 @@ Get-Process -Name 'Yachay*' | Select-Object Id, ProcessName
 
 El monitor imprime la ruta a un CSV temporal y termina cuando se cierra la app o vence el plazo. Registra únicamente métricas numéricas de Yachay y sus procesos WebView2 descendientes. Las columnas PrivateMiB indican memoria privada comprometida. WorkingMiB mide memoria residente e incluye páginas compartidas que pueden contarse varias veces. CpuSeconds refleja el tiempo de CPU acumulado por los procesos que siguen vivos en cada muestra.
 
-Para resumir un CSV ya generado, ejecuta `.\Resumen-RAM.ps1 -Csv 'ruta-del-archivo.csv'`. La media y el pico corresponden a la memoria privada muestreada. El cálculo de CPU excluye los intervalos en los que los contadores retroceden.
+Para resumir un CSV ya generado, ejecuta `.\Resumen-RAM.ps1 -Csv 'ruta-del-archivo.csv'`. La media y el pico corresponden a la memoria privada muestreada. El cálculo de CPU excluye los intervalos en los que los contadores retroceden. El resumen incluye la media, el máximo y el percentil 95 del uso de CPU por intervalo. El máximo de un intervalo de cinco segundos puede ser inferior a un pico instantáneo.
+
+### Prueba prolongada de PDF escaneado
+
+Desde la raíz del proyecto en Windows, con las dependencias instaladas, PowerShell 7, Node con soporte para `node:sqlite`, el ejecutable compilado y WebView2Loader.dll, ejecuta `node Medir-Lector.mjs`. Para probar una versión anterior disponible localmente usa, por ejemplo, `node Medir-Lector.mjs 1.1.8`.
+
+Se crea un perfil portátil temporal con una copia del ejecutable, un PDF sintético de 200 páginas de 2100 × 2940 píxeles y un CSV. La prueba controla únicamente esa ventana a través de un puerto local temporal de WebView2. No interactúes con la ventana de prueba hasta que se cierre. Las 300 órdenes duran unos diez minutos. El script indica cuántos cambios detectó en 1450 ms, su mediana y el percentil 95. El tiempo mide el reemplazo del lienzo, sin esperar al final de la animación. El perfil y las mediciones se conservan en la carpeta temporal indicada en la consola.
+
+La prueba corta `node reader.test.mjs` comprueba rangos de EPUB, reutilización de bloques, reintentos y precarga. Usa datos sintéticos en Edge y no necesita abrir la aplicación de escritorio.
 
 Para comparar versiones, repite con la misma biblioteca, ventana y zoom. Deja un minuto en Inicio, lee PDF y EPUB durante diez minutos cada uno, vuelve a Inicio y minimiza cinco minutos. Compara intervalos estables y picos por separado. Los modelos, las imágenes escaneadas y el zoom pueden cambiar mucho los resultados. En las pruebas automáticas, `node preview-gallery.mjs --benchmark` mide el desplazamiento del catálogo simulado y `$env:CHECK_IDLE="1"` antes de `node smoke.mjs` comprueba el cierre del hilo de IA.
 

@@ -11,6 +11,7 @@ foreach ($name in $columns) {
 $previous = $null
 $cpu = 0.0
 $duration = 0.0
+$intervalCpu = [Collections.Generic.List[double]]::new()
 $privateSamples = foreach ($row in $rows) {
     foreach ($name in $columns) {
         $row.$name = [double]::Parse($row.$name, [Globalization.CultureInfo]::InvariantCulture)
@@ -24,11 +25,13 @@ $privateSamples = foreach ($row in $rows) {
         if ($app -ge 0 -and $web -ge 0) {
             $duration += $elapsed
             $cpu += $app + $web
+            $intervalCpu.Add(100 * ($app + $web) / $elapsed)
         }
     }
     $previous = $row
     $row.AppPrivateMiB + $row.WebPrivateMiB
 }
+$intervalCpu.Sort()
 $stats = $privateSamples | Measure-Object -Average -Maximum
 [pscustomobject]@{
     Muestras = $rows.Count
@@ -37,5 +40,7 @@ $stats = $privateSamples | Measure-Object -Average -Maximum
     PrivadaPicoMiB = [math]::Round($stats.Maximum, 1)
     PrivadaFinalMiB = [math]::Round($privateSamples[-1], 1)
     CpuPorcentajeUnNucleo = if ($duration -gt 0) { [math]::Round(100 * $cpu / $duration, 2) }
+    CpuPicoPorcentajeUnNucleo = if ($intervalCpu.Count) { [math]::Round($intervalCpu[-1], 2) }
+    CpuP95PorcentajeUnNucleo = if ($intervalCpu.Count) { [math]::Round($intervalCpu[[math]::Ceiling(0.95 * $intervalCpu.Count) - 1], 2) }
     SegundosCpuValidos = [math]::Round($duration, 1)
 }

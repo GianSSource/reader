@@ -353,7 +353,7 @@
     busy = $state(false),
     error = $state("");
   let pdf = $state.raw<PDFDocumentProxy>(),
-    text: ReturnType<typeof epub> | undefined,
+    text: Awaited<ReturnType<typeof epub>> | undefined,
     view = $state<HTMLElement>()!,
     zoom = $state(1);
   const pageMotion = $derived(pdf ? preferences.pdf : preferences.epub);
@@ -454,7 +454,7 @@
         const column = pair ? (width - parseFloat(style.columnGap)) / 2 : width;
         const sheets = await buffer.render(
           pdf, pos, column * zoom, fitWidth ? Infinity : height * zoom,
-          pair ? 2 : 1, pos < book.pos,
+          pair ? 2 : 1,
         );
         clear();
         if (pair) {
@@ -473,7 +473,18 @@
     } else {
       const body = document.createElement("div");
       body.className = "prose";
-      text?.render(pos, body);
+      const source = text;
+      if (!source) return;
+      source.cancel();
+      await source.render(pos, body);
+      if (text !== source || !book) {
+        body.querySelectorAll<HTMLImageElement>("img[src]").forEach(img => URL.revokeObjectURL(img.src));
+        return;
+      }
+      lengths = source.times(pos, body);
+      source.predict(pos);
+      const heading = body.querySelector("h1,h2")?.textContent?.trim();
+      if (heading && entries[pos]?.label === "Capítulo " + (pos + 1)) entries[pos].label = heading;
       clear();
       view.append(body);
       if (paged)
@@ -483,6 +494,7 @@
           ),
         );
     }
+    if (!book) return;
     view.scrollLeft = 0;
     book.pos = pos;
     setScroll(Number(localStorage.getItem(scrollKey(pos)) || 0));
@@ -565,8 +577,8 @@
     } else {
       const { epub } = await import("./epub");
       await readerFonts();
-      text = epub(new Uint8Array(await invoke<ArrayBuffer>("read_book",{id:b.id})));
-      entries = text.contents();
+      text = await epub(b.id);
+      entries = await text.contents();
       b.total = text.chapters.length;
     }
     opening?.coverReader?.();
@@ -579,7 +591,6 @@
         scrollFraction();
       }
     }
-    if (text) measureChapters(text);
     if (target) reveal(target);
     void invoke("reading_time", { id: b.id, seconds: 0 }).catch(
       (e) => (error = String(e)),
@@ -702,8 +713,7 @@
     buffer.reset();
     void pdf?.destroy().catch(()=>{});
     pdf = undefined;
-    clearTimeout(countTimer);
-    resumeCount = undefined;
+    text?.cancel();
     lengths = [];
     immersive = false;
     text = undefined;
@@ -978,7 +988,7 @@
             .join("");
         } else if (source) {
           const el = document.createElement("div");
-          source.render(pos, el, false);
+          await source.render(pos, el, false);
           raw = el.textContent || "";
         }
         if (token !== generation) return;
@@ -1265,35 +1275,8 @@
     mode(p.layout, p.zoom);
   }
 
-  // Accumulate EPUB chapter lengths in small batches off the navigation path.
   let lengths = $state.raw<number[]>([]);
   let fraction = $state(0);
-  let countTimer = 0;
-  let resumeCount: (() => void) | undefined;
-  onMount(() => {
-    const visibility = () => {
-      if (backgrounded()) clearTimeout(countTimer);
-      else resumeCount?.();
-    };
-    document.addEventListener("yachay-visibility",visibility);
-    return () => document.removeEventListener("yachay-visibility",visibility);
-  });
-  function measureChapters(source: ReturnType<typeof epub>) {
-    const sums = [0];
-    function batch() {
-      if (text !== source || backgrounded()) return;
-      const start = performance.now();
-      do {
-        let words = 0;
-        try { words = source.words(sums.length - 1); } catch { /* malformed chapter */ }
-        sums.push(sums[sums.length - 1] + Math.max(1, words));
-      } while (sums.length <= source.chapters.length && performance.now() - start < 6);
-      if (sums.length <= source.chapters.length) countTimer = window.setTimeout(batch, 24);
-      else { lengths = sums; resumeCount = undefined; }
-    }
-    resumeCount = () => {clearTimeout(countTimer); countTimer = window.setTimeout(batch, 80)};
-    if (!backgrounded()) resumeCount();
-  }
   function scrollFraction() {
     if (!view || paged || !book) return;
     const slot = strip?.slots[book.pos];

@@ -1,45 +1,17 @@
 import { constrained } from "./performance";
-import { unzipSync } from "fflate";
+import { archive } from "./epubArchive";
+import { TurnPredictor } from "./turnPredictor";
+import { backgrounded } from "./visibility";
 import clean from "dompurify";
 function resolve(base: string, ref: string) {
   const url = new URL(ref, "https://book/" + base);
   if (url.origin !== "https://book") return "";
   return decodeURIComponent(url.pathname.slice(1));
 }
-export function epub(bytes: Uint8Array) {
-  let size = 0;
-  const names = new Set<string>();
-  unzipSync(bytes, {
-    filter: (f) => {
-      if (
-        (size += f.originalSize) > 200 * 1024 * 1024 ||
-        f.originalSize > 32 * 1024 * 1024
-      )
-        throw Error("EPUB demasiado grande al descomprimir");
-      names.add(f.name);
-      return false;
-    },
-  });
-  // Keep the compressed book and only a small working set of expanded resources.
-  const cache = new Map<string, Uint8Array>();
-  let used = 0;
-  function resource(path: string) {
-    if (!names.has(path)) return;
-    const hit = cache.get(path);
-    if (hit) return hit;
-    const data = unzipSync(bytes, { filter: (f) => f.name === path })[path];
-    if (!data) return;
-    used += data.length;
-    cache.set(path, data);
-    while (used > (constrained ? 2 : 8) * 1024 * 1024 || cache.size > 16) {
-      const key = cache.keys().next().value!;
-      used -= cache.get(key)!.length;
-      cache.delete(key);
-    }
-    return data;
-  }
-  function xml(path: string) {
-    const data = resource(path);
+export async function epub(id: number) {
+  const { resource, sizeOf } = await archive(id);
+  async function xml(path: string) {
+    const data = await resource(path);
     if (!data) throw Error("Falta un recurso del EPUB: " + path);
     const doc = new DOMParser().parseFromString(
       new TextDecoder().decode(data),
@@ -50,10 +22,10 @@ export function epub(bytes: Uint8Array) {
     return doc;
   }
   const path =
-    xml("META-INF/container.xml")
+    (await xml("META-INF/container.xml"))
       .querySelector("rootfile")
       ?.getAttribute("full-path") || "";
-  const opf = xml(path);
+  const opf = await xml(path);
   const items = new Map(
     [...opf.querySelectorAll("manifest item")].map((x) => [
       x.id,
@@ -77,7 +49,7 @@ export function epub(bytes: Uint8Array) {
     opf.querySelector('item[properties~="cover-image"]')?.id || coverId,
   );
 
-  function contents() {
+  async function contents() {
     const entries: { label: string; pos: number; anchor: string }[] = [];
     try {
       const nav = opf.querySelector('item[properties~="nav"]');
@@ -85,7 +57,7 @@ export function epub(bytes: Uint8Array) {
         nav?.id || opf.querySelector("spine")?.getAttribute("toc") || "ncx",
       );
       if (toc) {
-        const doc = xml(toc);
+        const doc = await xml(toc);
         const root =
           Array.from(doc.querySelectorAll("nav")).find((n) =>
             n.getAttribute("epub:type")?.includes("toc"),
@@ -112,21 +84,17 @@ export function epub(bytes: Uint8Array) {
     } catch {}
     return entries.length
       ? entries
-      : chapters.map((key, pos) => ({
-          get label() {
-            try {
-              return (
-                xml(key).querySelector("h1,h2")?.textContent?.trim() ||
-                "Capítulo " + (pos + 1)
-              );
-            } catch {
-              return "Capítulo " + (pos + 1);
-            }
-          },
+      : chapters.map((_, pos) => ({
+          label: "Capítulo " + (pos + 1),
           pos,
           anchor: "",
         }));
   }
+  const estimates = chapters.map((key) =>
+    Math.max(1, Math.round(sizeOf(key) / 8)),
+  );
+  const predictor = new TurnPredictor();
+  let timer = 0;
   return {
     title: fields("title"),
     author: fields("creator"),
@@ -151,23 +119,45 @@ export function epub(bytes: Uint8Array) {
         ?.getAttribute("content") ||
       opf.querySelector('meta[property="group-position"]')?.textContent ||
       "",
-    get cover() {
+    cover() {
       return coverPath ? resource(coverPath) : undefined;
     },
     contents,
     chapters,
-    words(index: number) {
-      const body = xml(chapters[index]).querySelector("body");
-      if (!body) return 0;
-      const nodes = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-      let count = 0;
-      while (nodes.nextNode())
-        count += nodes.currentNode.textContent?.match(/\S+/gu)?.length ?? 0;
-      return count;
+    cancel() {
+      clearTimeout(timer);
     },
-    render(index: number, el: HTMLElement, images = true) {
+    times(index: number, el: HTMLElement) {
+      const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let words = 0;
+      const token = /\S+/gu;
+      while (nodes.nextNode()) {
+        const value = nodes.currentNode.nodeValue || "";
+        while (token.test(value)) words++;
+      }
+      estimates[index] = Math.max(1, words);
+      const lengths = [0];
+      for (const count of estimates)
+        lengths.push(lengths[lengths.length - 1] + count);
+      return lengths;
+    },
+    predict(index: number) {
+      clearTimeout(timer);
+      const plan = predictor.observe(index, 1);
+      if (
+        !plan ||
+        !chapters[plan.next] ||
+        sizeOf(chapters[plan.next]) > 512 * 1024
+      )
+        return;
+      timer = window.setTimeout(() => {
+        if (!backgrounded() && !constrained)
+          void resource(chapters[plan.next])?.catch(() => {});
+      }, plan.delay);
+    },
+    async render(index: number, el: HTMLElement, images = true) {
       const key = chapters[index],
-        doc = xml(key);
+        doc = await xml(key);
       const body = doc.querySelector("body");
       if (!body) throw Error("Capítulo sin contenido");
       for (const node of body.querySelectorAll("[id]"))
@@ -186,16 +176,24 @@ export function epub(bytes: Uint8Array) {
       });
       if (!fragment) throw Error("Capítulo inválido");
       if (images)
-        for (const img of fragment.querySelectorAll("img")) {
-          const file = resolve(key, img.dataset.file || ""),
-            data = resource(file);
-          const type = file.match(/\.(png|jpe?g|gif|webp)$/i)?.[1];
-          if (data && type)
-            img.src = URL.createObjectURL(
-              new Blob([new Uint8Array(data)], {
-                type: "image/" + type.toLowerCase().replace("jpg", "jpeg"),
-              }),
-            );
+        try {
+          for (const img of fragment.querySelectorAll("img")) {
+            const file = resolve(key, img.dataset.file || "");
+            const type = file.match(/\.(png|jpe?g|gif|webp)$/i)?.[1];
+            const data = type ? await resource(file) : undefined;
+            if (data && type)
+              img.src = URL.createObjectURL(
+                new Blob([data], {
+                  type: "image/" + type.toLowerCase().replace("jpg", "jpeg"),
+                }),
+              );
+          }
+        } catch (e) {
+          for (const img of fragment.querySelectorAll<HTMLImageElement>(
+            "img[src]",
+          ))
+            URL.revokeObjectURL(img.src);
+          throw e;
         }
       el.replaceChildren(fragment);
     },

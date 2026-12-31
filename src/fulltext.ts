@@ -87,7 +87,7 @@ export async function indexBook(
   const { vectors } = await import("./translate");
   signal.throwIfAborted();
   const pdf = kind === "pdf" ? await (await import("./pdfRuntime")).openPdf(row.id) : null;
-  const source = pdf ? null : (await import("./epub")).epub(new Uint8Array(await invoke<ArrayBuffer>("read_book", { id: row.id })));
+  const source = pdf ? null : await (await import("./epub")).epub(row.id);
   if(signal.aborted){await pdf?.destroy();signal.throwIfAborted()}
   const parts: (Passage & { vector: number[] })[] = [];
   const total = pdf ? pdf.numPages : source!.chapters.length;
@@ -136,7 +136,7 @@ export async function indexBook(
         page.cleanup();
       } else {
         const el = document.createElement("div");
-        source!.render(pos, el, false);
+        await source!.render(pos, el, false);
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
         let previous: Element | null = null;
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {

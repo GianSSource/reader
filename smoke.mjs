@@ -400,6 +400,8 @@ try {
             return {app:usage,web:usage,available:1024**3,total:8*1024**3,reduced:!!window.lowMemory};
           }
           if(cmd==="book_range"){
+            if(window.failNext){window.failNext=false;throw Error("NAS de prueba desconectado")}
+            if(!args.id)return args.version?new Uint8Array(a.slice(args.begin,args.end)).buffer:{length:a.length,version:"epub"};
             if(!args.version)return {length:ranged.length,version:"demo"};
             if(args.end-args.begin>262144)throw Error("Bloque demasiado grande");
             window.rangeBytes+=args.end-args.begin;

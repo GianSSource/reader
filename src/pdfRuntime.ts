@@ -5,12 +5,16 @@ GlobalWorkerOptions.workerSrc = worker;
 export { getDocument, TextLayer } from "pdfjs-dist";
 import { invoke } from "@tauri-apps/api/core";
 import { PDFDataRangeTransport, getDocument as loadDocument } from "pdfjs-dist";
+import { constrained, MiB } from "./performance";
 const block = 256 * 1024;
 type Descriptor = { length: number; version: string };
 export async function openPdf(
   id: number,
   onFailure?: (message: string) => void,
 ) {
+  // Below 24 MiB PDF.js must convert ordinary 6 MP scans to BMP and rescale
+  // them before rendering. Under pressure, limit concurrency before resolution.
+  const canvasMaxAreaInBytes = (constrained ? 24 : 32) * MiB;
   const source = await invoke<Descriptor>("book_range", {
     id,
     begin: 0,
@@ -20,6 +24,7 @@ export async function openPdf(
   // Small files cost less in a single transfer.
   if (!source || source.length <= block) {
     const task = loadDocument({
+      canvasMaxAreaInBytes,
       data: new Uint8Array(await invoke<ArrayBuffer>("read_book", { id })),
     });
     try {
@@ -69,6 +74,7 @@ export async function openPdf(
     }
   }
   const task = loadDocument({
+    canvasMaxAreaInBytes,
     range: new Reader(source.length, null, true),
     rangeChunkSize: block,
     disableStream: true,

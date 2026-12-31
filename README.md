@@ -1,16 +1,22 @@
-# Yachay 1.1.8
+# Yachay 1.1.9
 
 Yachay es un lector de escritorio para Windows x64. Reúne libros, manga, audiolibros y notas en una biblioteca local. Puedes guardar los originales en tu equipo o en un NAS y sincronizar el progreso entre equipos.
 
-[Guía de uso](GUIA.md) · [Historial de versiones](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Código de v1.1.8](https://github.com/GianSSource/yachay-reader/tree/v1.1.8)
+[Guía de uso](GUIA.md) · [Historial de versiones](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Código de v1.1.9](https://github.com/GianSSource/yachay-reader/tree/v1.1.9)
 
 ![Descubre con el buscador, ocho géneros y cinco autores](docs/descubre.png)
 
-## Qué cambia en 1.1.8
+## Qué cambia en 1.1.9
+
+**Reader Optimization** abre los EPUB locales y del NAS en bloques de hasta 128 KiB. El lector calcula una primera estimación del tiempo restante con el índice del archivo y la afina al visitar capítulos. La lectura del contenedor ZIP usa [zip.js](ZIP-LICENSE.txt).
+
+En PDF se limita la cantidad de páginas que se dibujan a la vez y se omite el trabajo de selección de texto en páginas sin palabras. En ambos formatos, la precarga sigue el sentido y el ritmo de la lectura.
+
+### Diagnóstico
 
 **Performance** añade un [panel de diagnóstico](GUIA.md#memoria-y-consumo-en-segundo-plano) en **Configuración → Aplicación**. Muestra la memoria de Yachay y WebView2, la CPU, la RAM disponible y la evolución de la memoria privada durante la sesión.
 
-Los PDF grandes se abren por bloques. Los EPUB se descomprimen por recurso y el recuento de palabras se pausa al ocultar la ventana. Si escasea la RAM, Yachay reduce la caché y solicita un objetivo de memoria menor a WebView2.
+Los PDF grandes se abren por bloques. Si escasea la RAM, Yachay reduce la caché y solicita un objetivo de memoria menor a WebView2.
 
 ### Estabilidad
 
@@ -32,7 +38,7 @@ En **Descubre → Conjunta** puedes consultar hasta cuatro fuentes a la vez. Eli
 
 En **Descargas** puedes pausar un archivo, reanudarlo y activar o silenciar avisos dentro de la aplicación. Al reiniciar se recuperan la cola y las pausas de los enlaces estables. Si el servidor admite rangos y confirma la versión, se aprovechan los datos ya recibidos. Los enlaces marcados **Solo esta sesión** se descartan al salir.
 
-También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en **Biblioteca → + → Desde la web**. [Comparar con 1.1.7](https://github.com/GianSSource/yachay-reader/compare/v1.1.7...v1.1.8).
+También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en **Biblioteca → + → Desde la web**. [Comparar con 1.1.8](https://github.com/GianSSource/yachay-reader/compare/v1.1.8...v1.1.9).
 
 ## Funciones destacadas
 
@@ -40,7 +46,7 @@ También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en *
 - **Biblioteca → + → Desde la web** permite buscar en Lectulandia o pegar un enlace HTTPS. Puedes cancelar la transferencia. Yachay comprueba el formato y detecta duplicados antes de importar.
 - **Colecciones** permite eliminar una colección manual con la papelera o con el botón derecho. La confirmación muestra el nombre y el número de libros. Se conservan los archivos, las fichas y las anotaciones.
 
-Desde Folio 1.0.0, Yachay incorpora el nuevo nombre e icono, seis paletas claras y oscuras, animaciones configurables y mejoras de memoria. [Ver los cambios desde v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.1.8).
+Desde Folio 1.0.0, Yachay incorpora el nuevo nombre e icono, seis paletas claras y oscuras, animaciones configurables y mejoras de memoria. [Ver los cambios desde v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.1.9).
 
 ![Yachay Manga con un tomo en curso y cuatro series de ejemplo](docs/manga.png)
 
@@ -82,7 +88,7 @@ node diccionario.mjs
 .\Compilar.ps1
 ```
 
-El script comprueba la interfaz, ejecuta pruebas y genera `Yachay-1.1.8.exe` y `WebView2Loader.dll`. Los modelos y el diccionario se preparan por separado porque están excluidos de Git. El empaquetado opcional con `.\Empaquetar.ps1` escribe en `entregas\v1.1.8`.
+El script comprueba la interfaz, ejecuta pruebas y genera `Yachay-1.1.9.exe` y `WebView2Loader.dll`. Los modelos y el diccionario se preparan por separado porque están excluidos de Git. El empaquetado opcional con `.\Empaquetar.ps1` escribe en `entregas\v1.1.9`.
 
 Para actualizar una copia Git, cierra la aplicación y ejecuta `.\Actualizar.ps1 -SoloConsultar`. En una rama `main` limpia del repositorio oficial, usa `.\Actualizar.ps1` y vuelve a compilar. El script solo avanza a una versión posterior.
 
