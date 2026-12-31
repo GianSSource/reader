@@ -8,6 +8,15 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.1.2 · Descubre
+
+[Etiqueta v1.1.2](https://github.com/GianSSource/yachay-reader/tree/v1.1.2) · [Comparar con v1.1.1](https://github.com/GianSSource/yachay-reader/compare/v1.1.1...v1.1.2)
+
+- Sección independiente en la barra lateral para buscar por título o autor en Lectulandia, explorar géneros y novedades y consultar enlaces HTTPS.
+- Tarjetas con portada y autor, fichas con sinopsis y formatos, navegación entre páginas y recuperación de resultados al cambiar de sección.
+- Identificación de títulos coincidentes en el catálogo local. La descarga devuelve el identificador del ejemplar nuevo o duplicado para abrirlo con **Leer ahora**.
+- Se mantiene el importador rápido de la biblioteca. Ambos accesos comparten la transferencia, la detección de duplicados y la cancelación.
+
 ## 1.1.1 · Estabilidad del lector de manga
 
 [Etiqueta v1.1.1](https://github.com/GianSSource/yachay-reader/tree/v1.1.1) · [Comparar con v1.1.0](https://github.com/GianSSource/yachay-reader/compare/v1.1.0...v1.1.1)

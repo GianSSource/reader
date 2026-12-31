@@ -1,4 +1,4 @@
-# Guía de Yachay 1.1.1
+# Guía de Yachay 1.1.2
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
 
@@ -43,6 +43,14 @@ En Editar ficha, pulsa Buscar en Open Library para consultar el ISBN o el títul
 En la barra lateral pulsa **Nueva colección** y escribe un nombre. Desde **Editar ficha** puedes asignar un libro a varias colecciones.
 
 Selecciona una colección manual y pulsa la papelera junto al selector de vista, o haz clic derecho sobre su nombre. Al confirmar se elimina la colección y su asociación con las fichas, conservando los libros, las anotaciones y las demás colecciones. El cambio se transmite en la siguiente sincronización del perfil.
+
+## Descubre
+
+Pulsa la brújula de la barra lateral. Puedes escribir un título o autor, pulsar **Novedades**, elegir entre ocho géneros o probar una búsqueda con un autor sugerido. Estas acciones consultan Lectulandia. La búsqueda lateral con Ctrl + K sigue reservada para tu biblioteca local.
+
+Las tarjetas muestran el título, el autor y la portada cuando están disponibles. En la ficha puedes leer la sinopsis y elegir un formato. Las portadas se solicitan a `assets.lectulandia.com`. El aviso **Título en tu biblioteca** compara títulos locales sin distinguir mayúsculas ni acentos. Puede tratarse de otra edición. Al descargar, Yachay comprueba el contenido y ofrece **Leer ahora** para el ejemplar correspondiente.
+
+Usa **Volver** para recuperar resultados, **Nueva búsqueda** para empezar de nuevo o **Enlace HTTPS** para consultar otra página. Los resultados se conservan en memoria al cambiar de sección. El panel muestra los datos recibidos y permite cancelar la operación o reintentar tras un fallo. Se procesa una transferencia a la vez.
 
 ## Descargar desde la web
 
@@ -180,9 +188,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.1.1`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.1.2`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.1`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.2`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 

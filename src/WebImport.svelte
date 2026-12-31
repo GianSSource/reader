@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Channel, invoke } from "@tauri-apps/api/core";
+  import { invoke } from "@tauri-apps/api/core";
   import {
     ArrowLeft,
     ChevronRight,
@@ -9,6 +9,7 @@
     Search,
     X,
   } from "lucide-svelte";
+  import { requestWeb } from "./discovery.svelte";
   import Loader from "./Loader.svelte";
   import { webLinks, type Link } from "./webLinks";
   let {
@@ -21,9 +22,6 @@
     }) => Promise<void>;
   } = $props();
   type Screen = { address: string; title: string; links: Link[] };
-  type Reply =
-    | { html: string; url: string }
-    | { path: string; kind: string; duplicate: boolean };
   let modal: HTMLDialogElement, field: HTMLInputElement;
   let source = $state("Lectulandia"),
     query = $state(""),
@@ -75,10 +73,8 @@
     cancelled = false;
     pending = true;
     bytes = 0;
-    const progress = new Channel<number>();
-    progress.onmessage = (n) => (bytes = n);
     try {
-      const reply = await invoke<Reply>("web_import", { url, label, progress });
+      const reply = await requestWeb(url, label, (n) => (bytes = n));
       if ("html" in reply) {
         if (cancelled) return;
         if (screen) history.push(screen);
@@ -98,7 +94,6 @@
       error = String(e);
     } finally {
       pending = false;
-      progress.onmessage = () => {};
     }
   }
   async function stop() {

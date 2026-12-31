@@ -312,19 +312,22 @@ fn fetch(
     let name = title(label);
     let conn = Connection::open(db_path).map_err(err)?;
     let mut query = conn
-        .prepare("SELECT path FROM books WHERE kind=?")
+        .prepare("SELECT id,path FROM books WHERE kind=?")
         .map_err(err)?;
     let rows = query
-        .query_map([kind], |r| r.get::<_, String>(0))
+        .query_map([kind], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+        })
         .map_err(err)?;
     let len = tmp.0.metadata().map_err(err)?.len();
     for row in rows {
         cancelled()?;
-        let p = PathBuf::from(row.map_err(err)?);
+        let (id, path) = row.map_err(err)?;
+        let p = PathBuf::from(path);
         if p.metadata().is_ok_and(|m| m.len() == len)
             && exchange::digest(&p).ok().as_ref() == Some(&digest)
         {
-            return Ok(json!({"duplicate":true,"path":p,"kind":kind}));
+            return Ok(json!({"id":id,"duplicate":true,"path":p,"kind":kind}));
         }
     }
     cancelled()?;
@@ -341,7 +344,15 @@ fn fetch(
         params![dest.to_string_lossy(), name, kind],
     )
     .map_err(err)?;
-    Ok(json!({"path":dest,"duplicate":conn.changes()==0,"kind":kind}))
+    let duplicate = conn.changes() == 0;
+    let id: i64 = conn
+        .query_row(
+            "SELECT id FROM books WHERE path=?",
+            [dest.to_string_lossy()],
+            |row| row.get(0),
+        )
+        .map_err(err)?;
+    Ok(json!({"id":id,"path":dest,"duplicate":duplicate,"kind":kind}))
 }
 
 #[tauri::command]
@@ -434,10 +445,10 @@ mod tests {
         let url = "https://www.gutenberg.org/ebooks/1342.epub3.images";
         let result = fetch(url, "Pride and Prejudice", &file, &progress).unwrap();
         assert_eq!(result["kind"], "epub");
-        assert_eq!(
-            fetch(url, "Repetido", &file, &progress).unwrap()["duplicate"],
-            true
-        );
+        let repeated = fetch(url, "Repetido", &file, &progress).unwrap();
+        assert_eq!(repeated["duplicate"], true);
+        assert!(result["id"].is_i64());
+        assert_eq!(result["id"], repeated["id"]);
         fs::remove_file(result["path"].as_str().unwrap()).unwrap();
         fs::remove_file(&file).unwrap();
         fs::remove_dir(file.with_extension("descargas")).unwrap();

@@ -512,7 +512,8 @@
       return;
     }
     origin = target || notebook ? undefined : bookOrigin(b.id);
-    returnState = origin ? library?.snapshot() : undefined;
+    const state = library?.snapshot();
+    returnState = origin || state?.mode === "discover" ? state : undefined;
     opening = origin && startBookOpening(origin, info[b.id]?.title || b.title, () => {
       opening = undefined;
     });

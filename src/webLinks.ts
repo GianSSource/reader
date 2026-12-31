@@ -1,4 +1,11 @@
-export type Link = { href: string; host: string; type: string; title: string };
+export type Link = {
+  author?: string;
+  cover?: string;
+  href: string;
+  host: string;
+  type: string;
+  title: string;
+};
 const clean = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 180);
 export function webLinks(html: string, address: string, label: string) {
   // Never mount remote markup. Template content remains inert, including images.
@@ -7,13 +14,38 @@ export function webLinks(html: string, address: string, label: string) {
   const doc = template.content;
   const base = new URL(address);
   const site = base.hostname === "ww3.lectulandia.com";
+  const detail = site && /^\/book\/[^/]+\/?$/.test(base.pathname);
+  function coverOf(node: Element | null) {
+    const path = node?.getAttribute("src");
+    if (
+      !path ||
+      !/^https:\/\/assets\.lectulandia\.com\/b\/[^?#]+\.(jpg|png|webp)$/i.test(
+        path,
+      )
+    )
+      return;
+    return path;
+  }
+  const metadata = detail
+    ? {
+        author: clean(doc.querySelector("#autor a")?.textContent || ""),
+        cover: coverOf(doc.querySelector("#cover img")),
+        description: doc
+          .querySelector("#sinopsis")
+          ?.textContent?.replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 2400),
+      }
+    : {};
   const title = clean(
-    doc.querySelector("h1:not(.site-title)")?.textContent ||
+    (detail && doc.querySelector("#book h1")?.textContent) ||
+      doc.querySelector("h1:not(.site-title)")?.textContent ||
       doc.querySelector("title")?.textContent ||
       label,
   );
   const links = new Map<string, Link>();
-  for (const a of doc.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+  const root = detail ? doc.querySelector("#downloadContainer") || doc : doc;
+  for (const a of root.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     if (links.size >= 80) break;
     const raw = a.getAttribute("href")?.trim();
     if (!raw || raw.startsWith("#")) continue;
@@ -68,7 +100,12 @@ export function webLinks(html: string, address: string, label: string) {
             )
           ? title
           : text;
+    const card = book ? a.closest("article") : null;
     links.set(u.href, {
+      author: clean(
+        card?.querySelector('a[href^="/autor/"]')?.textContent || "",
+      ),
+      cover: coverOf(card?.querySelector("img.cover") || null),
       href: u.href,
       host: u.hostname,
       type,
@@ -76,9 +113,11 @@ export function webLinks(html: string, address: string, label: string) {
     });
   }
   const list = [...links.values()];
-  if (site && base.pathname.startsWith("/book/")) {
-    const formats = list.filter((l) => l.type !== "Ficha" && l.type !== "Página");
-    return { title, links: formats };
+  if (detail) {
+    const formats = list.filter(
+      (l) => l.type !== "Ficha" && l.type !== "Página",
+    );
+    return { title, ...metadata, links: formats };
   }
-  return { title, links: list };
+  return { title, ...metadata, links: list };
 }

@@ -46,6 +46,14 @@
     await tick();
     if(next!=="home")await importer?.start(next==="folder");
   }
+  import Discover from "./Discover.svelte";
+  import { Discovery } from "./discovery.svelte";
+  import { Compass } from "lucide-svelte";
+  let discovery = $state.raw(new Discovery());
+  async function downloaded() {
+    await refresh();
+    void indexBooks();
+  }
   import Home from "./Home.svelte";
   import BookSheet from "./BookSheet.svelte";
   import "./folio96.css";
@@ -266,12 +274,12 @@
   let home = $state<Home>();
   let exhibit = $state<Exhibit>();
   export function snapshot() {
-    return { mode, shelf, query, category, format, progress, recentId,
+    return { mode, shelf, query, category, format, progress, recentId, discovery,
       hero: home?.currentHero(), selection: exhibit?.currentId(),
       top: viewport.scrollTop, smart: smart?.snapshot() };
   }
   export async function restore(state: ReturnType<typeof snapshot>) {
-    ({ mode, shelf, query, category, format, progress, recentId } = state);
+    ({ mode, shelf, query, category, format, progress, recentId, discovery } = state);
     await tick();
     if (state.smart) smart?.restore(state.smart);
     if (state.hero != null) home?.restoreHero(state.hero);
@@ -430,7 +438,7 @@
   }
   let searching = $state(false);
   function startSearch() {
-    if (["profile", "prefs", "history", "stats", "notebook", "smart", "home", "audio"].includes(mode))
+    if (["profile", "prefs", "history", "stats", "notebook", "smart", "home", "audio", "discover"].includes(mode))
       switchTo("all");
   }
   let compact = $state(localStorage.folioSidebar !== "expanded");
@@ -459,6 +467,7 @@
   const sections = [
     { id: "home", label: "Inicio", icon: House },
     { id: "all", label: "Biblioteca", icon: Library },
+    { id: "discover", label: "Descubre", icon: Compass },
     { id: "smart", label: "Biblioteca inteligente", icon: LibraryBig },
     { id: "manga", label: "Manga", icon: PanelsTopLeft },
     { id: "audio", label: "Audiolibros", icon: Headphones },
@@ -742,10 +751,12 @@
     shelf: true,
     showroom:
       ["gallery", "cinema", "flow3d"].includes(layout) &&
-      !["notebook", "stats", "history", "prefs", "profile", "smart", "home", "audio", "manga"].includes(mode),
+      !["notebook", "stats", "history", "prefs", "profile", "smart", "home", "audio", "manga", "discover"].includes(mode),
   }}
 >
-  {#if mode === "manga"}
+  {#if mode === "discover"}
+    <Discover session={discovery} {books} {info} complete={downloaded} read={(b)=>run(()=>open(b))}/>
+  {:else if mode === "manga"}
     <MangaShelf books={shown} {info} read={b=>run(()=>open(b))} details={b=>sheet.show(b)}>
       {#snippet actions()}<ImportButton {busy} {run} complete={imported}/>{/snippet}
     </MangaShelf>
