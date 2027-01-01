@@ -10,6 +10,7 @@
   import PageMotionCard from "./PageMotionCard.svelte";
   import BookMotionCard from "./BookMotionCard.svelte";
   import ThemePicker from "./ThemePicker.svelte";
+  import ModelModules from "./ModelModules.svelte";
   import Diagnostics from "./Diagnostics.svelte";
   import Updates from "./Updates.svelte";
   import Workspace from "./Workspace.svelte";
@@ -249,7 +250,7 @@
     {/if}
     <div hidden={section !== 2}>
       <Updates />
-      {#if section === 2}<Diagnostics />{/if}
+      {#if section === 2}<Diagnostics /><ModelModules />{/if}
       <div class="prefs6 settings">
         <section class="box6">
           <h3><Archive />Perfiles y copias</h3>

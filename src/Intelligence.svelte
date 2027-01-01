@@ -152,7 +152,7 @@
     {:else}{#if sources.length}<small>No hay suficientes palabras para crear tarjetas.</small>{/if}{/each}
   {:else}
     {#if mode==="Resumen"}<small>El resumen usa hasta seis pasajes distribuidos por el intervalo elegido.</small>{/if}
-    <small>{ready?"Qwen local · Comprueba las respuestas con las fuentes.":"Para redactar con Qwen, ejecuta Preparar-IA.ps1. Puedes consultar pasajes sin el modelo."}</small>
+    <small>{ready?"Qwen local · Comprueba las respuestas con las fuentes.":"Activa Qwen en Configuración → Aplicación → Modelos locales. Puedes consultar pasajes sin el modelo."}</small>
     {#if conversation.length}<button disabled={!!busy} onclick={()=>conversation=[]}>Vaciar conversación</button>{/if}
     {#each [...conversation].reverse() as turn}
       <div class="studyBlock">

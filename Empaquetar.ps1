@@ -1,4 +1,4 @@
-param([string]$YachayExe)
+param([string]$YachayExe, [switch]$SoloPortable)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 . "$PSScriptRoot\Version.ps1"
@@ -19,9 +19,7 @@ Copy-Item -LiteralPath $YachayExe -Destination "$stage\Yachay.exe"
 Copy-Item WebView2Loader.dll,README.md,GUIA.md,CHANGELOG.md,ROADMAP.md $stage
 New-Item -ItemType Directory -Path "$stage\docs" | Out-Null
 Copy-Item docs/manga.png,docs/descubre.png "$stage\docs"
-$model="models/Xenova/paraphrase-multilingual-MiniLM-L12-v2"
-if((Get-FileHash "$model/onnx/model_quantized.onnx").Hash -ne "66FC00F5F29AFCAFF34092E1BDD20008CA3918265A82FB9695A551E510CC4EBC" -or (Get-FileHash "$model/tokenizer.json").Hash -ne "B60B6B43406A48BF3638526314F3D232D97058BC93472FF2DE930D43686FA441"){throw "Modelo semántico incompleto"}
-Copy-Item models $stage -Recurse
+if (!$SoloPortable) {
 [IO.Compression.ZipFile]::CreateFromDirectory($stage,"$work\payload.zip")
 $exe="$work\Yachay-Setup-$release.exe"
 $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
@@ -30,16 +28,18 @@ $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if($LASTEXITCODE){throw 'Error al compilar Setup'}
 $test=Start-Process -FilePath $exe -ArgumentList '/verify' -Wait -PassThru -WindowStyle Hidden
 if($test.ExitCode){throw 'Error al verificar Setup'}
+}
 New-Item -ItemType File -Path "$stage\portable.flag" | Out-Null
 $portable="$work\Yachay-Portable-$release.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($stage,$portable)
 $zip=[IO.Compression.ZipFile]::OpenRead($portable)
 try{
- foreach($entry in $zip.Entries){$stream=$entry.Open();try{$stream.CopyTo([IO.Stream]::Null)}finally{$stream.Dispose()}}
+ foreach($entry in $zip.Entries){if($entry.FullName -match "^models/"){throw "El paquete base contiene modelos"};$stream=$entry.Open();try{$stream.CopyTo([IO.Stream]::Null)}finally{$stream.Dispose()}}
  if(!$zip.GetEntry('portable.flag') -or !$zip.GetEntry('Yachay.exe')){throw 'ZIP incompleto'}
 }finally{$zip.Dispose()}
 $out=New-Item -ItemType Directory -Force -Path "entregas\v$release"
-Copy-Item $exe,$portable $out.FullName
+if (!$SoloPortable) { Copy-Item $exe $out.FullName }
+Copy-Item $portable $out.FullName
 Get-ChildItem $out.FullName | Select-Object Name,Length
 } finally {
  $env:TEMP=$oldTemp

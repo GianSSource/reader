@@ -1,6 +1,6 @@
 [package]
 name="yachay"
-version="1.2.0"
+version="1.2.1"
 edition="2021"
 [build-dependencies]
 tauri-build="2"
@@ -11,11 +11,18 @@ libloading="0.8.9"
 webview2-com="0.39.1"
 sha2="0.11"
 windows={version="0.62.2",features=["Win32_Media_Speech","Win32_System_Com","Win32_Graphics_Gdi","Win32_UI_WindowsAndMessaging"]}
-tauri="2"
+tauri={version="2",features=["custom-protocol"]}
 rusqlite={version="0.37",features=["bundled"]}
 rfd="0.15"
 serde={version="1",features=["derive"]}
 serde_json="1"
 [profile.dev]
 debug=0
+incremental=false
+
+[profile.release]
+opt-level="s"
+lto="thin"
+codegen-units=1
+strip="symbols"
 incremental=false

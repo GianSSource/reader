@@ -18,8 +18,8 @@ node smoke.mjs
 if ($LASTEXITCODE) {exit $LASTEXITCODE}
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 if ($LASTEXITCODE) {exit $LASTEXITCODE}
-cargo build --locked --manifest-path src-tauri/Cargo.toml
+cargo build --release --locked --manifest-path src-tauri/Cargo.toml
 if ($LASTEXITCODE) {exit $LASTEXITCODE}
-Assert-YachayExecutable "$env:CARGO_TARGET_DIR\debug\yachay.exe" $release
-Copy-Item "$env:CARGO_TARGET_DIR\debug\WebView2Loader.dll" -Destination .\WebView2Loader.dll
-Copy-Item "$env:CARGO_TARGET_DIR\debug\yachay.exe" -Destination ".\Yachay-$release.exe"
+Assert-YachayExecutable "$env:CARGO_TARGET_DIR\release\yachay.exe" $release
+Copy-Item "$env:CARGO_TARGET_DIR\release\WebView2Loader.dll" -Destination .\WebView2Loader.dll
+Copy-Item "$env:CARGO_TARGET_DIR\release\yachay.exe" -Destination ".\Yachay-$release.exe"

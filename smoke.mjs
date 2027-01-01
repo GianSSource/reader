@@ -42,7 +42,9 @@ pdf +=
   "trailer\n<< /Root 1 0 R /Size 8 >>\nstartxref\n" +
   pdf.length +
   "\n%%EOF";
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, statSync, existsSync } from "node:fs";
+const runtime="models/runtime/ort.wasm";
+const optional = file => !process.env.YACHAY_BASE && existsSync(runtime) && existsSync("models/Xenova/"+file);
 const server = await preview({
   preview: { host: "127.0.0.1" },
   plugins: [
@@ -51,6 +53,7 @@ const server = await preview({
       configurePreviewServer(server) {
         server.middlewares.use("/testmodel", (req, res) => {
           const url = req.url.slice(1);
+          if(url==="runtime"){createReadStream(runtime).pipe(res);return}
           if (
             !/^(semantic\/)?((tokenizer|tokenizer_config|config|generation_config)\.json|onnx\/(model|encoder_model|decoder_model_merged)_quantized\.onnx)$/.test(
               url,
@@ -301,6 +304,11 @@ try {
             });
             await new Promise((r) => setTimeout(r, 1100));
             return { added: 0, duplicates: 2, skipped: 0 };
+          }
+          if (cmd === "ai_modules") {
+            window.modules ??= [];
+            if(args.installGroup)window.modules.push(args.installGroup);
+            return window.modules;
           }
           if (cmd === "local_ai") {
             if (!args.prompt) return "ready";
@@ -803,6 +811,10 @@ try {
   await btn("Configuración");
   await bentoTest("lectura");
   await btn("Aplicación");
+  await btn("Descargar Traducción");
+  await page.locator(".optionalModels").getByText("Instalado",{exact:true}).waitFor();
+  assert.equal(await page.locator(".optionalModels .modelRow button").count(),2);
+  console.log("OK gestor de módulos independientes");
   const diagnostics = page.locator(".diagnostics");
   await diagnostics.waitFor();
   await diagnostics.getByText(/Caché\s*normal/).waitFor();
@@ -1171,12 +1183,14 @@ try {
   await btn("Cerrar menú de lectura");
   console.log("OK explicación de selección");
   await selectSample();
+  if(optional("opus-mt-en-es/onnx/encoder_model_quantized.onnx")) {
   await click("Traducir inglés → español");
   const translated = await page
     .locator(".translated")
     .innerText({ timeout: 90000 });
   console.log("Local:", translated);
   assert.match(translated, /hola/i);
+  }
   await click("Cancelar");
   await annotate("article p");
   await click("Tema");
@@ -1604,6 +1618,7 @@ try {
   await btn("Biblioteca");
   await page.getByText("Un pasaje para revisar #lectura").waitFor();
   console.log("OK Cuaderno y Obsidian");
+  if(optional("paraphrase-multilingual-MiniLM-L12-v2/onnx/model_quantized.onnx")) {
   await btn("Explorar");
   const panel = page
     .locator("details")
@@ -1848,6 +1863,7 @@ try {
     assert.equal(engines().length, 0);
     console.log("OK liberación del modelo local tras la inactividad");
   }
+  } else console.log("Sin módulo semántico, se omiten las pruebas de exploración e índice");
 } finally {
   await browser?.close();
   server.httpServer.close();

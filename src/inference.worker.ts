@@ -1,7 +1,6 @@
 import { env, pipeline } from "@huggingface/transformers";
 
-import wasm from "../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm?url";
-function localRuntime() {
+async function localRuntime() {
   env.allowLocalModels = true;
   env.allowRemoteModels = false;
   env.useBrowserCache = false;
@@ -22,10 +21,10 @@ function localRuntime() {
   } as unknown as Cache;
   const runtime = env.backends.onnx.wasm!;
   runtime.numThreads = 1;
-  runtime.wasmPaths = { wasm: new URL(wasm, location.href).href };
+  runtime.wasmBinary = await file("runtime");
 }
 async function load() {
-  localRuntime();
+  await localRuntime();
   return pipeline("translation", "Xenova/opus-mt-en-es", {
     dtype: "q8",
     device: "wasm",
@@ -39,7 +38,7 @@ async function translate(input: string) {
   return (result as { translation_text: string }[])[0].translation_text;
 }
 async function createEmbedder() {
-  localRuntime();
+  await localRuntime();
   return pipeline(
     "feature-extraction",
     "Xenova/paraphrase-multilingual-MiniLM-L12-v2",

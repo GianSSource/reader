@@ -23,4 +23,15 @@ for (const lang of ["spa", "eng"]) {
     ),
   );
 }
-export default { plugins: [svelte()] };
+// ONNX references a fallback URL even when the worker sets wasmBinary.
+// Yachay reads that binary through model_file only for installed modules.
+const optionalRuntime = {
+  name: "yachay-optional-onnx",
+  enforce: "post",
+  generateBundle(_, bundle) {
+    for (const path of Object.keys(bundle)) {
+      if (/^assets\/ort-wasm-simd-threaded\.jsep-[^/]+\.wasm$/.test(path)) delete bundle[path];
+    }
+  },
+};
+export default { plugins: [svelte(), optionalRuntime] };

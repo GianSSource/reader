@@ -1,10 +1,20 @@
-# Guía de Yachay 1.2.0
+# Guía de Yachay 1.2.1
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
 
+## Modelos locales
+
+En **Configuración → Aplicación → Modelos locales**, pulsa **Descargar** en el módulo que quieras. Mantén la aplicación abierta hasta ver **Instalado**. Si falla la conexión, vuelve a pulsar el botón. Se reutilizan los archivos completos que superan la comprobación SHA-256.
+
+- Traducción inglés a español con Opus MT, unos 119 MB.
+- Búsqueda semántica e índice de texto con MiniLM, unos 135 MB.
+- Conversación y resúmenes con Qwen y llama.cpp, unos 1,13 GB de descarga y algo más en disco.
+
+Los dos primeros comparten ONNX Runtime, una descarga adicional de 21,6 MB la primera vez. Desde versiones anteriores, conserva la carpeta `models` junto al ejecutable y completa los módulos que aparezcan pendientes. Los archivos permanecen en esa ubicación, también si está en el NAS. Necesitas permiso de escritura y acceso a los servidores de distribución de Hugging Face, jsDelivr o GitHub durante la instalación. Cada módulo se comparte entre los perfiles de esa instalación.
+
 ## Yachay Intelligence
 
-Abre un EPUB o PDF y pulsa el botón de destellos de la barra superior. En otro equipo Windows x64, ejecuta una vez `.\Preparar-IA.ps1` en la carpeta del ejecutable. Descarga [llama.cpp b9000](https://github.com/ggml-org/llama.cpp/releases/tag/b9000) y [Qwen2.5 1.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) y comprueba sus hashes SHA-256. Reserva al menos 1,3 GB de disco y deja memoria libre para la inferencia. La primera consulta desde un NAS puede tardar en cargar los pesos.
+Abre un EPUB o PDF y pulsa el botón de destellos de la barra superior. Para generar respuestas, instala el módulo de conversación desde Modelos locales. Yachay descarga [llama.cpp b9000](https://github.com/ggml-org/llama.cpp/releases/tag/b9000) y [Qwen2.5 1.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) y comprueba sus hashes SHA-256. Reserva al menos 1,3 GB de disco y deja memoria libre para la inferencia. La primera consulta desde un NAS puede tardar en cargar los pesos.
 
 - **Conversar** busca en el libro abierto. Si el índice semántico está actualizado y MiniLM está disponible, consulta ese índice. Sin índice, recorre el texto bajo demanda buscando coincidencias y puede tardar en libros grandes. Desmarca **Buscar en todo el libro** para acotar el intervalo.
 - **Resumen** propone el capítulo actual del EPUB o la sección del índice PDF. En PDF sin índice propone la página actual. Puedes cambiar los dos extremos. Usa una muestra de hasta seis pasajes, por lo que puede omitir detalles.
@@ -257,9 +267,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.2.0`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.2.1`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.2.0`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.2.1`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 

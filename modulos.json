@@ -1,0 +1,100 @@
+[
+  {
+    "group": "runtime",
+    "path": "runtime/ort.wasm",
+    "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/ort-wasm-simd-threaded.jsep.wasm",
+    "size": 21596019,
+    "sha256": "c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39"
+  },
+  {
+    "group": "translation",
+    "path": "Xenova/opus-mt-en-es/config.json",
+    "url": "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/config.json",
+    "size": 1468,
+    "sha256": "499eae1f97eeba63172fc884f92fd727ae803b7ceb79c0f653aa4b011152af2f"
+  },
+  {
+    "group": "translation",
+    "path": "Xenova/opus-mt-en-es/tokenizer_config.json",
+    "url": "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/tokenizer_config.json",
+    "size": 282,
+    "sha256": "dfb00189b823fb0f15464e9c4e68dd8594f5e5ef5f8dc497468a37741e73aa1f"
+  },
+  {
+    "group": "translation",
+    "path": "Xenova/opus-mt-en-es/tokenizer.json",
+    "url": "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/tokenizer.json",
+    "size": 6262682,
+    "sha256": "285eb29e7155ee48851a77960797813f86a125f70d2c1a124f613f1fbd2b19c3"
+  },
+  {
+    "group": "translation",
+    "path": "Xenova/opus-mt-en-es/generation_config.json",
+    "url": "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/generation_config.json",
+    "size": 293,
+    "sha256": "b743baabb7da4c1a2f19fe558bd6b4c0c7c3b0762fcb5ca7a48fe5a2c2219803"
+  },
+  {
+    "group": "translation",
+    "path": "Xenova/opus-mt-en-es/onnx/encoder_model_quantized.onnx",
+    "url": "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/onnx/encoder_model_quantized.onnx",
+    "size": 52899742,
+    "sha256": "03434edd1147e6c49e22066e9dc5888235e99cc35a6711d1c4ea5b06455d5da9"
+  },
+  {
+    "group": "translation",
+    "path": "Xenova/opus-mt-en-es/onnx/decoder_model_merged_quantized.onnx",
+    "url": "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/onnx/decoder_model_merged_quantized.onnx",
+    "size": 60212804,
+    "sha256": "58ee5ddd6e22d1693d8722b90c1486afb93700a4376cf28fd74175052ad530ae"
+  },
+  {
+    "group": "semantic",
+    "path": "Xenova/paraphrase-multilingual-MiniLM-L12-v2/config.json",
+    "url": "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/2c4055b12046f11709e9df2c122e59ffbdc2f900/config.json",
+    "size": 673,
+    "sha256": "05b570bff786faa5c4604152aa16f19f77ed6dfc31e47dd0f3dd987078693ac7"
+  },
+  {
+    "group": "semantic",
+    "path": "Xenova/paraphrase-multilingual-MiniLM-L12-v2/tokenizer_config.json",
+    "url": "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/2c4055b12046f11709e9df2c122e59ffbdc2f900/tokenizer_config.json",
+    "size": 496,
+    "sha256": "3f5961b9ac86288cccdb97f32fb848d6187c78e1603958c53f3ea1f296b7d8a2"
+  },
+  {
+    "group": "semantic",
+    "path": "Xenova/paraphrase-multilingual-MiniLM-L12-v2/tokenizer.json",
+    "url": "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/2c4055b12046f11709e9df2c122e59ffbdc2f900/tokenizer.json",
+    "size": 17082913,
+    "sha256": "b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441"
+  },
+  {
+    "group": "semantic",
+    "path": "Xenova/paraphrase-multilingual-MiniLM-L12-v2/onnx/model_quantized.onnx",
+    "url": "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/2c4055b12046f11709e9df2c122e59ffbdc2f900/onnx/model_quantized.onnx",
+    "size": 118308126,
+    "sha256": "66fc00f5f29afcaff34092e1bdd20008ca3918265a82fb9695a551e510cc4ebc"
+  },
+  {
+    "group": "semantic",
+    "path": "Xenova/paraphrase-multilingual-MiniLM-L12-v2/README.md",
+    "url": "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/2c4055b12046f11709e9df2c122e59ffbdc2f900/README.md",
+    "size": 1151,
+    "sha256": "1faca2377fb36a7c5ee603ffdd170cf93126be37e7b3b422d319b8ed34081e73"
+  },
+  {
+    "group": "chat",
+    "path": "intelligence/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "size": 1117320736,
+    "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+  },
+  {
+    "group": "chat",
+    "path": "intelligence/llama-b9000.zip",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b9000/llama-b9000-bin-win-cpu-x64.zip",
+    "size": 15918662,
+    "sha256": "8294e287933d3212aa93a32e1ceb800722bede14d9692d405679d4ba77cf05db"
+  }
+]

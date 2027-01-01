@@ -20,7 +20,7 @@ fn run(dir: PathBuf, request: u64, prompt: String) -> Result<String, String> {
     let engine = dir.join("b9000/llama-completion.exe");
     let model = dir.join("qwen2.5-1.5b-instruct-q4_k_m.gguf");
     if !engine.is_file() || !model.is_file() {
-        return Err("Ejecuta Preparar-IA.ps1 junto a Yachay.".into());
+        return Err("Instala Qwen en Configuración → Aplicación → Modelos locales.".into());
     }
     if prompt.is_empty() {
         return Ok("ready".into());

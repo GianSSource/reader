@@ -8,6 +8,14 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.2.1 · Distribución ligera
+
+[Etiqueta v1.2.1](https://github.com/GianSSource/yachay-reader/tree/v1.2.1) · [Comparar con v1.2.0](https://github.com/GianSSource/yachay-reader/compare/v1.2.0...v1.2.1)
+
+- Compilación de producción con optimización de tamaño, enlace LTO y eliminación de símbolos.
+- Paquete base sin modelos y descarga independiente de Opus MT, MiniLM y Qwen desde Configuración.
+- Motor ONNX compartido, validación de descargas y generación de ZIP portátil sin instalador.
+
 ## 1.2.0 · Yachay Intelligence
 
 [Etiqueta v1.2.0](https://github.com/GianSSource/yachay-reader/tree/v1.2.0) · [Comparar con v1.1.9](https://github.com/GianSSource/yachay-reader/compare/v1.1.9...v1.2.0)

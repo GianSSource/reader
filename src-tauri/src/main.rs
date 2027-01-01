@@ -15,6 +15,7 @@ mod smart;
 mod sync;
 mod fulltext;
 mod intelligence;
+mod modules;
 mod nas;
 mod performance;
 mod online;
@@ -308,6 +309,9 @@ async fn export_notes(content: String) -> Result<bool> {
     Ok(true)
 }
 fn model_path(name: &str) -> Result<PathBuf> {
+    if name == "runtime" {
+        return Ok(PathBuf::from("models/runtime/ort.wasm"));
+    }
     if let Some(file) = name.strip_prefix("semantic/") {
         if !matches!(
             file,
@@ -360,7 +364,7 @@ async fn model_file(name: String) -> Result<tauri::ipc::Response> {
     tauri::async_runtime::spawn_blocking(move || {
         std::fs::read(base)
             .map(tauri::ipc::Response::new)
-            .map_err(err)
+            .map_err(|_| "Instala el módulo en Configuración → Aplicación → Modelos locales".to_string())
     })
     .await
     .map_err(err)?
@@ -567,6 +571,7 @@ fn main() {
             export_obsidian,
             model_file,
             intelligence::local_ai,
+            modules::ai_modules,
             mark,
             marks,
             details,
