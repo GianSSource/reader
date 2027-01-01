@@ -3,7 +3,7 @@ export const basics = [
   { id: "light", label: "Claro", bg: "#faf6ef", ink: "#140f09" },
   { id: "paper", label: "Papel", bg: "#f6f2e6", ink: "#35332b" },
   { id: "sepia", label: "Sepia", bg: "#f4e5c9", ink: "#523c29" },
-  { id: "dark", label: "Oscuro", bg: "#140f09", ink: "#f6ebdc" },
+  { id: "dark", label: "Oscuro", bg: "#000000", ink: "#f6ebdc" },
   { id: "amoled", label: "AMOLED", bg: "#000000", ink: "#dedede" },
 ];
 

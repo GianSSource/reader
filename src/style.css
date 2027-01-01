@@ -333,11 +333,6 @@ main[data-theme="sepia"] {
   --panel: #e8d5b5;
   --ink: #523c29;
 }
-main[data-theme="amoled"] {
-  --bg: #000;
-  --panel: #101010;
-  --ink: #dedede;
-}
 [data-theme="paper"] canvas {
   filter: sepia(0.16);
 }
@@ -364,9 +359,7 @@ main[data-theme="amoled"] {
 .sample.sepia {
   background: #e5c795;
 }
-.sample.dark {
-  background: var(--brand-base, #38271e);
-}
+.sample.dark,
 .sample.amoled {
   background: black;
 }

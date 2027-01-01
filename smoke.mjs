@@ -947,6 +947,34 @@ try {
   await btn("Crear copia de seguridad");
   await page.getByText(/Copia verificada/).waitFor();
   await btn("Configuración");
+  // Sample the outgoing snapshot until WebView2 removes the whole transition.
+  // If it becomes opaque again even for one frame, the old theme flashes.
+  const checkTheme = async (label, expected) => {
+    const result = await page.evaluate(async name => {
+      const target = [...document.querySelectorAll(".themeStrip button")]
+        .find(button => button.textContent.trim().endsWith(name));
+      const root = document.documentElement;
+      const opacity = [];
+      target.click();
+      while (root.dataset.themeMotion) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        if (!root.dataset.themeMotion) break;
+        const style = getComputedStyle(root, "::view-transition-old(root)");
+        if (style.animationName.startsWith("yachay-theme-")) opacity.push(Number(style.opacity));
+      }
+      return {opacity, background:getComputedStyle(document.querySelector("main")).backgroundColor,
+        sample:getComputedStyle(target.querySelector(".pageSample")).backgroundColor};
+    }, label);
+    assert.equal(result.background,expected);
+    assert.equal(result.sample,expected);
+    assert(result.opacity.every((value,i,frames)=>!i || value<=frames[i-1]+0.001),
+      label+" volvió a mostrar la paleta anterior "+result.opacity);
+  };
+  await checkTheme("Oscuro","rgb(0, 0, 0)");
+  await checkTheme("Claro","rgb(250, 246, 239)");
+  await checkTheme("AMOLED","rgb(0, 0, 0)");
+  await checkTheme("Claro","rgb(250, 246, 239)");
+  console.log("OK temas sin reaparición del fondo anterior y negro puro en Oscuro y AMOLED");
   await btn("Usar tema personalizado");
   await page.waitForFunction(
     () => document.querySelector("main").dataset.theme === "custom",

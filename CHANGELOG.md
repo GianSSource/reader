@@ -8,6 +8,13 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.2.5 · Transiciones de tema
+
+[Etiqueta v1.2.5](https://github.com/GianSSource/yachay-reader/tree/v1.2.5) · [Comparar con v1.2.4](https://github.com/GianSSource/yachay-reader/compare/v1.2.4...v1.2.5)
+
+- La captura del tema anterior permanece transparente al finalizar la transición para evitar un destello.
+- Oscuro y AMOLED comparten fondo negro puro, con muestras actualizadas en la configuración y el lector.
+
 ## 1.2.4 · Inicio personalizable
 
 [Etiqueta v1.2.4](https://github.com/GianSSource/yachay-reader/tree/v1.2.4) · [Comparar con v1.2.3](https://github.com/GianSSource/yachay-reader/compare/v1.2.3...v1.2.4)

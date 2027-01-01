@@ -15,8 +15,15 @@ main[data-theme="light"] {
   --accent: #70452f;
   --line: #50403125;
 }
+main[data-theme="dark"],
+main[data-theme="amoled"] {
+  --bg: #000;
+}
+main[data-theme="amoled"] {
+  --panel: #101010;
+  --ink: #dedede;
+}
 main[data-theme="dark"] {
-  --bg: #140f09;
   --panel: #2b211b;
   --ink: #f6ebdc;
   --accent: #e4b994;
@@ -151,9 +158,13 @@ main .shelf:has(> .home96)::-webkit-scrollbar {
   animation: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* WebView2 mantiene las capturas hasta que termina el grupo completo. */
+  :root[data-theme-motion]::view-transition-group(root) {
+    animation-duration: var(--theme-duration);
+  }
   ::view-transition-old(root) {
     z-index: 1;
-    animation: yachay-theme-out var(--theme-duration, 220ms) cubic-bezier(.22, .75, .25, 1);
+    animation: yachay-theme-out var(--theme-duration, 220ms) cubic-bezier(.22, .75, .25, 1) both;
   }
   :root[data-theme-motion="fade"]::view-transition-old(root) {
     animation-timing-function: var(--theme-easing);
