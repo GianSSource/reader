@@ -1,4 +1,4 @@
-# Guía de Yachay 1.2.1
+# Guía de Yachay 1.2.2
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
 
@@ -267,9 +267,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.2.1`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.2.2`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.2.1`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.2.2`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 
@@ -319,6 +319,21 @@ Get-Process -Name 'Yachay*' | Select-Object Id, ProcessName
 El monitor imprime la ruta a un CSV temporal y termina cuando se cierra la app o vence el plazo. Registra únicamente métricas numéricas de Yachay y sus procesos WebView2 descendientes. Las columnas PrivateMiB indican memoria privada comprometida. WorkingMiB mide memoria residente e incluye páginas compartidas que pueden contarse varias veces. CpuSeconds refleja el tiempo de CPU acumulado por los procesos que siguen vivos en cada muestra.
 
 Para resumir un CSV ya generado, ejecuta `.\Resumen-RAM.ps1 -Csv 'ruta-del-archivo.csv'`. La media y el pico corresponden a la memoria privada muestreada. El cálculo de CPU excluye los intervalos en los que los contadores retroceden. El resumen incluye la media, el máximo y el percentil 95 del uso de CPU por intervalo. El máximo de un intervalo de cinco segundos puede ser inferior a un pico instantáneo.
+
+### Comparar lectura, reposo y ventana minimizada
+
+Ejecuta cada caso por separado en Windows, sin compilaciones simultáneas. Necesitas Node con soporte para `node:sqlite`, las dependencias del proyecto, el ejecutable de cada versión y `WebView2Loader.dll` junto al script.
+
+```powershell
+node Medir-Lector.mjs 1.2.1 epub
+node Medir-Lector.mjs 1.2.1 pdf
+node Medir-Lector.mjs 1.2.2 epub
+node Medir-Lector.mjs 1.2.2 pdf
+```
+
+El script crea un perfil portátil temporal y un documento local de 200 capítulos de texto o 200 páginas escaneadas. Navega 24 veces hacia delante y ocho hacia atrás, con un objetivo de un cambio por segundo. Mide 12 segundos de reposo, minimiza la ventana, espera tres segundos y mide otros 20 segundos. Al final restaura la ventana y comprueba que cambia la página. Deja que la ventana se cierre sola.
+
+El archivo `measures.json` queda en la ruta temporal que muestra la consola. Registra memoria privada y residente en MiB, tiempo acumulado de CPU en milisegundos y número de procesos WebView2. Las muestras incluyen el proceso de Yachay y sus WebView2. La CPU se expresa como porcentaje de un núcleo. La memoria residente puede contar varias veces páginas compartidas. Los picos son máximos de las muestras, tomadas cada uno, dos o cuatro segundos según la fase. La toma de muestras también consume CPU. Si cambia la cantidad de procesos o se activa el modo de memoria reducida, repite la prueba antes de comparar.
 
 ### Prueba prolongada de PDF escaneado
 

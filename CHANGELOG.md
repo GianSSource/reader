@@ -8,6 +8,14 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.2.2 · Rendimiento de lectura
+
+[Etiqueta v1.2.2](https://github.com/GianSSource/yachay-reader/tree/v1.2.2) · [Comparar con v1.2.1](https://github.com/GianSSource/yachay-reader/compare/v1.2.1...v1.2.2)
+
+- EPUB reutiliza los recuentos de capítulos y crea bloques de texto sencillos sin otra conversión a HTML. Al minimizar o cambiar el presupuesto de memoria libera los bloques y recursos del archivo.
+- PDF transfiere los bloques individuales sin copia intermedia y reutiliza hasta 8 MiB de escaneos recientes adicionales al retroceder. Libera las páginas vecinas tras cinco segundos de pausa. La vista continua interrumpe renderizados pendientes al ocultarse y vuelve a observar las páginas al restaurarse.
+- WebView2 oculta la superficie gráfica al minimizar sin suspender la aplicación. Medir-Lector.mjs permite comparar memoria, CPU y navegación por formato y estado de ventana.
+
 ## 1.2.1 · Distribución ligera
 
 [Etiqueta v1.2.1](https://github.com/GianSSource/yachay-reader/tree/v1.2.1) · [Comparar con v1.2.0](https://github.com/GianSSource/yachay-reader/compare/v1.2.0...v1.2.1)

@@ -1506,7 +1506,12 @@ try {
     () => document.querySelector("article.flow").scrollTop > 0,
   );
   assert.equal(await page.locator("footer input").inputValue(), "1");
+  await page.evaluate(()=>window.dispatchEvent(new Event("yachay-minimized")));
+  assert(await page.locator("article.flow canvas").count()>0);
+  await page.evaluate(()=>window.dispatchEvent(new Event("yachay-restored")));
   await pdfView.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await page.locator("article.flow .slot[data-index='2'] canvas").waitFor();
+  console.log("OK restauración del PDF continuo");
   await page.waitForFunction(
     () => document.querySelector("footer input").value === "3",
   );

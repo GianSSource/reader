@@ -9,7 +9,7 @@ function resolve(base: string, ref: string) {
   return decodeURIComponent(url.pathname.slice(1));
 }
 export async function epub(id: number) {
-  const { resource, sizeOf } = await archive(id);
+  const { resource, sizeOf, trim } = await archive(id);
   async function xml(path: string) {
     const data = await resource(path);
     if (!data) throw Error("Falta un recurso del EPUB: " + path);
@@ -93,6 +93,8 @@ export async function epub(id: number) {
   const estimates = chapters.map((key) =>
     Math.max(1, Math.round(sizeOf(key) / 8)),
   );
+  const counted = new Set<number>();
+  let totals: number[] = [];
   const predictor = new TurnPredictor();
   let timer = 0;
   return {
@@ -127,7 +129,13 @@ export async function epub(id: number) {
     cancel() {
       clearTimeout(timer);
     },
+    trim() {
+      clearTimeout(timer);
+      trim();
+    },
     times(index: number, el: HTMLElement) {
+      if (counted.has(index)) return totals;
+      counted.add(index);
       const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       let words = 0;
       const token = /\S+/gu;
@@ -139,7 +147,8 @@ export async function epub(id: number) {
       const lengths = [0];
       for (const count of estimates)
         lengths.push(lengths[lengths.length - 1] + count);
-      return lengths;
+      totals = lengths;
+      return totals;
     },
     predict(index: number) {
       clearTimeout(timer);
@@ -160,6 +169,23 @@ export async function epub(id: number) {
         doc = await xml(key);
       const body = doc.querySelector("body");
       if (!body) throw Error("Capítulo sin contenido");
+      // Plain chapters need neither HTML serialization nor a second parser.
+      // Rebuild only literal text and known blocks. Never import XML attributes.
+      const blocks = Array.from(body.childNodes);
+      if (blocks.every(n => n.nodeType === Node.TEXT_NODE ||
+          (n instanceof Element && /^(p|h[1-6])$/.test(n.tagName) && !n.childElementCount))) {
+        const content = document.createDocumentFragment();
+        for (const n of blocks) {
+          if (n instanceof Element) {
+            const block = document.createElement(n.tagName);
+            if (n.id) block.dataset.anchor = n.id;
+            block.textContent = n.textContent;
+            content.append(block);
+          } else content.append(n.textContent || "");
+        }
+        el.replaceChildren(content);
+        return;
+      }
       for (const node of body.querySelectorAll("[id]"))
         node.setAttribute("data-anchor", node.id);
       for (const img of body.querySelectorAll("img")) {

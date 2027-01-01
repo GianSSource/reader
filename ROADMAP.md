@@ -2,7 +2,26 @@
 
 [Inicio](README.md) · [Historial de versiones](CHANGELOG.md)
 
-Partimos de **v1.2.1** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
+Partimos de **v1.2.2** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
+
+## Rendimiento de lectura · 1.2.2
+
+Uso de Yachay y sus seis procesos WebView2 en Windows. Cada celda compara **1.2.1 → 1.2.2**. CPU como porcentaje de un núcleo. Memoria en MiB.
+
+| Escenario | Privada media | Pico privado | Residente media | CPU (%) | Cambio (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| EPUB · lectura | 239,2 → 225,9 | 280,2 → 272,2 | 462,2 → 449,9 | 7,61 → 5,42 | 16,4 → 15,8 |
+| EPUB · reposo | 217,2 → 203,0 | 220,8 → 204,7 | 447,3 → 434,0 | 0,65 → 0,12 | — |
+| EPUB · minimizada | 209,6 → 196,9 | 213,2 → 201,8 | 333,8 → 330,8 | 1,87 → 1,09 | — |
+| PDF · lectura | 405,5 → 411,7 | 461,4 → 448,2 | 687,5 → 694,0 | 21,31 → 20,03 | 13,6 → 13,4 |
+| PDF · reposo | 331,4 → 343,3 | 372,7 → 399,9 | 621,2 → 633,0 | 0,39 → 0,98 | — |
+| PDF · minimizada | 265,0 → 271,0 | 270,0 → 276,9 | 413,8 → 423,7 | 0,94 → 0,58 | — |
+
+Por versión se midieron una ejecución EPUB y dos PDF con documentos sintéticos locales, 32 cambios por ejecución, 12 segundos de reposo y 20 segundos minimizada. La medición EPUB precedió al último ajuste exclusivo de caché PDF. En PDF se promediaron las dos ejecuciones salvo el pico, que muestra el mayor valor muestreado. Cambio indica la media de las medianas del tiempo hasta reemplazar el elemento visible, sin esperar al final de la animación. La memoria residente incluye páginas compartidas que pueden contarse varias veces.
+
+En EPUB bajaron la memoria y la CPU. En el PDF escaneado bajaron la CPU durante la navegación y el pico de memoria en esa fase. La memoria media subió en las tres fases y la CPU aumentó durante la pausa con el lector visible. La próxima prueba debería comparar retenciones más cortas con pausas largas y otros PDF. Son mediciones breves en un solo equipo. Las diferencias pequeñas pueden variar entre ejecuciones.
+
+[Ver las muestras](docs/lectura-1.2.2.csv) · [Repetir la comparación](GUIA.md#comparar-lectura-reposo-y-ventana-minimizada)
 
 ## Intelligence · 1.2.0
 

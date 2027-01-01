@@ -208,6 +208,7 @@ export async function continuousPages(
   let alive = true;
   const io = new IntersectionObserver(
     (entries) => {
+      if (backgrounded()) return;
       for (const entry of entries) {
         const s = entry.target as HTMLElement;
         if (!entry.isIntersecting) {
@@ -256,11 +257,31 @@ export async function continuousPages(
     },
     { root, rootMargin: "550px 0px" },
   );
-  for (const s of slots) io.observe(s);
+  function visibility() {
+    io.disconnect();
+    if (!backgrounded()) {
+      for (const s of slots) io.observe(s);
+      return;
+    }
+    for (const controller of pending.values()) controller.abort();
+    pending.clear();
+    const bounds = root.getBoundingClientRect();
+    for (const s of visible) {
+      const rect = s.getBoundingClientRect();
+      if (rect.bottom < bounds.top || rect.top > bounds.bottom) {
+        releaseBitmaps(s);
+        s.replaceChildren();
+      }
+    }
+    visible.clear();
+  }
+  document.addEventListener("yachay-visibility", visibility);
+  visibility();
   return {
     slots,
     stop() {
       alive = false;
+      document.removeEventListener("yachay-visibility", visibility);
       for (const controller of pending.values()) controller.abort();
       pending.clear();
       visible.clear();
@@ -270,12 +291,12 @@ export async function continuousPages(
   };
 }
 
-// Keep only the current spread and its neighbors, including in-flight renders.
+// Text sheets stay near the current spread. Keep a bounded history of small scans.
 export class PageBuffer {
   private predictor = new TurnPredictor();
   private pages = new Map<
     number,
-    { task: Promise<HTMLElement>; controller: AbortController }
+    { task: Promise<HTMLElement>; controller: AbortController; scanBytes: number }
   >();
   private discard(n: number) {
     const entry = this.pages.get(n);
@@ -295,7 +316,9 @@ export class PageBuffer {
   }
   private first = 0;
   private end = 0;
+  private idle = 0;
   trimNeighbors() {
+    clearTimeout(this.idle);
     clearTimeout(this.timer);
     for (const n of this.pages.keys()) {
       if (n < this.first || n >= this.end) this.discard(n);
@@ -306,6 +329,7 @@ export class PageBuffer {
   private geometry = "";
 
   reset() {
+    clearTimeout(this.idle);
     clearTimeout(this.timer);
     this.revision++;
     this.predictor = new TurnPredictor();
@@ -320,6 +344,7 @@ export class PageBuffer {
     spread: number,
   ) {
     clearTimeout(this.timer);
+    clearTimeout(this.idle);
     const revision = ++this.revision;
     this.first = pos;
     this.end = pos + spread;
@@ -331,21 +356,37 @@ export class PageBuffer {
     }
     const plan = this.predictor.observe(pos, spread);
     this.geometry = geometry;
-    for (const n of this.pages.keys()) {
-      if (n < pos - spread || n >= pos + 2 * spread) this.discard(n);
+    // Most recent first. Only reuse completed image-only sheets. In-flight
+    // requests and text layers outside the immediate neighbors are discarded.
+    let budget = constrained || backgrounded() ? 0 : 8 * 1024 * 1024;
+    for (const [n, entry] of Array.from(this.pages).reverse()) {
+      if (n >= pos - spread && n < pos + 2 * spread) continue;
+      if (entry.scanBytes && entry.scanBytes <= budget && Math.abs(n - pos) <= 8)
+        budget -= entry.scanBytes;
+      else this.discard(n);
     }
     const get = (n: number) => {
       const existing = this.pages.get(n);
-      if (existing) return existing.task;
+      if (existing) {
+        this.pages.delete(n);
+        this.pages.set(n, existing);
+        return existing.task;
+      }
       const controller = new AbortController();
       const task = pageImage(doc, n, width, {
         height,
         silent: true,
         signal: controller.signal,
       });
-      this.pages.set(n, { task, controller });
-      task.catch(() => {
-        if (this.pages.get(n)?.task === task) this.pages.delete(n);
+      const entry = { task, controller, scanBytes: 0 };
+      this.pages.set(n, entry);
+      void task.then((sheet) => {
+        const layer = sheet.querySelector(".textLayer");
+        const canvas = sheet.querySelector("canvas");
+        if (canvas && layer && !layer.hasChildNodes())
+          entry.scanBytes = canvas.width * canvas.height * 4;
+      }, () => {
+        if (this.pages.get(n) === entry) this.pages.delete(n);
       });
       return task;
     };
@@ -367,6 +408,8 @@ export class PageBuffer {
       this.trimNeighbors();
       return visible;
     }
+    // Release all off-screen sheets after a pause.
+    this.idle = window.setTimeout(() => this.trimNeighbors(), 5000);
     if (!plan) return visible;
     const next = plan.next;
     if (next >= 0 && next < doc.numPages) {

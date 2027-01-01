@@ -485,6 +485,11 @@ fn memory_target(window: &tauri::WebviewWindow, low: bool) {
 }
 
 fn notify_minimized(window: &tauri::WebviewWindow, minimized: bool) {
+    // Hide the compositor, but keep audio and transfers running while minimized.
+    let _ = window.with_webview(move |view| {
+        // SAFETY: Tauri runs this closure on the controller's UI thread.
+        unsafe { let _ = view.controller().SetIsVisible(!minimized); }
+    });
     memory_target(window, minimized || performance::reduced());
     let _ = window.eval(if minimized {
         "window.dispatchEvent(new Event('yachay-minimized'))"

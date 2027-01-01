@@ -57,7 +57,8 @@ export async function openPdf(
       });
     }
     async read(begin: number, end: number) {
-      const data = new Uint8Array(end - begin);
+      // Single-block IPC buffers can be transferred directly to PDF.js.
+      const data = end - begin > block ? new Uint8Array(end - begin) : undefined;
       for (let offset = begin; offset < end && !stopped; offset += block) {
         const limit = Math.min(end, offset + block);
         const bytes = await invoke<ArrayBuffer>("book_range", {
@@ -68,9 +69,13 @@ export async function openPdf(
         });
         if (bytes.byteLength !== limit - offset)
           throw Error("Bloque incompleto");
+        if (!data) {
+          if (!stopped) this.onDataRange(begin, new Uint8Array(bytes));
+          return;
+        }
         data.set(new Uint8Array(bytes), offset - begin);
       }
-      if (!stopped) this.onDataRange(begin, data);
+      if (!stopped && data) this.onDataRange(begin, data);
     }
   }
   const task = loadDocument({

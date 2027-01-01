@@ -15,10 +15,12 @@ async function bundle(entry, name) {
       minify: false,
     },
   });
-  return (Array.isArray(result) ? result[0] : result).output.find((file) => file.type === "chunk" && file.isEntry)
-    .code;
+  return (Array.isArray(result) ? result[0] : result).output.find(
+    (file) => file.type === "chunk" && file.isEntry,
+  ).code;
 }
 const predictor = await bundle("src/turnPredictor.ts", "Turns");
+const scans = await bundle("src/pages.ts", "Scans");
 const reader = await bundle("src/epub.ts", "Books");
 const files = {
   "META-INF/container.xml": strToU8(
@@ -39,7 +41,7 @@ const files = {
 };
 for (let i = 0; i < 5; i++) {
   files[i + ".xhtml"] = strToU8(
-    "<html><body><h1>Capítulo " +
+    '<html><body><h1 id="head" onclick="alert(1)">Capítulo ' +
       i +
       "</h1><p>Lectura de prueba</p></body></html>",
   );
@@ -51,6 +53,38 @@ try {
   const page = await browser.newPage();
   await page.addScriptTag({ content: predictor });
   await page.addScriptTag({ content: reader });
+  await page.addScriptTag({content:scans});
+  const cache = await page.evaluate(async () => {
+    const buffer = new Scans.PageBuffer();
+    let renders = 0;
+    const pdf = {
+      numPages: 40,
+      async getPage() {
+        return {
+          getViewport: ({scale})=>({width:512*scale,height:512*scale,scale}),
+          render: ()=>{renders++;return {promise:Promise.resolve()}},
+          getTextContent: async()=>({items:[]}),
+          cleanup: ()=>{},
+        };
+      },
+    };
+    const load=async (i,width=512)=>buffer.render(pdf,i,width,width,1);
+    for(let i=0;i<=6;i++) await load(i);
+    const before=renders;
+    await load(2);
+    const after=renders;
+    buffer.trimNeighbors();
+    await load(4);
+    const trimmed=renders;
+    await load(4,1024);
+    for(let i=5;i<=10;i++) await load(i,1024);
+    const large=renders;
+    await load(4,1024);
+    buffer.reset();
+    return {reused:before===after,trimmed:trimmed>after,limited:renders>large};
+  });
+  assert.deepEqual(cache,{reused:true,trimmed:true,limited:true});
+  console.log("OK caché PDF por tamaño, reuso y liberación");
   const result = await page.evaluate(() => {
     function sequence(positions, stride = 1, ms = 1000) {
       const turns = new Turns.TurnPredictor();
@@ -134,6 +168,29 @@ try {
   });
   await page.waitForTimeout(500);
   assert.equal(calls.length, before + 1);
+  await page.evaluate(() => {
+    testBook.trim();
+    window.dispatchEvent(new Event("yachay-restored"));
+  });
+  assert.equal(await read(3), "Capítulo 3");
+  assert(
+    calls.length > before + 1,
+    "El recorte debe soltar recursos y bloques ZIP",
+  );
+  const checked = await page.evaluate(async () => {
+    const root = document.createElement("div");
+    await testBook.render(3, root);
+    const totals = testBook.times(3, root);
+    await testBook.render(1, root);
+    const updated = testBook.times(1, root);
+    return [
+      root.firstElementChild.dataset.anchor,
+      root.querySelector("[onclick]") === null,
+      totals[4] - totals[3],
+      testBook.times(3, root) === updated,
+    ];
+  });
+  assert.deepEqual(checked, ["head", true, 5, true]);
   console.log(
     "OK rangos EPUB",
     total,

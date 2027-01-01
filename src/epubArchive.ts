@@ -19,6 +19,7 @@ class LibraryReader extends Reader<number> {
     super(id);
     this.size = descriptor.length;
   }
+  trim() { this.blocks.clear(); }
   private getBlock(begin: number) {
     const cached = this.blocks.get(begin);
     if (cached) {
@@ -77,7 +78,8 @@ export async function archive(id: number) {
     end: 0,
   });
   if (!info?.length || !info.version) throw Error("No se pudo abrir el EPUB");
-  const reader = new ZipReader(new LibraryReader(id, info), {
+  const blocks = new LibraryReader(id, info);
+  const reader = new ZipReader(blocks, {
     useWebWorkers: false,
     checkSignature: true,
   });
@@ -123,6 +125,7 @@ export async function archive(id: number) {
   }
   return {
     resource,
+    trim() { blocks.trim(); cache.clear(); used = 0; },
     sizeOf: (path: string) => entries.get(path)?.uncompressedSize ?? 0,
   };
 }

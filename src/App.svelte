@@ -138,9 +138,13 @@
     const pause = () => {
       auto = false;
       flushScroll();
-      if (backgrounded()) buffer.trimNeighbors();
+      if (backgrounded()) {
+        animation?.cancel();
+        buffer.trimNeighbors();
+        text?.trim();
+      }
     };
-    const trim = () => buffer.trimNeighbors();
+    const trim = () => { buffer.trimNeighbors(); text?.trim(); };
     window.addEventListener("yachay-budget",trim);
     window.addEventListener("pagehide", flushScroll);
     window.addEventListener("blur", pause);
