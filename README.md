@@ -6,6 +6,17 @@ Yachay es un lector de escritorio para Windows x64. Reúne libros, manga, audiol
 
 ![Descubre con el buscador, ocho géneros y cinco autores](docs/descubre.png)
 
+## Entender Yachay
+
+Empieza por el [atlas de 22 diagramas](docs/ARQUITECTURA.md) o abre el [PDF ilustrado](docs/Yachay.pdf). Para buscar por tema sin conexión, descarga [atlas.html](docs/atlas.html) y abre el archivo en tu navegador.
+
+| Si quieres… | Consulta |
+|---|---|
+| Usar el lector y organizar libros | [Guía de uso](GUIA.md) |
+| Entender cómo se comunican los componentes | [Secuencias, estados y modelo de datos](docs/FLUJOS.md) |
+| Encontrar un comando o una tabla | [Referencia técnica](docs/REFERENCIA.md) |
+| Recuperar datos, compilar o hacer pruebas | [Guía de mantenimiento](docs/MANTENIMIENTO.md) |
+
 ## Qué cambia en 1.2.5
 
 **Oscuro** y **AMOLED** usan negro puro como fondo. Se corrigió el destello de la paleta anterior al finalizar el fundido o el barrido.

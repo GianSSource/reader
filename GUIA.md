@@ -2,6 +2,8 @@
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
 
+[Atlas del sistema](docs/ARQUITECTURA.md) · [PDF ilustrado](docs/Yachay.pdf) · [Diagnóstico y recuperación](docs/MANTENIMIENTO.md#diagnóstico-y-recuperación)
+
 ## Fondo negro
 
 En **Configuración → Lectura → Apariencia** o en el selector del lector, elige **Oscuro** para conservar los tonos cálidos en texto y paneles o **AMOLED** para usar tonos neutros. Ambos tienen fondo negro puro (#000000).
@@ -374,7 +376,7 @@ Para comparar versiones, repite con la misma biblioteca, ventana y zoom. Deja un
 
 ## Desarrollo y pruebas
 
-Ejecuta ./Compilar.ps1 desde PowerShell en este equipo. Requiere Node, Edge, Rust GNU x64 y WinLibs GCC 16.2.0 POSIX SEH UCRT x64 descomprimido en %LOCALAPPDATA%\LectorBuild. El script genera una compilación de desarrollo y copia el ejecutable al repositorio. El proyecto usa Tauri, Svelte, TypeScript, SQLite y PDF.js. Los archivos de prueba se generan en memoria con node smoke.mjs. La prueba usa Edge con una implementación simulada de los comandos de Tauri.
+Ejecuta ./Compilar.ps1 desde PowerShell en este equipo. Requiere Node, Edge, Rust GNU x64 y WinLibs GCC 16.2.0 POSIX SEH UCRT x64 descomprimido en %LOCALAPPDATA%\LectorBuild. El script genera una compilación de producción y copia el ejecutable al repositorio. El proyecto usa Tauri, Svelte, TypeScript, SQLite y PDF.js. Los archivos de prueba se generan en memoria con node smoke.mjs. La prueba usa Edge con una implementación simulada de los comandos de Tauri.
 
 Con las dependencias instaladas, ejecuta en orden `npm run check`, `npm run build`, `node preview-gallery.mjs`, `node smoke.mjs` y `cargo test --locked --manifest-path src-tauri/Cargo.toml`. Las pruebas de interfaz usan datos simulados en Edge. Para validar una instalación real conviene comprobar con dos equipos la desconexión física del NAS y medir el consumo de WebView2 en sesiones prolongadas con documentos reales.
 
