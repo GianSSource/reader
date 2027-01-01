@@ -8,6 +8,15 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.2.0 · Yachay Intelligence
+
+[Etiqueta v1.2.0](https://github.com/GianSSource/yachay-reader/tree/v1.2.0) · [Comparar con v1.1.9](https://github.com/GianSSource/yachay-reader/compare/v1.1.9...v1.2.0)
+
+- Conversación en el lector EPUB y PDF con Qwen local y búsqueda limitada al libro abierto.
+- Resúmenes por capítulo o intervalo, explicación de texto seleccionado y referencias navegables.
+- Tarjetas de completar palabras guardadas por perfil y mapas de términos con pasajes asociados.
+- Preparación opcional del motor y los pesos mediante Preparar-IA.ps1. Los modelos quedan fuera de Git.
+
 ## 1.1.9 · Reader Optimization
 
 [Etiqueta v1.1.9](https://github.com/GianSSource/yachay-reader/tree/v1.1.9) · [Comparar con v1.1.8](https://github.com/GianSSource/yachay-reader/compare/v1.1.8...v1.1.9)

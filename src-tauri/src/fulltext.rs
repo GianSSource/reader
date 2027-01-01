@@ -198,6 +198,9 @@ fn inspect(
         else {
             continue;
         };
+        if mode == "ask" && Some(id) != only {
+            continue;
+        }
         if file_for(root, id) != e.path() || !e.file_type().map_err(err)?.is_file() {
             continue;
         }
@@ -282,9 +285,15 @@ pub async fn index_scan(
     let file = home.file();
     let books = {
         let conn = db.lock().map_err(err)?;
-        let mut stmt = conn.prepare("SELECT id,path FROM books WHERE kind IN ('pdf','epub')").map_err(err)?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT id,path FROM books WHERE kind IN ('pdf','epub') AND (?1 IS NULL OR id=?1)",
+            )
+            .map_err(err)?;
         let list = stmt
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .query_map([if mode == "ask" { only } else { None }], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
             .map_err(err)?;
         list.collect::<rusqlite::Result<HashMap<i64, String>>>()
             .map_err(err)?

@@ -364,3 +364,5 @@ main > .restore {
   border-radius: 14px;
   box-shadow: var(--bar-shadow);
 }
+
+main > nav.readerMenu.intelligence { width: min(480px, calc(100vw - 32px)); }

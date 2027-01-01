@@ -1,6 +1,18 @@
-# Guía de Yachay 1.1.9
+# Guía de Yachay 1.2.0
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
+
+## Yachay Intelligence
+
+Abre un EPUB o PDF y pulsa el botón de destellos de la barra superior. En otro equipo Windows x64, ejecuta una vez `.\Preparar-IA.ps1` en la carpeta del ejecutable. Descarga [llama.cpp b9000](https://github.com/ggml-org/llama.cpp/releases/tag/b9000) y [Qwen2.5 1.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) y comprueba sus hashes SHA-256. Reserva al menos 1,3 GB de disco y deja memoria libre para la inferencia. La primera consulta desde un NAS puede tardar en cargar los pesos.
+
+- **Conversar** busca en el libro abierto. Si el índice semántico está actualizado y MiniLM está disponible, consulta ese índice. Sin índice, recorre el texto bajo demanda buscando coincidencias y puede tardar en libros grandes. Desmarca **Buscar en todo el libro** para acotar el intervalo.
+- **Resumen** propone el capítulo actual del EPUB o la sección del índice PDF. En PDF sin índice propone la página actual. Puedes cambiar los dos extremos. Usa una muestra de hasta seis pasajes, por lo que puede omitir detalles.
+- Para **Explicar fragmento**, selecciona texto en el lector. Se usan como máximo los primeros 1000 caracteres.
+- Pulsa un número de cita o un pasaje para abrir el original. Los números de PDF corresponden al archivo. En EPUB se indica la posición del capítulo y se intenta resaltar la frase. El OCR puede llevar solo a la página. Si un PDF es un escaneo, elige una sola página para aplicar OCR o crea antes el índice para conversar con todo el libro.
+- **Tarjetas** oculta una palabra en cada pasaje para practicar. Pulsa **Ver respuesta** y guarda las que quieras repetir. Se conservan en el almacenamiento local del navegador integrado por perfil y libro. No se sincronizan. **Mapa** conecta términos que aparecen juntos. Cambia el término central para explorar otras ramas y pulsa una relación para verificarla. Estas dos herramientas también funcionan sin Qwen.
+
+Las consultas se procesan localmente. El motor se inicia por consulta y dispone de hasta tres minutos. El texto se escribe en un archivo temporal del usuario que Yachay retira al terminar o cancelar. Un cierre forzado podría dejar ese archivo. El panel conserva hasta seis intercambios en memoria hasta cerrar el libro y usa hasta dos como contexto. **Vaciar conversación** descarta ese historial. Sin motor, se muestran los pasajes disponibles. Comprueba las conclusiones en las fuentes, ya que el modelo puede equivocarse o citar un fragmento irrelevante.
 
 ## Recuperación y teclado
 
@@ -245,9 +257,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.1.9`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.2.0`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.1.9`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.2.0`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 

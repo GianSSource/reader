@@ -14,6 +14,7 @@ mod corners;
 mod smart;
 mod sync;
 mod fulltext;
+mod intelligence;
 mod nas;
 mod performance;
 mod online;
@@ -565,6 +566,7 @@ fn main() {
             notebook,
             export_obsidian,
             model_file,
+            intelligence::local_ai,
             mark,
             marks,
             details,

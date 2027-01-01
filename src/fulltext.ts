@@ -77,6 +77,47 @@ export function fragments(
   }
   return result;
 }
+export async function readUnit(
+  pdf: import("pdfjs-dist").PDFDocumentProxy | null | undefined,
+  source: Awaited<ReturnType<typeof import("./epub").epub>> | null | undefined,
+  pos:number, progress:(s:string)=>void, allowOCR:boolean, lang=language(),
+) {
+  const status="Página "+(pos+1);
+  const breaks = new Set<number>();
+  let raw = "",
+    ocr = false;
+  if (pdf) {
+    const page = await pdf.getPage(pos + 1);
+    for (const item of (await page.getTextContent()).items) {
+      if ("str" in item) {
+        raw += item.str;
+        if (item.hasEOL) breaks.add(raw.length);
+      }
+    }
+    if (allowOCR && !raw.trim()) {
+      ocr = true;
+      raw = await recognize(pdf, pos, lang, (n) =>
+        progress(status + " · OCR " + n + " %"),
+      );
+    }
+    if (allowOCR) page.cleanup();
+  } else {
+    const el = document.createElement("div");
+    await source!.render(pos, el, false);
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let previous: Element | null = null;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent =
+        node.parentElement?.closest(
+          "p,div,li,h1,h2,h3,h4,h5,h6,tr,pre,blockquote",
+        ) ?? null;
+      if (parent !== previous) breaks.add(raw.length);
+      previous = parent;
+      raw += node.textContent || "";
+    }
+  }
+  return fragments(raw,pos,ocr,breaks);
+}
 export async function indexBook(
   row: FileState,
   kind: string,
@@ -116,40 +157,7 @@ export async function indexBook(
       const status =
         (pdf ? "Página " : "Capítulo ") + (pos + 1) + " de " + total;
       progress(status);
-      const breaks = new Set<number>();
-      let raw = "",
-        ocr = false;
-      if (pdf) {
-        const page = await pdf.getPage(pos + 1);
-        for (const item of (await page.getTextContent()).items) {
-          if ("str" in item) {
-            raw += item.str;
-            if (item.hasEOL) breaks.add(raw.length);
-          }
-        }
-        if (!raw.trim()) {
-          ocr = true;
-          raw = await recognize(pdf, pos, lang, (n) =>
-            progress(status + " · OCR " + n + " %"),
-          );
-        }
-        page.cleanup();
-      } else {
-        const el = document.createElement("div");
-        await source!.render(pos, el, false);
-        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-        let previous: Element | null = null;
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          const parent =
-            node.parentElement?.closest(
-              "p,div,li,h1,h2,h3,h4,h5,h6,tr,pre,blockquote",
-            ) ?? null;
-          if (parent !== previous) breaks.add(raw.length);
-          previous = parent;
-          raw += node.textContent || "";
-        }
-      }
-      for (const piece of fragments(raw, pos, ocr, breaks)) {
+      for (const piece of await readUnit(pdf,source,pos,progress,true,lang)) {
         batch.push(piece);
         if (batch.length === 32) {
           progress(status + " · " + parts.length + " fragmentos");

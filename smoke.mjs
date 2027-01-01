@@ -302,6 +302,11 @@ try {
             await new Promise((r) => setTimeout(r, 1100));
             return { added: 0, duplicates: 2, skipped: 0 };
           }
+          if (cmd === "local_ai") {
+            if (!args.prompt) return "ready";
+            window.aiPrompt = args.prompt;
+            return "Respuesta de prueba [1]";
+          }
           if (cmd === "model_file")
             return (await fetch("/testmodel/" + args.name)).arrayBuffer();
           if (cmd === "export_notes") {
@@ -950,6 +955,30 @@ try {
     console.log("OK barras automáticas sin salto", kind);
   }
   await checkReaderBars("epub");
+  await btn("Yachay Intelligence");
+  const ai = page.locator(".intellect");
+  await ai.getByLabel("Pregunta sobre el libro").fill("¿Qué ocurre primero?");
+  await btn("Enviar pregunta");
+  await ai.locator(".answer .inlineRef").first().waitFor();
+  assert((await page.evaluate(()=>window.aiPrompt)).includes("Primero"));
+  await btn("Tarjetas");
+  await ai.getByText(/^Crear tarjetas/).click();
+  await ai.locator("summary").first().click();
+  await ai.getByText("Guardar tarjeta").first().click();
+  await btn("Mapa");
+  await ai.getByText(/^Crear mapa/).click();
+  await ai.locator(".branches button").first().waitFor();
+  await btn("Resumen");
+  await ai.getByText(/^Resumir/).click();
+  await ai.getByText("Resumen · Capítulo 1",{exact:true}).waitFor();
+  await ai.locator(".citation").first().click();
+  await page.waitForFunction(()=>CSS.highlights.get("found")?.size===1);
+  await btn("Yachay Intelligence");
+  await btn("Tarjetas");
+  await btn("Quitar de guardadas");
+  await btn("Cerrar menú de lectura");
+  console.log("OK Intelligence EPUB, conversación, resumen, tarjetas persistentes, mapa y salto");
+
   async function annotate(selector) {
     await page
       .locator(selector)
@@ -1128,13 +1157,20 @@ try {
   await click("Pantalla completa");
   assert.ok(await page.evaluate(() => window.full));
   await click("Pantalla completa");
-  await page.getByText("Hello world").evaluate((el) => {
+  const selectSample = () => page.getByText("Hello world").evaluate((el) => {
     const r = document.createRange();
     r.selectNodeContents(el);
     getSelection().removeAllRanges();
     getSelection().addRange(r);
     el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
   });
+  await selectSample();
+  await click("Explicar fragmento");
+  await ai.locator(".answer .inlineRef").first().waitFor();
+  assert((await page.evaluate(()=>window.aiPrompt)).includes("[1] Hello world"));
+  await btn("Cerrar menú de lectura");
+  console.log("OK explicación de selección");
+  await selectSample();
   await click("Traducir inglés → español");
   const translated = await page
     .locator(".translated")
@@ -1287,6 +1323,13 @@ try {
   }
   await checkPdfFit();
   await checkReaderBars("pdf");
+  await btn("Yachay Intelligence");
+  await btn("Resumen");
+  await ai.getByText(/^Resumir/).click();
+  await ai.locator(".citation").first().getByText(/Página/).waitFor();
+  await btn("Cerrar menú de lectura");
+  console.log("OK Intelligence PDF con referencia");
+
   await click("Opciones de lectura");
   assert.equal(await page.locator(".effectPicker [aria-pressed=true]").innerText(),"Giro");
   assert.equal(await page.getByLabel("Duración del efecto").inputValue(),"250");

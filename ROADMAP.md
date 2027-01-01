@@ -2,7 +2,11 @@
 
 [Inicio](README.md) · [Historial de versiones](CHANGELOG.md)
 
-Partimos de **v1.1.9** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
+Partimos de **v1.2.0** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
+
+## Intelligence · 1.2.0
+
+El lector incorpora consultas locales por libro, resúmenes, explicación de fragmentos, pasajes navegables, tarjetas y mapas por coaparición. La siguiente revisión debería medir la cobertura de los resúmenes de capítulos largos, la precisión de las referencias y los tiempos de carga del modelo desde NAS frente al disco local.
 
 ## Reader Optimization · 1.1.9
 

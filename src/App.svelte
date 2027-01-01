@@ -227,11 +227,16 @@
   const buffer = new PageBuffer();
 
   import WindowBar from "./WindowBar.svelte";
+  import Intelligence from "./Intelligence.svelte";
+  import { Sparkles } from "lucide-svelte";
+  import type {Turn} from "./intelligence";
+  let conversation = $state<Turn[]>([]);
+  let explain = $state<Mark | null>(null);
   import ReaderTools from "./ReaderTools.svelte";
   import { speech } from "./access";
   import { AudioLines, Clock3, Minus } from "lucide-svelte";
   const panelTitles: Record<string, string> = {
-    toc: "Índice", thumbs: "Páginas", access: "Herramientas",
+    intelligence: "Yachay Intelligence", toc: "Índice", thumbs: "Páginas", access: "Herramientas",
     options: "Lectura", studio: "Papel y lectura", theme: "Apariencia",
     search: "Buscar en el libro", marks: "Mis anotaciones", style: "Tipografía",
   };
@@ -353,7 +358,7 @@
     busy = $state(false),
     error = $state("");
   let pdf = $state.raw<PDFDocumentProxy>(),
-    text: Awaited<ReturnType<typeof epub>> | undefined,
+    text = $state.raw<Awaited<ReturnType<typeof epub>>>(),
     view = $state<HTMLElement>()!,
     zoom = $state(1);
   const pageMotion = $derived(pdf ? preferences.pdf : preferences.epub);
@@ -701,6 +706,7 @@
     return refreshed;
   }
   function disposeReader(){
+    conversation=[]; explain=null;
     opening?.cancel();
     opening = undefined;
     clear();
@@ -1465,6 +1471,7 @@
       <span class="readerFormat">{book.kind.toUpperCase()}</span>
       <strong title={book.title}>{book.title}</strong>
       <div class="barGroup" role="group" aria-label="Herramientas del libro">
+        <button aria-label="Yachay Intelligence" title="Yachay Intelligence" aria-expanded={panel==="intelligence"} onclick={()=>{explain=null;toggle("intelligence")}}><Sparkles /></button>
         <button
           aria-label="Buscar en el libro"
           title="Buscar en el libro"
@@ -1559,7 +1566,7 @@
       <nav
         aria-labelledby="readerMenuTitle"
         class={{
-          readerMenu: true,
+          readerMenu: true, intelligence: panel==="intelligence",
           settings:
             panel === "style" || panel === "theme" || panel === "options" || panel === "studio",
         }}
@@ -1568,7 +1575,9 @@
           <h3 id="readerMenuTitle">{panelTitles[panel]}</h3>
           <button aria-label="Cerrar menú de lectura" title="Cerrar (Esc)" onclick={() => (panel = "")}><X size={17} /></button>
         </div>
-        {#if panel === "access"}<ReaderTools
+        {#if panel === "intelligence"}
+          <Intelligence {book} {pdf} source={text} {entries} {jump} {explain} bind:conversation />
+        {:else if panel === "access"}<ReaderTools
             doc={pdf}
             pos={book.pos}
             initial={chosenText}
@@ -1926,6 +1935,7 @@
           </button>
         </div>
         {#if draft.quote}
+          <button onclick={()=>{explain=draft; draft=null; panel="intelligence"}}>Explicar fragmento</button>
           <button onclick={() => toolsPanel(draft!.quote)}>
             Escuchar o consultar palabra
           </button><button disabled={translating} onclick={translateSelection}>
