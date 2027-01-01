@@ -481,6 +481,50 @@ try {
   await page.reload();
   await nav123.locator('[aria-label="Estadísticas"]').waitFor();
   console.log("OK barra modular, Lector, edición, cancelación, F6 y persistencia");
+  const homePage = page.locator(".home96");
+  const homeEdit = page.locator("dialog.homeEditor");
+  const homeAction = name => homeEdit.getByRole("button",{name,exact:true}).click();
+  const visitHome = () => nav123.getByRole("button",{name:"Inicio",exact:true}).click();
+  const customizeHome = () => homePage.getByRole("button",{name:"Personalizar Inicio"}).click();
+  await visitHome();
+  await homePage.locator(".hero96").waitFor();
+  await customizeHome();
+  assert.equal(await homeEdit.getByRole("button",{name:"Lector"}).getAttribute("aria-pressed"),"true");
+  if(process.env.SIDEBAR) {
+    await homeEdit.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+    await page.screenshot({path:"docs/v1.0.0/home124.png"});
+  }
+  await homeAction("Minimalista");
+  await homeAction("Ocultar Continuar leyendo");
+  await homeAction("Ocultar Añadidos recientemente");
+  await homePage.locator(".emptyHome").waitFor();
+  await page.keyboard.press("Escape");
+  await homePage.locator(".hero96").waitFor();
+  await customizeHome();
+  await homeAction("Minimalista");
+  await homeAction("Añadir Favoritos");
+  await homeAction("Subir Favoritos");
+  const homeRows = homeEdit.locator(".row");
+  await homeRows.nth(1).dragTo(homeRows.first());
+  await homeAction("Guardar");
+  await page.reload();
+  await visitHome();
+  await homePage.locator(".tiles96 > .favorites:first-child").waitFor();
+  assert.equal(await homePage.locator(".homeGoal").count(),0);
+  await customizeHome();
+  await homeAction("Restablecer");
+  await homeAction("Guardar");
+  await homePage.locator(".homeGoal").waitFor();
+  const originalHomeSize = page.viewportSize();
+  for (const width of [760, 1280]) {
+    await page.setViewportSize({width,height:720});
+    await page.waitForTimeout(300);
+    assert(await homePage.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    if(process.env.SIDEBAR) await page.screenshot({path:"docs/v1.0.0/start124-"+width+".png"});
+  }
+  await page.setViewportSize(originalHomeSize);
+  await nav123.getByRole("button",{name:"Biblioteca",exact:true}).click();
+  console.log("OK Inicio por perfil, módulos, arrastre, flechas, cancelar, restaurar y persistencia");
   const cover = page.locator(".cover");
   async function bentoTest(name) {
     const original = page.viewportSize();

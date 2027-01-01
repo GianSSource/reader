@@ -1,6 +1,6 @@
 {
   "productName": "Yachay",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "identifier": "app.gian.folio",
   "build": {
     "frontendDist": "../dist"

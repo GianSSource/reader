@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Historial de versiones](CHANGELOG.md)
 
-Partimos de **v1.2.3** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
+Partimos de **v1.2.4** para Windows x64. Las siguientes prioridades son propuestas sin fechas ni números de versión comprometidos. Los cambios publicados se registran en el historial.
 
 ## Rendimiento de lectura · 1.2.2
 

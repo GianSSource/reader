@@ -1,12 +1,14 @@
-# Yachay 1.2.3
+# Yachay 1.2.4
 
 Yachay es un lector de escritorio para Windows x64. Reúne libros, manga, audiolibros y notas en una biblioteca local. Puedes guardar los originales en tu equipo o en un NAS y sincronizar el progreso entre equipos.
 
-[Guía de uso](GUIA.md) · [Historial de versiones](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Código de v1.2.3](https://github.com/GianSSource/yachay-reader/tree/v1.2.3)
+[Guía de uso](GUIA.md) · [Historial de versiones](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Código de v1.2.4](https://github.com/GianSSource/yachay-reader/tree/v1.2.4)
 
 ![Descubre con el buscador, ocho géneros y cinco autores](docs/descubre.png)
 
-## Qué cambia en 1.2.3
+## Qué cambia en 1.2.4
+
+En **Inicio → Personalizar** puedes elegir qué tarjetas aparecen y en qué orden. La distribución inicial sigue siendo Lector. Elige Minimalista para ver solo la lectura actual y los libros recientes, o añade Favoritos desde los módulos disponibles. [Cómo personalizar Inicio](GUIA.md#personalizar-inicio).
 
 La barra lateral empieza con **Lector**. Haz clic derecho en la barra y elige **Personalizar barra lateral** para ordenar tus accesos, anclar colecciones o seleccionar otra distribución. **Más módulos** permite abrir las demás secciones sin añadirlas. [Guía de personalización](GUIA.md#barra-lateral).
 
@@ -48,7 +50,7 @@ En **Descubre → Conjunta** puedes consultar hasta cuatro fuentes a la vez. Eli
 
 En **Descargas** puedes pausar un archivo, reanudarlo y activar o silenciar avisos dentro de la aplicación. Al reiniciar se recuperan la cola y las pausas de los enlaces estables. Si el servidor admite rangos y confirma la versión, se aprovechan los datos ya recibidos. Los enlaces marcados **Solo esta sesión** se descartan al salir.
 
-También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en **Biblioteca → + → Desde la web**. [Comparar con 1.2.2](https://github.com/GianSSource/yachay-reader/compare/v1.2.2...v1.2.3).
+También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en **Biblioteca → + → Desde la web**. [Comparar con 1.2.3](https://github.com/GianSSource/yachay-reader/compare/v1.2.3...v1.2.4).
 
 ## Funciones destacadas
 
@@ -56,7 +58,7 @@ También puedes pegar un **Enlace HTTPS** o seguir usando el acceso rápido en *
 - **Biblioteca → + → Desde la web** permite buscar en Lectulandia o pegar un enlace HTTPS. Puedes cancelar la transferencia. Yachay comprueba el formato y detecta duplicados antes de importar.
 - **Colecciones** permite eliminar una colección manual con la papelera o con el botón derecho. La confirmación muestra el nombre y el número de libros. Se conservan los archivos, las fichas y las anotaciones.
 
-Desde Folio 1.0.0, Yachay incorpora el nuevo nombre e icono, seis paletas claras y oscuras, animaciones configurables y mejoras de memoria. [Ver los cambios desde v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.2.3).
+Desde Folio 1.0.0, Yachay incorpora el nuevo nombre e icono, seis paletas claras y oscuras, animaciones configurables y mejoras de memoria. [Ver los cambios desde v1.0.0](https://github.com/GianSSource/yachay-reader/compare/v1.0.0...v1.2.4).
 
 ![Yachay Manga con un tomo en curso y cuatro series de ejemplo](docs/manga.png)
 
@@ -97,7 +99,7 @@ node diccionario.mjs
 .\Compilar.ps1
 ```
 
-El script comprueba la interfaz, ejecuta pruebas y genera `Yachay-1.2.3.exe` y `WebView2Loader.dll`. Los modelos y el diccionario se preparan por separado porque están excluidos de Git. Para generar solo el ZIP ligero usa `.\Empaquetar.ps1 -SoloPortable`. El empaquetado opcional con `.\Empaquetar.ps1` escribe en `entregas\v1.2.3`.
+El script comprueba la interfaz, ejecuta pruebas y genera `Yachay-1.2.4.exe` y `WebView2Loader.dll`. Los modelos y el diccionario se preparan por separado porque están excluidos de Git. Para generar solo el ZIP ligero usa `.\Empaquetar.ps1 -SoloPortable`. El empaquetado opcional con `.\Empaquetar.ps1` escribe en `entregas\v1.2.4`.
 
 Para actualizar una copia Git, cierra la aplicación y ejecuta `.\Actualizar.ps1 -SoloConsultar`. En una rama `main` limpia del repositorio oficial, usa `.\Actualizar.ps1` y vuelve a compilar. El script solo avanza a una versión posterior.
 

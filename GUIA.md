@@ -1,6 +1,18 @@
-# Guía de Yachay 1.2.3
+# Guía de Yachay 1.2.4
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
+
+## Personalizar Inicio
+
+Pulsa **Personalizar** junto al saludo de Inicio. La selección se guarda por perfil en este equipo y es independiente de la barra lateral.
+
+- **Lector** incluye Continuar leyendo, Meta de lectura, Añadidos recientemente, Recomendaciones y Cita destacada.
+- **Minimalista** conserva la lectura actual y los libros recientes.
+- **Completo** añade Favoritos. La tarjeta muestra hasta cinco libros y permite abrir el resto con la flecha.
+
+Usa **+** para añadir módulos y **−** para ocultarlos. Arrastra una fila o usa sus flechas para cambiar el orden. Puedes ocultar todas las tarjetas y volver a abrir el editor desde el encabezado. La cita solo se muestra cuando hay un fragmento destacado asociado a un libro disponible.
+
+Pulsa **Guardar** para conservar los cambios o **Cancelar** para descartarlos. **Restablecer** recupera Lector al guardar. Ocultar una tarjeta conserva los libros, las metas y las anotaciones.
 
 ## Barra lateral
 
@@ -278,9 +290,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.2.3`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.2.4`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.2.3`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.2.4`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 

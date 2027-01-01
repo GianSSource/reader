@@ -302,7 +302,6 @@ main > .rail.still, main > .rail.still ~ .shelf, main > .rail.still * {transitio
 @media(prefers-reduced-motion:reduce){
   main > aside.rail,main > aside.rail ~ section.shelf {transition:none}
 }
-main dialog.sidebarEditor[open]:not(.menu96)::backdrop {backdrop-filter:none;background:#14121624}
 main .sidePopup {position:fixed;z-index:80;width:248px;background:var(--bg);color:var(--ink);box-shadow:var(--float-shadow);border:1px solid var(--hair);border-radius:15px;padding:6px;max-height:60vh;overflow:auto}
 main dialog.sideTools {width:min(510px,90vw);max-height:80vh;padding:20px}
 .sideTools .sideTitle {display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}

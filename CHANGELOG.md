@@ -8,6 +8,14 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.2.4 · Inicio personalizable
+
+[Etiqueta v1.2.4](https://github.com/GianSSource/yachay-reader/tree/v1.2.4) · [Comparar con v1.2.3](https://github.com/GianSSource/yachay-reader/compare/v1.2.3...v1.2.4)
+
+- Inicio por perfil con distribuciones Lector, Minimalista y Completo y una tarjeta opcional de Favoritos.
+- Controles compartidos con la barra lateral para añadir, ocultar y ordenar módulos con arrastre o flechas.
+- Vista previa, cancelación, restauración y distribución adaptable al ancho disponible. Las tarjetas ocultas de actividad y citas dejan de pedir datos al abrir Inicio.
+
 ## 1.2.3 · Modular Sidebar
 
 [Etiqueta v1.2.3](https://github.com/GianSSource/yachay-reader/tree/v1.2.3) · [Comparar con v1.2.2](https://github.com/GianSSource/yachay-reader/compare/v1.2.2...v1.2.3)

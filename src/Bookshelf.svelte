@@ -911,7 +911,7 @@
   {:else if mode === "audio"}
     {#await import("./AudioShelf.svelte")}<p role="status">Cargando…</p>{:then Lazy}<Lazy.default/>{:catch}<p role="alert">No se pudo abrir la sección.</p>{/await}
   {:else if mode === "home"}
-    {#key revision}<Home bind:this={home} {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>{/key}
+    {#key revision + ':' + $config.name}<Home bind:this={home} {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>{/key}
   {:else if mode === "history"}
     {#await import("./History.svelte")}<p role="status">Cargando…</p>{:then Lazy}<Lazy.default {books} {info} {duration} open={(id) => {
       const b = books.find((item) => item.id === id);
