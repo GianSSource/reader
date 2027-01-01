@@ -4,7 +4,7 @@
   import { bookWheel } from "./bookWheel";
   import { watchLoading } from "./loading.svelte";
   import ShelfCard from "./ShelfCard.svelte";
-  import Notebook from "./Notebook.svelte";
+
   import type { Mark, Hit } from "./reading";
   import { untrack } from "svelte";
   import { NotebookPen, HardDrive } from "lucide-svelte";
@@ -36,7 +36,7 @@
   import MangaShelf from "./MangaShelf.svelte";
   import { comics } from "./manga";
   import { PanelsTopLeft } from "lucide-svelte";
-  import AudioShelf from "./AudioShelf.svelte";
+
   import { Headphones } from "lucide-svelte";
   import Welcome from "./Welcome.svelte";
   import {release} from "./updates";
@@ -55,8 +55,8 @@
   import BookSheet from "./BookSheet.svelte";
   import "./folio96.css";
   import { LibraryBig, House } from "lucide-svelte";
-  import History from "./History.svelte";
-  import Stats from "./Stats.svelte";
+
+
   import Exhibit from "./Exhibit.svelte";
   import ViewPicker from "./ViewPicker.svelte";
   import ImportButton from "./ImportButton.svelte";
@@ -130,10 +130,84 @@
     indexBooks: () => Promise<void>;
     save: (b: Book) => Promise<void>;
     fromNotebook: boolean;
-    open: (b: Book, target?: Mark | Hit, notebook?: boolean) => Promise<void>;
+    open: (b: Book, target?: Mark | Hit, notebook?: boolean, intelligence?: boolean) => Promise<void>;
     remove: (b: Book) => void;
   } = $props();
-  let mode = $state<string>(untrack(() => (fromNotebook ? "notebook" : sessionStorage.folioStart === "library" ? "all" : "home"))),
+  import { sections,moduleById,titleOf,loadSidebar,saveSidebar,type Sidebar } from "./sidebar";
+  import SidebarEditor from "./SidebarEditor.svelte";
+  import { Pin, PinOff, SlidersHorizontal, Ellipsis, Sparkles } from "lucide-svelte";
+  let owner = $state(untrack(()=>$config.name));
+  let sidebar = $state(untrack(()=>loadSidebar(owner)));
+  let preview = $state<Sidebar>();
+  const prefs=$derived(preview??sidebar);
+  let hovering=$state(false), keyboardRail=$state(false);
+  let pop=$state<{x:number;y:number;name:string}>();
+  let tools:HTMLDialogElement;
+  let catalog=$state(false);
+  let picker:HTMLDialogElement;
+  let choosing=$state(false);
+  let findBook=$state("");
+  let rail: HTMLElement;
+  function initial(s:Sidebar){
+    if(fromNotebook)return "notebook";
+    if(sessionStorage.folioStart)return sessionStorage.folioStart==="library"?"all":"home";
+    discovery.manager=s.start==="downloads";if(discovery.manager)return "discover";
+    return s.start;
+  }
+  $effect(()=>{
+    const name=$config.name;
+    if(name!==owner)untrack(()=>{
+      owner=name;preview=undefined;sidebar=loadSidebar(name);
+      if(!sessionStorage.folioStart)mode=initial(sidebar);
+    });
+  });
+  function applySidebar(next:Sidebar){
+    try{saveSidebar(owner,next);sidebar=next;return true}
+    catch{message="No se pudo guardar la barra lateral.";return false}
+  }
+  function customize(){
+    pop=undefined;tools?.close();hint=null;
+    preview=structuredClone($state.snapshot(sidebar));
+  }
+  function finish(save:boolean){
+    if(save && preview && !applySidebar(preview))return;
+    preview=undefined;hovering=keyboardRail=false;
+  }
+  function menu(event:MouseEvent,name=""){
+    if(event.target instanceof HTMLInputElement)return;
+    event.preventDefault();event.stopPropagation();hint=null;
+    pop={x:Math.max(6,Math.min(innerWidth-260,event.clientX)),y:Math.max(6,Math.min(innerHeight-175,event.clientY)),name};
+    void tick().then(()=>document.querySelector<HTMLButtonElement>(".sidePopup button")?.focus());
+  }
+  function pin(name:string){
+    const id="pin:"+name;
+    applySidebar({...sidebar,items:pins.includes(name)?sidebar.items.filter(x=>x!==id):[...sidebar.items,id]});
+    pop=undefined;
+  }
+  function navigate(id:string){
+    tools?.close();pop=undefined;hint=null;searching=false;
+    if(id==="collections"){
+      if(!order.includes(id)){openTools();return}
+      collectionsOpen=true;
+      rail.querySelector(".rail-group")?.scrollIntoView({block:"nearest"});
+    }else if(id==="intelligence"){
+      findBook="";choosing=true;picker.showModal();
+    }else if(id==="downloads"||id==="discover"){
+      if(id==="downloads" || order.includes("downloads") || mode==="discover")
+        discovery.manager=id==="downloads";
+      switchTo("discover");
+    }else switchTo(id);
+  }
+  function collapse(value:boolean){
+    applySidebar({...sidebar,mode:value?"compact":"expanded"});
+    hint=null;
+  }
+  function openTools(){hint=null;catalog=true;tools.showModal()}
+  function closePopup(event:Event){
+    if(pop && !(event.target instanceof Element && event.target.closest(".sidePopup")))pop=undefined;
+  }
+
+  let mode = $state<string>(untrack(() => initial(sidebar))),
     shelf = $state(""),
     shelves = $state<string[]>([]),
     query = $state(""),
@@ -317,6 +391,7 @@
         entry.collections = entry.collections.filter((item) => item !== name);
     }
     if (shelf === name) switchTo("all");
+    if(pins.includes(name))pin(name);
     await reload();
     message = "Colección eliminada. Se conservaron los libros.";
   }
@@ -324,6 +399,7 @@
     const name = newName.trim();
     if (!name) return;
     await invoke("create_shelf", { name });
+    if(catalog)tools.close();
     await reload();
     adding = false;
     newName = "";
@@ -411,15 +487,16 @@
   let collectionsOpen = $state(true);
   async function focusSearch() {
     startSearch();
-    searching = true;
     hint = null;
     await tick();
     searchField?.focus();
     searchField?.select();
   }
   function railKey(event: KeyboardEvent) {
+    if(event.key==="Escape"){pop=undefined;keyboardRail=false}
     if(event.key==="F6"&&!document.querySelector("dialog[open]")){
       event.preventDefault();
+      keyboardRail=!rail.contains(document.activeElement);
       const target=rail.contains(document.activeElement)?document.querySelector<HTMLElement>(mode === "notebook" ? ".journalContent" : ".shelf"):rail.querySelector<HTMLElement>('[aria-current="page"]') ?? rail.querySelector<HTMLElement>(".rail-brand");
       target?.focus({preventScroll:true});
       return;
@@ -434,12 +511,20 @@
     }
   }
   let searching = $state(false);
+  const transient=$derived(["auto","hidden"].includes(prefs.mode));
+  const exposed=$derived(hovering||keyboardRail||!!pop||adding||searching);
+  const compact=$derived((prefs.mode==="compact" && (!adding || catalog || editing))||(prefs.mode==="auto"&&!exposed));
+  const activeId=$derived(mode==="discover"&&discovery.manager&&prefs.items.includes("downloads")?"downloads":mode);
+  const pins=$derived(prefs.items.filter(id=>id.startsWith("pin:")).map(id=>id.slice(4)));
+  const order=$derived(prefs.items.filter(id=>!id.startsWith("pin:")||shelves.includes(id.slice(4))));
+  const matches=$derived(searching && needle ? sections.filter(item=>normalize(item.label).includes(needle)) : []);
+
   function startSearch() {
-    if (["profile", "prefs", "history", "stats", "notebook", "smart", "home", "audio", "discover"].includes(mode))
+    searching=true;
+    if (["manga","profile", "prefs", "history", "stats", "notebook", "smart", "home", "audio", "discover"].includes(mode))
       switchTo("all");
   }
-  let compact = $state(localStorage.folioSidebar !== "expanded");
-  let rail: HTMLElement;
+
   let hint = $state<{ text: string; x: number; y: number } | null>(null);
   let sheet: BookSheet;
   function context(node: HTMLElement) {
@@ -460,24 +545,6 @@
     node.addEventListener("contextmenu",handle);
     node.addEventListener("keydown",keyboard);
     return () => {node.removeEventListener("contextmenu",handle);node.removeEventListener("keydown",keyboard)};
-  }
-  const sections = [
-    { id: "home", label: "Inicio", icon: House },
-    { id: "all", label: "Biblioteca", icon: Library },
-    { id: "discover", label: "Descubre", icon: Compass },
-    { id: "smart", label: "Biblioteca inteligente", icon: LibraryBig },
-    { id: "manga", label: "Manga", icon: PanelsTopLeft },
-    { id: "audio", label: "Audiolibros", icon: Headphones },
-    { id: "fav", label: "Favoritos", icon: Heart },
-    { id: "offline", label: "Sin conexión", icon: HardDrive },
-    { id: "notebook", label: "Cuaderno", icon: NotebookPen },
-    { id: "stats", label: "Estadísticas", icon: ChartColumn },
-    { id: "history", label: "Historial", icon: Clock3 },
-  ];
-  function collapse(value: boolean) {
-    compact = value;
-    localStorage.folioSidebar = value ? "compact" : "expanded";
-    hint = null;
   }
   function showHint(el: HTMLButtonElement) {
     if (!compact) return;
@@ -549,7 +616,7 @@
       <Plus /> Nueva colección
     </button>{/if}
 {/snippet}
-<svelte:window onkeydown={railKey} />
+<svelte:window onkeydown={railKey} onpointerdown={closePopup} onblur={()=>{pop=undefined;hovering=false}} />
 <Welcome {busy} choose={welcomeChoice}/>
 {#snippet librarySearch()}
     <label class={{ sideSearch: true, floating: compact }}>
@@ -563,6 +630,7 @@
         onfocus={startSearch}
         onblur={() => (searching = false)}
         onkeydown={(e) => {
+          if(e.key==="Enter" && matches.length){e.preventDefault();const id=matches[0].id;query="";searchField?.blur();navigate(id);return}
           if (e.key === "Escape") {
             e.preventDefault();
             query = "";
@@ -574,8 +642,155 @@
     </label>
 {/snippet}
 
+{#snippet link(item:typeof sections[number])}
+        <button
+          class={{ selected: activeId === item.id }}
+          aria-label={item.id==="downloads"?"Gestor de descargas":item.label}
+          aria-current={activeId === item.id ? "page" : undefined}
+          {@attach hintFor}
+          onclick={() => navigate(item.id)}
+        >
+          <item.icon /><span class="rail-text">{item.label}</span>
+          {#if prefs.counts && item.id===(order.includes("downloads")?"downloads":"discover") && downloads.count}<span class="downloadCount" title="Descargas pendientes">{downloads.count}</span>{/if}
+        </button>
+
+{/snippet}
+{#snippet collections()}
+    <div class="rail-rule"></div>
+    <button
+      class={{ "rail-group": true, selected: !!shelf && !collectionsOpen }}
+      aria-label="Colecciones"
+      aria-expanded={collectionsOpen}
+      {@attach hintFor}
+      onclick={() => (collectionsOpen = !collectionsOpen)}
+    >
+      <FolderOpen /><span class="rail-text">Colecciones</span><ChevronRight />
+    </button>
+    {#if collectionsOpen}
+      <div class="rail-box">
+        <div class="rail-shelves">
+          {#each shelves.filter(n=>!pins.includes(n)) as name, i}
+            <button
+              class={{ selected: shelf === name }}
+              aria-current={shelf === name ? "page" : undefined}
+              title={compact ? undefined : name}
+              aria-label={name}
+              {@attach hintFor}
+              onclick={() => switchTo("collection", name)}
+              oncontextmenu={(event) => { menu(event,name); }}
+            >
+              <span
+                class="rail-monogram"
+                style:background={["#75564e", "#45635b", "#60526b", "#455568"][
+                  i % 4
+                ]}
+              >
+                {initials(name)}
+              </span>
+              <span class="rail-text">{name}</span>
+            </button>
+          {:else}
+            <div class="rail-empty">
+              <FolderOpen /><span class="rail-text">Sin otras colecciones</span>
+            </div>
+          {/each}
+        </div>
+        {#if !editing}
+          {#if adding && !compact && !catalog}
+            <div class="rail-create">
+              {@render creator()}<button
+                aria-label="Cancelar nueva colección"
+                onclick={() => {
+                  adding = false;
+                  newName = "";
+                }}
+              >
+                <X />
+              </button>
+            </div>
+          {:else}
+            <button
+              class="rail-add"
+              aria-label="Nueva colección"
+              {@attach hintFor}
+              onclick={async () => {
+
+                adding = true;
+                await tick();
+                rail
+                  .querySelector<HTMLInputElement>(".rail-create input")
+                  ?.focus();
+              }}
+            >
+              <Plus /><span class="rail-text">Nueva colección</span>
+            </button>
+          {/if}
+        {/if}
+      </div>
+    {/if}
+
+{/snippet}
+{#if preview}
+  <SidebarEditor bind:draft={preview} {shelves} profile={owner} {finish}/>
+{/if}
+{#if pop}
+  <div class="sidePopup" role="group" aria-label="Opciones de barra lateral" style:left={pop.x+"px"} style:top={pop.y+"px"}>
+    {#if pop.name}
+      <button onclick={()=>pin(pop!.name)}>{#if pins.includes(pop.name)}<PinOff size={16}/> Desanclar colección{:else}<Pin size={16}/> Anclar colección{/if}</button>
+      <button onclick={()=>{askDelete(pop!.name);pop=undefined}}><Trash2 size={16}/> Eliminar colección</button>
+    {/if}
+    <button onclick={customize}><SlidersHorizontal size={16}/> Personalizar barra lateral</button>
+    <button onclick={()=>{pop=undefined;openTools()}}><Ellipsis size={16}/> Todos los módulos</button>
+  </div>
+{/if}
+{#if matches.length && searchField}
+  <div class="sidePopup" role="group" aria-label="Secciones encontradas"
+    style:left={Math.min(innerWidth-260,searchField.getBoundingClientRect().left)+"px"}
+    style:top={searchField.getBoundingClientRect().bottom+10+"px"}>
+    {#each matches as item}
+      <button onmousedown={e=>e.preventDefault()} onclick={()=>{query="";searchField?.blur();navigate(item.id)}}><item.icon size={16}/>{item.label}</button>
+    {/each}
+  </div>
+{/if}
+<dialog bind:this={tools} class="sideTools" aria-label="Todos los módulos" onclose={()=>{catalog=false;adding=false;newName=""}}>
+  {#if catalog}
+  <div class="sideTitle"><h2>Todos los módulos</h2><button aria-label="Cerrar módulos" onclick={()=>tools.close()}><X size={18}/></button></div>
+  <div class="sideCatalog">
+    {#each sections.filter(s=>s.id!=="collections") as item}
+      <button onclick={()=>navigate(item.id)}><item.icon size={17}/>{item.label}</button>
+    {/each}
+  </div>
+  <h3>Colecciones</h3>
+  <div class="sideCatalog">
+    {#each shelves as name}
+      <button onclick={()=>{tools.close();switchTo("collection",name)}} oncontextmenu={e=>{tools.close();menu(e,name)}}><FolderOpen size={16}/>{name}</button>
+    {/each}
+    {@render creator()}
+  </div>
+  <button class="editSide" onclick={customize}><SlidersHorizontal size={16}/>Personalizar barra lateral</button>
+  {/if}
+</dialog>
+<dialog bind:this={picker} onclose={()=>choosing=false} class="sideTools" aria-label="Yachay Intelligence">
+  <div class="sideTitle"><h2>Yachay Intelligence</h2><button aria-label="Cerrar selector" onclick={()=>picker.close()}><X size={18}/></button></div>
+  <p>Elige un libro para abrir su asistente de lectura.</p>
+  <input type="search" placeholder="Buscar un EPUB o PDF" aria-label="Elegir libro" bind:value={findBook}/>
+  {#if choosing}
+    {#each books.filter(b=>["epub","pdf"].includes(b.kind)&&normalize(title(b)+" "+author(b)).includes(normalize(findBook))) as b}
+      <button onclick={()=>{picker.close();void run(()=>open(b,undefined,false,true))}}><Sparkles size={15}/>{title(b)} · {b.kind.toUpperCase()}</button>
+    {:else}<p>No hay libros compatibles con la búsqueda.</p>{/each}
+  {/if}
+</dialog>
+
+{#if prefs.mode==="hidden"}<button class="sideEdge" aria-label="Mostrar barra lateral" onpointerenter={()=>hovering=true} onclick={()=>keyboardRail=true}></button>{/if}
 <aside
-  class={{ rail: true, compact }}
+  class={{ rail: true, compact, transient, concealed:prefs.mode==="hidden" && !exposed, still:!prefs.motion }}
+  data-display={prefs.mode}
+  style:--wide={prefs.width+"px"} style:--symbol={prefs.size+"px"} style:--spacing={prefs.gap+"px"}
+  onpointerenter={()=>hovering=true}
+  onpointerleave={()=>{hovering=false;keyboardRail=false;hint=null}}
+  onfocusin={e=>{if(e.target instanceof HTMLElement && e.target.matches(":focus-visible")) keyboardRail=true}}
+  onfocusout={e=>{if(!rail.contains(e.relatedTarget as Node|null))keyboardRail=false}}
+  oncontextmenu={e=>menu(e)}
   aria-label="Navegación principal"
   bind:this={rail}
 >
@@ -605,92 +820,26 @@
   <div class="rail-scroll" onscroll={syncHint}>
     <div class="rail-heading">General</div>
     <div class="rail-links">
-      {#each sections as item}
-        {#if item.id === "notebook"}<div class="rail-heading">Actividad</div>{/if}
-        <button
-          class={{ selected: mode === item.id }}
-          aria-label={item.label}
-          aria-current={mode === item.id ? "page" : undefined}
-          {@attach hintFor}
-          onclick={() => switchTo(item.id)}
-        >
-          <item.icon /><span class="rail-text">{item.label}</span>
-          {#if item.id==="discover" && downloads.count}<span class="downloadCount" title="Descargas pendientes">{downloads.count}</span>{/if}
-        </button>
-      {/each}
-    </div>
-    <div class="rail-rule"></div>
-    <button
-      class={{ "rail-group": true, selected: !!shelf && !collectionsOpen }}
-      aria-label="Colecciones"
-      aria-expanded={collectionsOpen}
-      {@attach hintFor}
-      onclick={() => (collectionsOpen = !collectionsOpen)}
-    >
-      <FolderOpen /><span class="rail-text">Colecciones</span><ChevronRight />
-    </button>
-    {#if collectionsOpen}
-      <div class="rail-box">
-        <div class="rail-shelves">
-          {#each shelves as name, i}
-            <button
-              class={{ selected: shelf === name }}
-              aria-current={shelf === name ? "page" : undefined}
-              title={compact ? undefined : name}
-              aria-label={name}
-              {@attach hintFor}
-              onclick={() => switchTo("collection", name)}
-              oncontextmenu={(event) => { event.preventDefault(); askDelete(name); }}
-            >
-              <span
-                class="rail-monogram"
-                style:background={["#75564e", "#45635b", "#60526b", "#455568"][
-                  i % 4
-                ]}
-              >
-                {initials(name)}
-              </span>
-              <span class="rail-text">{name}</span>
-            </button>
-          {:else}
-            <div class="rail-empty">
-              <FolderOpen /><span class="rail-text">Sin colecciones</span>
-            </div>
-          {/each}
-        </div>
-        {#if !editing}
-          {#if adding && !compact}
-            <div class="rail-create">
-              {@render creator()}<button
-                aria-label="Cancelar nueva colección"
-                onclick={() => {
-                  adding = false;
-                  newName = "";
-                }}
-              >
-                <X />
-              </button>
-            </div>
-          {:else}
-            <button
-              class="rail-add"
-              aria-label="Nueva colección"
-              {@attach hintFor}
-              onclick={async () => {
-                collapse(false);
-                adding = true;
-                await tick();
-                rail
-                  .querySelector<HTMLInputElement>(".rail-create input")
-                  ?.focus();
-              }}
-            >
-              <Plus /><span class="rail-text">Nueva colección</span>
-            </button>
-          {/if}
+      {#each order as id (id)}
+        {#if id==="collections"}
+          {@render collections()}
+        {:else if id.startsWith("group:")}
+          <div class="rail-heading">{titleOf(id)}</div>
+        {:else if id.startsWith("line:")}
+          <div class="rail-rule"></div>
+        {:else if id.startsWith("pin:")}
+          <button class={{selected:shelf===titleOf(id)}} aria-label={titleOf(id)} aria-current={shelf===titleOf(id)?"page":undefined}
+            {@attach hintFor} onclick={()=>switchTo("collection",titleOf(id))} oncontextmenu={e=>menu(e,titleOf(id))}>
+            <Pin/><span class="rail-text">{titleOf(id)}</span>
+          </button>
+        {:else}
+          {@render link(moduleById[id])}
         {/if}
-      </div>
-    {/if}
+      {/each}
+      <button aria-label="Más módulos" {@attach hintFor} onclick={openTools}>
+        <Ellipsis/><span class="rail-text">Más módulos</span>
+      </button>
+    </div>
   </div>
   <div class="rail-utilities">
     <button
@@ -742,7 +891,7 @@
   tabindex="-1"
   aria-keyshortcuts="F6"
   aria-label={"Sección · "+(sections.find(s=>s.id===mode)?.label||shelf||(mode==="prefs"?"Configuración":"Perfil"))}
-  bind:this={viewport}
+  bind:this={viewport} style:--wide={prefs.width+"px"}
   {@attach context}
   {@attach revealOnChange(() => [mode, shelf, layout])}
   class={{
@@ -760,28 +909,28 @@
     </MangaShelf>
     {#if report}<div class="notice" role="status">{report.added} añadidos · {report.duplicates} duplicados · {report.skipped} omitidos<button aria-label="Cerrar resumen" onclick={()=>report=null}><X/></button></div>{/if}
   {:else if mode === "audio"}
-    <AudioShelf/>
+    {#await import("./AudioShelf.svelte")}<p role="status">Cargando…</p>{:then Lazy}<Lazy.default/>{:catch}<p role="alert">No se pudo abrir la sección.</p>{/await}
   {:else if mode === "home"}
     {#key revision}<Home bind:this={home} {books} {info} {busy} {duration} go={switchTo} show={b=>sheet.show(b)} read={b=>run(()=>open(b))}/>{/key}
   {:else if mode === "history"}
-    <History {books} {info} {duration} open={(id) => {
+    {#await import("./History.svelte")}<p role="status">Cargando…</p>{:then Lazy}<Lazy.default {books} {info} {duration} open={(id) => {
       const b = books.find((item) => item.id === id);
       if (b) void run(() => open(b));
-    }}/>
+    }}/>{:catch}<p role="alert">No se pudo abrir la sección.</p>{/await}
   {:else if mode === "prefs" || mode === "profile"}
     {#key mode}<Dashboard
         profile={mode === "profile" && {
           count: books.length, time: duration(totalTime),
           notes: books.reduce((sum, book) => sum + (book.notes || 0), 0),
         }}
-        openProfile={() => switchTo("profile")}
+        openProfile={() => switchTo("profile")} {customize}
         {theme}
         {setTheme}
       />{/key}
   {:else if mode === "smart"}
     {#key revision}<SmartLibrary bind:this={smart} {books} {info} {busy} {indexing} edit={modify} read={(b) => run(() => open(b))} update={bulkUpdate}/>{/key}
   {:else if mode === "notebook"}
-    {#key revision}<Notebook
+    {#key revision}{#await import("./Notebook.svelte")}<p role="status">Cargando…</p>{:then Lazy}<Lazy.default
       {books}
       {info}
       {busy}
@@ -789,9 +938,9 @@
         const b = books.find((x) => x.id === id);
         if (b) void run(() => open(b, m, true));
       }}
-    />{/key}
+    />{:catch}<p role="alert">No se pudo abrir la sección.</p>{/await}{/key}
   {:else if mode === "stats"}
-    {#key revision}<Stats {books} {info} showHistory={() => switchTo("history")}
+    {#key revision}{#await import("./Stats.svelte")}<p role="status">Cargando…</p>{:then Lazy}<Lazy.default {books} {info} showHistory={() => switchTo("history")}
       items={books
         .filter((b) => b.total)
         .sort((a, b) => (b.seconds || 0) - (a.seconds || 0))
@@ -809,7 +958,7 @@
         const b = books.find((b) => b.id === id);
         if (b) void run(() => open(b));
       }}
-    />{/key}
+    />{:catch}<p role="alert">No se pudo abrir la sección.</p>{/await}{/key}
   {:else}
     <div class="heading libraryHeading">
       {#if compact && searching}

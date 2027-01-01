@@ -1,6 +1,17 @@
-# Guía de Yachay 1.2.2
+# Guía de Yachay 1.2.3
 
 [Inicio y compilación](README.md) · [Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md)
+
+## Barra lateral
+
+**Lector** muestra Inicio, Biblioteca, Favoritos, Historial, Manga, Audiolibros y Colecciones. Para abrir una sección oculta usa **Más módulos** o pulsa **Ctrl + K**, escribe su nombre y elige el resultado. La búsqueda de libros sigue disponible en el mismo campo.
+
+Haz clic derecho en la barra y elige **Personalizar barra lateral**. También puedes entrar por **Configuración → Lectura → Apariencia**.
+
+1. Elige Minimalista, Lector, Estudiante o Completo. Para personalizar, añade u oculta módulos, arrastra las filas o usa las flechas. Inicio y Biblioteca permanecen disponibles.
+2. Añade grupos, separadores y colecciones. También puedes anclar o desanclar una colección con el botón derecho sobre su nombre.
+3. En **Diseño**, ajusta el ancho, los iconos, la separación, las animaciones, el indicador de descargas y la pantalla inicial. El modo Automático se expande al pasar el cursor. En Oculto, acerca el puntero al borde izquierdo o pulsa **F6**.
+4. Comprueba la vista previa y pulsa **Guardar**. Cada perfil conserva su barra en este equipo. **Cancelar** descarta la vista previa y **Restablecer** recupera Lector al guardar.
 
 ## Modelos locales
 
@@ -71,11 +82,11 @@ En Editar ficha, pulsa Buscar en Open Library para consultar el ISBN o el títul
 
 En la barra lateral pulsa **Nueva colección** y escribe un nombre. Desde **Editar ficha** puedes asignar un libro a varias colecciones.
 
-Selecciona una colección manual y pulsa la papelera junto al selector de vista, o haz clic derecho sobre su nombre. Al confirmar se elimina la colección y su asociación con las fichas, conservando los libros, las anotaciones y las demás colecciones. El cambio se transmite en la siguiente sincronización del perfil.
+Selecciona una colección manual y pulsa la papelera junto al selector de vista, o haz clic derecho sobre su nombre y elige **Eliminar colección**. Al confirmar se elimina la colección y su asociación con las fichas, conservando los libros, las anotaciones y las demás colecciones. El cambio se transmite en la siguiente sincronización del perfil.
 
 ## Descubre
 
-Pulsa la brújula de la barra lateral. Puedes escribir un título o autor, pulsar **Novedades**, elegir entre ocho géneros o probar una búsqueda con un autor sugerido. Estas acciones consultan Lectulandia. La búsqueda lateral con Ctrl + K sigue reservada para tu biblioteca local.
+Abre **Más módulos → Descubre**. Puedes escribir un título o autor, pulsar **Novedades**, elegir entre ocho géneros o probar una búsqueda con un autor sugerido. Estas acciones consultan Lectulandia. La búsqueda lateral con Ctrl + K busca libros locales y secciones.
 
 Las tarjetas muestran el título, el autor y la portada cuando están disponibles. En la ficha puedes leer la sinopsis y elegir un formato. Las portadas se solicitan al proveedor seleccionado. El aviso **Título en tu biblioteca** compara títulos locales sin distinguir mayúsculas ni acentos. Puede tratarse de otra edición. Al descargar, Yachay comprueba el contenido y ofrece **Leer ahora** para el ejemplar correspondiente.
 
@@ -141,7 +152,7 @@ Para probar el flujo sin consultar sitios externos, ejecuta `npm run build` y de
 
 ## Biblioteca inteligente
 
-Abre Biblioteca inteligente en la barra lateral. En Automáticas puedes combinar formato, estado y un campo de la ficha. Las reglas se guardan por perfil en este equipo y se actualizan al cambiar el catálogo. Sagas ordena por volumen y Autores reúne los libros de cada autor por año usando los datos locales.
+Abre **Más módulos → Biblioteca inteligente**. En Automáticas puedes combinar formato, estado y un campo de la ficha. Las reglas se guardan por perfil en este equipo y se actualizan al cambiar el catálogo. Sagas ordena por volumen y Autores reúne los libros de cada autor por año usando los datos locales.
 
 Duplicados muestra coincidencias por ISBN o por título y autor. Comparar archivos comprueba el contenido mediante SHA-256 solo entre archivos del mismo tamaño. La lectura de archivos del NAS puede tardar. No se elimina ningún libro.
 
@@ -267,9 +278,9 @@ Para actualizar una copia Git en Windows, cierra Yachay y abre PowerShell en el 
 .\Compilar.ps1
 ```
 
-El script busca la última etiqueta estable o la indicada con `-Version v1.2.2`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
+El script busca la última etiqueta estable o la indicada con `-Version v1.2.3`. Requiere la rama `main` limpia y el origen HTTPS oficial. Solo avanza a una versión posterior incluida en la rama principal sin reescribir el historial. La compilación se ejecuta por separado. Yachay no instala ejecutables automáticamente.
 
-El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.2.2`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
+El instalador por usuario, si lo generas, crea accesos directos en Inicio y el escritorio. Para quitar esa instalación cierra Yachay y retira esos accesos y la carpeta `%LOCALAPPDATA%\Programs\Yachay\1.2.3`. La biblioteca permanece aparte. En modo portátil conserva toda la carpeta, incluidos `Datos` y `portable.flag`.
 
 ## Accesibilidad y rendimiento
 

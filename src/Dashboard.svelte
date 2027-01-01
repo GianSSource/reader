@@ -36,11 +36,13 @@
   let {
     profile,
     openProfile,
+    customize,
     theme,
     setTheme,
   }: {
     profile: false | { count: number; time: string; notes: number };
     openProfile: () => void;
+    customize: () => void;
     theme: string;
     setTheme: (s: string) => void;
   } = $props();
@@ -140,6 +142,7 @@
         <section class="box6 themeCard">
           <h3><Palette />Apariencia</h3>
           <ThemePicker {theme} {setTheme} />
+          <button class="sideCustomize" onclick={customize}>Personalizar barra lateral</button>
         </section>
         <section class="box6 customCard">
           <h3><SwatchBook />Tema personalizado</h3>

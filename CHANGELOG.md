@@ -8,6 +8,15 @@ El proyecto se llamó **Folio** hasta después de la publicación de 1.0.0. Las 
 
 Sin cambios pendientes de publicación. Las propuestas se mantienen en la [hoja de ruta](ROADMAP.md).
 
+## 1.2.3 · Modular Sidebar
+
+[Etiqueta v1.2.3](https://github.com/GianSSource/yachay-reader/tree/v1.2.3) · [Comparar con v1.2.2](https://github.com/GianSSource/yachay-reader/compare/v1.2.2...v1.2.3)
+
+- Distribución Lector predeterminada y alternativas Minimalista, Estudiante y Completo.
+- Editor por perfil con vista previa, orden por arrastre o teclado, grupos, separadores y colecciones ancladas.
+- Modos expandido, compacto, automático y oculto. Ajustes de tamaño, movimiento, descargas y pantalla inicial.
+- Acceso a secciones ocultas desde Más módulos y Ctrl + K. Carga bajo demanda de Cuaderno, Historial, Audiolibros y Estadísticas.
+
 ## 1.2.2 · Rendimiento de lectura
 
 [Etiqueta v1.2.2](https://github.com/GianSSource/yachay-reader/tree/v1.2.2) · [Comparar con v1.2.1](https://github.com/GianSSource/yachay-reader/compare/v1.2.1...v1.2.2)

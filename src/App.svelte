@@ -530,7 +530,7 @@
     clockStart=document.hasFocus()&&!backgrounded()?performance.now():0;
     void invoke("reading_time",{id:b.id,seconds:0}).catch(e=>error=String(e));
   }
-  async function open(b: Book, target?: Mark | Hit, notebook = false) {
+  async function open(b: Book, target?: Mark | Hit, notebook = false, intelligence = false) {
     opening?.cancel();
     if(manga(b.kind)){
       origin=undefined;
@@ -547,12 +547,13 @@
     });
     try{
       await openDocument({...b},target,notebook);
+      if(intelligence && book?.id===b.id){explain=null;panel="intelligence"}
       if (book?.id === b.id) opening?.reveal?.();
       else opening?.cancel();
     }catch(e){
       disposeReader();
       origin = returnState = undefined;
-      retry=()=>open(b,target,notebook);
+      retry=()=>open(b,target,notebook,intelligence);
       throw new Error("No se pudo abrir «"+(info[b.id]?.title||b.title)+"». "+String(e));
     }
   }

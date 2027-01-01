@@ -9,6 +9,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript(() => {
+    localStorage["yachay.sidebar.1.Principal"] = JSON.stringify({items:["home","all","fav","history","manga","audio","notebook","stats","smart","discover","offline","collections"]});
     localStorage["folio.welcome.1"] = "seen";
     sessionStorage.folioStart = "library";
     window.calls = [];
@@ -279,6 +280,10 @@ try {
   await click("Cancelar otro");
   await click("Biblioteca");
   await click("Descubre");
+  await discover.getByRole("button", {name:"Reanudar cola", exact:true}).waitFor();
+  await click("Biblioteca");
+  await click("Más módulos");
+  await page.locator(".sideTools[open]").getByRole("button",{name:"Descargas", exact:true}).click();
   await click("Reanudar cola");
   await page.waitForFunction(() =>
     window.calls.some((url) => url.includes("primero.epub")),

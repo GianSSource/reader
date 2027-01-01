@@ -11,6 +11,7 @@ try {
   page.setDefaultTimeout(6000);
   page.on("pageerror", console.error);
   await page.addInitScript(() => {
+    localStorage["yachay.sidebar.1.Principal"] = JSON.stringify({items:["home","all","fav","history","manga","audio","notebook","stats","smart","discover","offline","collections"]});
     const titles = [
       "El atlas de las mareas",
       "La casa de las aves",

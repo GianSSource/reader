@@ -280,3 +280,37 @@ main aside.rail ~ section.shelf {
     transition: none;
   }
 }
+
+/* El modo automático reserva una columna estable para evitar saltos de contenido. */
+main > aside.rail:not(.compact) {width:min(var(--wide),34vw)}
+main > aside.rail:not(.compact,.transient) ~ section.shelf {margin-left:calc(min(var(--wide),34vw) + 6px)}
+main > aside.rail.transient {z-index:15;transition:width var(--rail-motion),transform var(--rail-motion)}
+main > aside.rail[data-display="auto"] ~ section.shelf {margin-left:66px}
+main > aside.rail[data-display="hidden"] ~ section.shelf {margin-left:0}
+main > aside.rail.concealed {transform:translateX(calc(-100% - 10px));pointer-events:none}
+main > .sideEdge {position:absolute;inset:0 auto 0 0;width:10px;padding:0;background:transparent;border:0;z-index:14}
+main > .rail.still, main > .rail.still ~ .shelf, main > .rail.still * {transition:none}
+.rail .rail-scroll .rail-links {gap:var(--spacing)}
+.rail .rail-scroll button svg:first-child {width:var(--symbol);height:var(--symbol)}
+.rail .rail-heading {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.rail .rail-rule {flex:none}
+.rail .rail-links .rail-box {margin-top:0}
+@media(max-width:960px){
+  main > aside.rail:not(.compact){width:min(calc(var(--wide) - 20px),32vw)}
+  main > aside.rail:not(.compact,.transient) ~ section.shelf {margin-left:calc(min(calc(var(--wide) - 20px),32vw) + 6px)}
+}
+@media(prefers-reduced-motion:reduce){
+  main > aside.rail,main > aside.rail ~ section.shelf {transition:none}
+}
+main dialog.sidebarEditor[open]:not(.menu96)::backdrop {backdrop-filter:none;background:#14121624}
+main .sidePopup {position:fixed;z-index:80;width:248px;background:var(--bg);color:var(--ink);box-shadow:var(--float-shadow);border:1px solid var(--hair);border-radius:15px;padding:6px;max-height:60vh;overflow:auto}
+main dialog.sideTools {width:min(510px,90vw);max-height:80vh;padding:20px}
+.sideTools .sideTitle {display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.sideTitle h2 {font:normal 26px/1.2 Georgia,serif;margin:0}
+.sideTools input {width:100%;margin:0 0 12px}
+.sideTools .sideCatalog {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+main .sideTools button,main .sidePopup button,main .themeCard button.sideCustomize {display:flex;align-items:center;justify-content:flex-start;gap:10px;color:var(--ink);border-radius:10px;font-size:13px;min-height:36px;padding:8px 10px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+main .sideTools button svg,main .sidePopup button svg {flex:none}
+main .sidePopup button,main .sideTools > button {width:100%}
+main .sideTools button:hover,main .sidePopup button:hover {background:var(--tint)}
+main .sideTools .editSide,main .themeCard button.sideCustomize {margin-top:14px;background:var(--surface);border:1px solid var(--hair);justify-content:center}
